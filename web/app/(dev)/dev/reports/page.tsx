@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Card } from "@/components/ui";
+import { Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 
 /*
   قسم «البلاغات»: كل اقتراحات/بلاغات كل الأدوار (معلّم، طالب، ولي أمر،
@@ -30,6 +32,49 @@ const SOURCE_LABEL: Record<Report["source"], string> = {
 
 const STATUS_LABEL: Record<Report["status"], string> = { new: "جديد", seen: "مرئي", done: "منجز" };
 const TYPE_LABEL: Record<Report["type"], string> = { suggestion: "اقتراح", problem: "مشكلة" };
+
+const SOURCES_ORDER: Report["source"][] = ["teacher", "student", "parent", "mosque_admin"];
+const STATUS_TONES: Record<Report["status"], Tone> = {
+  new: TONES.accent100,
+  seen: TONES.accent70,
+  done: TONES.success,
+};
+
+/** رسوم البلاغات — الحالة والدور، من البلاغات المعروضة وفق الفلاتر الحالية */
+function ReportsCharts({ reports }: { reports: Report[] }) {
+  const byStatus = (["new", "seen", "done"] as const).map((status) => ({
+    status,
+    count: reports.filter((report) => report.status === status).length,
+  }));
+  const bySource = SOURCES_ORDER.map((source) => ({
+    source,
+    count: reports.filter((report) => report.source === source).length,
+  }));
+
+  return (
+    <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+      <Panel title="البلاغات بالحالة">
+        <Donut
+          total={reports.length}
+          centerLabel="بلاغاً"
+          ariaLabel={`توزيع البلاغات بالحالة: ${byStatus.map((s) => `${STATUS_LABEL[s.status]} ${s.count}`).join("، ")}`}
+          slices={byStatus.map((s) => ({
+            label: STATUS_LABEL[s.status],
+            value: s.count,
+            pct: safePct(s.count, reports.length),
+            tone: STATUS_TONES[s.status],
+          }))}
+        />
+      </Panel>
+      <Panel title="البلاغات حسب الدور">
+        <HBarChart
+          ariaLabel={`عدد البلاغات حسب دور المرسل: ${bySource.map((s) => `${SOURCE_LABEL[s.source]} ${s.count}`).join("، ")}`}
+          bars={bySource.map((s) => ({ label: SOURCE_LABEL[s.source], value: s.count, tone: TONES.accent100 }))}
+        />
+      </Panel>
+    </div>
+  );
+}
 
 const SOURCES = ["", "teacher", "student", "parent", "mosque_admin"] as const;
 const STATUSES = ["", "new", "seen", "done"] as const;
@@ -134,6 +179,8 @@ export default function DevReportsPage() {
       {reports !== null && reports.length === 0 && !error && (
         <Card className="p-4 text-sm text-muted-foreground">لا بلاغات بهذه الفلاتر.</Card>
       )}
+
+      {reports !== null && reports.length > 0 && <ReportsCharts reports={reports} />}
 
       {reports?.map((report) => (
         <Card key={report.key} className="p-4">

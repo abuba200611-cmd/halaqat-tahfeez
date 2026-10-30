@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
+import { Donut, Panel, TONES } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { LEVELS, LEVEL_LABELS, occupancyRatio, type Level } from "@/lib/enrollment";
 import { LEGACY_STAGE_LABEL_AR, STAGES, STAGE_LABEL_AR, type HalaqahStage } from "@/lib/halaqah-stage";
@@ -54,20 +56,32 @@ export default function EnrollmentPage() {
     reload();
   }
 
+  // توزيع الطلاب المسجّلين بين الحلقات والانتظار — سعة مقاعد الحلقات (قد تكون بلا حد) تذييلاً
+  const enrolled = data?.halaqahs.reduce((sum, h) => sum + h.count, 0) ?? 0;
+  const waiting = data?.waitlist.length ?? 0;
+  const openCapacity = data?.halaqahs.some((h) => h.capacity === null) ?? false;
+  const vacantSeats = data?.halaqahs.reduce((sum, h) => sum + Math.max(0, (h.capacity ?? 0) - h.count), 0) ?? 0;
+
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/enrollment`} title="التوزيع الآلي وقائمة الانتظار">
       {!data && <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="التوزيع الآلي" />}
       {data && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Stat label="بقائمة الانتظار" value={data.waitlist.length} tone={data.waitlist.length > 0 ? "primary" : "surface"} />
-            <Stat
-              label="المقاعد الشاغرة"
-              value={data.halaqahs.some((h) => h.capacity === null) ? "مفتوحة" : data.halaqahs.reduce((sum, h) => sum + Math.max(0, (h.capacity ?? 0) - h.count), 0)}
-              hint="حسب سعة الحلقات"
+          <Panel title="المسجّلون: في الحلقات أو بانتظار التوزيع">
+            <Donut
+              total={enrolled + waiting}
+              centerLabel="طالباً"
+              ariaLabel={`توزيع المسجّلين: ${enrolled} في الحلقات و${waiting} بقائمة الانتظار`}
+              slices={[
+                { label: "في الحلقات", value: enrolled, pct: safePct(enrolled, enrolled + waiting), tone: TONES.success },
+                { label: "بقائمة الانتظار", value: waiting, pct: safePct(waiting, enrolled + waiting), tone: TONES.accent100 },
+              ]}
             />
-            <Stat label="إشعارات جديدة" value={data.unread} />
-          </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {openCapacity ? "المقاعد مفتوحة — بعض الحلقات بلا حد سعة" : `المقاعد الشاغرة حسب سعة الحلقات: ${vacantSeats}`}
+              {data.unread > 0 ? ` · إشعارات نشاط غير مقروءة: ${data.unread}` : ""}
+            </p>
+          </Panel>
 
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

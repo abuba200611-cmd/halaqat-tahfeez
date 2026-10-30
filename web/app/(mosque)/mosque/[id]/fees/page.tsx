@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
+import { Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 import {
   FEE_PERIODS,
   FEE_STATUSES,
@@ -53,6 +55,50 @@ const STATUS_TONE: Record<FeeStatus, "neutral" | "good" | "warn"> = {
   waived: "neutral",
 };
 
+const FEE_STATUS_CHART_TONES: Record<FeeStatus, Tone> = {
+  due: TONES.accent100,
+  partial: TONES.accent70,
+  paid: TONES.success,
+  waived: TONES.accent25,
+};
+
+/** رسوم الرسوم — التحصيل مقابل المتبقي وتوزيع المستحقات بالحالة (وفق المرشّحات الحالية) */
+function FeesCharts({ data }: { data: FeesData }) {
+  const collected = data.totals.collectedCents / 100;
+  const outstanding = data.totals.outstandingCents / 100;
+  const total = (data.totals.collectedCents + data.totals.outstandingCents) / 100;
+  const byStatus = FEE_STATUSES.map((status) => ({
+    status,
+    count: data.fees.filter((fee) => fee.status === status).length,
+  }));
+
+  return (
+    <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+      <Panel title="التحصيل مقابل المتبقي">
+        <Donut
+          total={total}
+          centerLabel="ريال"
+          ariaLabel={`التحصيل مقابل المتبقي: المحصَّل ${formatMoney(data.totals.collectedCents)} والمتبقي ${formatMoney(data.totals.outstandingCents)} من أصل ${formatMoney(data.totals.collectedCents + data.totals.outstandingCents)}`}
+          slices={[
+            { label: "المحصَّل", value: collected, pct: safePct(collected, total), tone: TONES.success },
+            { label: "المتبقي", value: outstanding, pct: safePct(outstanding, total), tone: TONES.destructive },
+          ]}
+        />
+        <p className="mt-3 text-xs text-muted-foreground">
+          المحصَّل {formatMoney(data.totals.collectedCents)} · المتبقي {formatMoney(data.totals.outstandingCents)} · الإجمالي
+          دون المعفى: {formatMoney(data.totals.dueCents)}
+        </p>
+      </Panel>
+      <Panel title="المستحقات بالحالة">
+        <HBarChart
+          ariaLabel={`عدد المستحقات بالحالة: ${byStatus.map((s) => `${STATUS_LABELS[s.status]} ${s.count}`).join("، ")}`}
+          bars={byStatus.map((s) => ({ label: STATUS_LABELS[s.status], value: s.count, tone: FEE_STATUS_CHART_TONES[s.status] }))}
+        />
+      </Panel>
+    </div>
+  );
+}
+
 export default function MosqueFeesPage() {
   const params = useParams<{ id: string }>();
   const mosqueId = Number(params.id);
@@ -80,11 +126,7 @@ export default function MosqueFeesPage() {
             سجل يدوي للرسوم والدفعات — لا يوجد دفع إلكتروني. تُسجَّل الدفعة بعد استلامها فعلياً.
           </p>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Stat label="إجمالي المستحق" value={formatMoney(data.totals.dueCents)} hint="دون المعفى" />
-            <Stat label="المحصَّل" value={formatMoney(data.totals.collectedCents)} />
-            <Stat label="المتبقي" value={formatMoney(data.totals.outstandingCents)} tone="primary" />
-          </div>
+          <FeesCharts data={data} />
 
           <PlansCard base={base} plans={data.plans} onChanged={reload} />
           <GenerateCard base={base} plans={data.plans} halaqahs={halaqahs} onGenerated={reload} />

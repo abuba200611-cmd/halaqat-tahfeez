@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, Empty, Stat } from "@/components/ui";
+import { Badge, Button, Card, Empty } from "@/components/ui";
+import { Donut, Panel, TONES } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 import { DEFAULT_SETTINGS, generatePairs, pageCount, studentJuzes } from "@/lib/pairing";
 import { juzLabel } from "@/lib/quran";
 import { useStudents } from "@/lib/store";
@@ -25,8 +27,6 @@ export default function PairingPage() {
   function run() {
     setResult(generatePairs(students, settings));
   }
-
-  const matchRate = result && active.length ? (result.pairs.length * 2) / active.length : 0;
 
   return (
     <div className="space-y-5">
@@ -79,20 +79,20 @@ export default function PairingPage() {
         <Empty title={`جاهز — ${active.length} طالباً نشطاً. اضغط «توليد الثنائيات».`} />
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="الثنائيات" value={result.pairs.length} />
-            <Stat
-              label="نسبة التغطية"
-              value={`${Math.round(matchRate * 100)}٪`}
-              hint={`${result.pairs.length * 2} من ${active.length}`}
+          <Panel title="نتيجة المطابقة">
+            <Donut
+              total={active.length}
+              centerLabel="طالباً نشطاً"
+              ariaLabel={`نتيجة المطابقة: ${result.pairs.length * 2} في ثنائيات و${result.unmatched.length} بلا شريك من ${active.length}`}
+              slices={[
+                { label: `في ثنائيات (${result.pairs.length})`, value: result.pairs.length * 2, pct: safePct(result.pairs.length * 2, active.length), tone: TONES.success },
+                { label: "بلا شريك — يسمّعون للمعلّم", value: result.unmatched.length, pct: safePct(result.unmatched.length, active.length), tone: TONES.accent100 },
+              ]}
             />
-            <Stat label="بلا شريك" value={result.unmatched.length} hint="يحتاجون المعلّم" />
-            <Stat
-              label="الأزواج الممكنة"
-              value={result.candidateCount.toLocaleString("en")}
-              hint={`حُسبت في ${result.elapsedMs} م.ث`}
-            />
-          </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              الأزواج الممكنة المفحوصة: {result.candidateCount.toLocaleString("en")} · حُسبت في {result.elapsedMs} م.ث
+            </p>
+          </Panel>
 
           <Card className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-right text-sm">

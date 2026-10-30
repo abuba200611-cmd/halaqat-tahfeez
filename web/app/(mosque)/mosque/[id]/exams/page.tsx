@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Badge as UiBadge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { Badge as UiBadge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
+import { BarChart, Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 import {
   CERTIFICATE_KIND_LABELS,
   ERROR_KINDS,
@@ -99,6 +101,52 @@ type ExamsData = {
 const TABS = ["الأنواع", "الترشيحات والجدولة", "الجلسات", "النتائج", "الشهادات", "التقارير", "الإعدادات"] as const;
 type Tab = (typeof TABS)[number];
 
+const NOMINATION_STATUS_TONES: Record<NominationStatus, Tone> = {
+  pending: TONES.accent100,
+  scheduled: TONES.accent70,
+  done: TONES.success,
+  withdrawn: TONES.accent25,
+};
+
+/** رسوم نظرة الاختبارات — الترشيحات بالحالة ومسار الأنواع حتى الشهادات */
+function ExamsCharts({ data }: { data: ExamsData }) {
+  const byStatus = (["pending", "scheduled", "done", "withdrawn"] as const).map((status) => ({
+    status,
+    count: data.nominations.filter((n) => n.status === status).length,
+  }));
+  const pending = byStatus.find((s) => s.status === "pending")?.count ?? 0;
+  const activeCertificates = data.certificates.filter((c) => !c.revokedAt).length;
+
+  return (
+    <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+      <Panel title="الترشيحات بالحالة">
+        <Donut
+          total={data.nominations.length}
+          centerLabel="ترشيح"
+          ariaLabel={`توزيع الترشيحات بالحالة: ${byStatus.map((s) => `${NOMINATION_STATUS_LABELS[s.status]} ${s.count}`).join("، ")}`}
+          slices={byStatus.map((s) => ({
+            label: NOMINATION_STATUS_LABELS[s.status],
+            value: s.count,
+            pct: safePct(s.count, data.nominations.length),
+            tone: NOMINATION_STATUS_TONES[s.status],
+          }))}
+        />
+      </Panel>
+      <Panel title="مسار الاختبارات">
+        <BarChart
+          ariaLabel={`مسار الاختبارات: ${data.types.length} نوع اختبار، ${pending} ترشيحاً بانتظار الجدولة، ${data.sessions.length} جلسة، ${activeCertificates} شهادة سارية`}
+          bars={[
+            { label: "أنواع", value: data.types.length, tone: TONES.accent45 },
+            { label: "معلّقة", value: pending, tone: TONES.accent70 },
+            { label: "جلسات", value: data.sessions.length, tone: TONES.accent100 },
+            { label: "شهادات", value: activeCertificates, tone: TONES.success },
+          ]}
+        />
+      </Panel>
+    </div>
+  );
+}
+
 /** الاختبارات والشهادات — مركز إدارة الجامع لها */
 export default function ExamsPage() {
   const { id } = useParams<{ id: string }>();
@@ -113,12 +161,7 @@ export default function ExamsPage() {
         <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="الاختبارات والشهادات" />
       ) : (
         <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Stat label="أنواع الاختبارات" value={String(data.types.length)} />
-            <Stat label="ترشيحات بانتظار الجدولة" value={String(data.nominations.filter((n) => n.status === "pending").length)} />
-            <Stat label="جلسات" value={String(data.sessions.length)} />
-            <Stat label="شهادات صادرة" value={String(data.certificates.filter((c) => !c.revokedAt).length)} />
-          </div>
+          <ExamsCharts data={data} />
 
           <div className="flex gap-1 overflow-x-auto rounded-full bg-muted p-1 sm:w-fit">
             {TABS.map((value) => (
@@ -890,12 +933,19 @@ function ReportsTab({ mosqueId }: { mosqueId: number }) {
       ) : (
         <div className="space-y-5">
           <p className="text-sm font-semibold">{data.periodLabel}</p>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Stat label="جلسات الفترة" value={String(data.stats.totals.sessions)} />
-            <Stat label="نتائج" value={String(data.stats.totals.results)} />
-            <Stat label="ناجحة" value={String(data.stats.totals.passed)} />
-            <Stat label="نسبة النجاح" value={data.stats.totals.passRate === null ? "—" : `${data.stats.totals.passRate}٪`} />
-          </div>
+          <Panel title="نتائج الفترة">
+            <HBarChart
+              ariaLabel={`نتائج الفترة: ${data.stats.totals.passed} ناجحة و${data.stats.totals.results - data.stats.totals.passed} لم تُجتز من ${data.stats.totals.results} نتيجة`}
+              bars={[
+                { label: "ناجحة", value: data.stats.totals.passed, tone: TONES.success },
+                { label: "لم تُجتز", value: data.stats.totals.results - data.stats.totals.passed, tone: TONES.destructive },
+              ]}
+            />
+            <p className="mt-2 text-xs text-muted-foreground">
+              {data.stats.totals.sessions} جلسة بالفترة
+              {data.stats.totals.passRate !== null ? ` · نسبة النجاح ${data.stats.totals.passRate}٪` : ""}
+            </p>
+          </Panel>
 
           <div>
             <h4 className="mb-2 text-sm font-semibold">حسب الحلقة</h4>

@@ -6,7 +6,10 @@ import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
 import { useApi, callApi } from "@/components/mosque/use-api";
-import { DISCIPLINE_COMMITTEE_NOTE_MAX, eventLabel, type DisciplineConfig } from "@/lib/discipline";
+import { BarChart, Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
+import { safePct, topNWithOther, weeklyBuckets } from "@/lib/chart-series";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
+import { DISCIPLINE_COMMITTEE_NOTE_MAX, EVENT_KIND_LABEL, eventLabel, type DisciplineConfig, type DisciplineEventKind } from "@/lib/discipline";
 import type { DisciplineEventRow, SuspensionRow } from "@/lib/discipline-db";
 import type { Halaqah } from "@/lib/mosque/db";
 
@@ -22,6 +25,69 @@ type DisciplineData = {
   suspensions: SuspensionRow[];
   criticalAlerts: number;
 };
+
+const EVENT_KIND_TONES: Record<DisciplineEventKind, Tone> = {
+  absence_warning: TONES.accent70,
+  parent_summons: TONES.accent45,
+  admin_alert: TONES.accent100,
+  violation: TONES.destructive,
+  dismissal: TONES.accent25,
+};
+
+/** رسوم الأحداث — النوع والحلقة والتوزيع الأسبوعي (٨ أسابيع) من سجل الصفحة نفسه */
+function DisciplineCharts({ events }: { events: DisciplineEventRow[] }) {
+  const byKind = (Object.keys(EVENT_KIND_LABEL) as DisciplineEventKind[]).map((kind) => ({
+    kind,
+    count: events.filter((event) => event.kind === kind).length,
+  }));
+
+  const countsByHalaqah = new Map<string, number>();
+  for (const event of events) {
+    const name = event.halaqahName ?? "غير محددة";
+    countsByHalaqah.set(name, (countsByHalaqah.get(name) ?? 0) + 1);
+  }
+  const perHalaqah = topNWithOther(
+    Array.from(countsByHalaqah, ([label, value]) => ({ label, value })),
+    6,
+    "أخرى",
+  );
+
+  const weekly = weeklyBuckets(
+    events.map((event) => ({ date: event.createdAt.slice(0, 10) })),
+    8,
+    riyadhTodayISO(),
+  );
+
+  return (
+    <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+      <Panel title="الأحداث بالنوع">
+        <Donut
+          total={events.length}
+          centerLabel="حدثاً"
+          ariaLabel={`توزيع أحداث الانضباط بالنوع: ${byKind.map((k) => `${EVENT_KIND_LABEL[k.kind]} ${k.count}`).join("، ")}`}
+          slices={byKind.map((k) => ({
+            label: EVENT_KIND_LABEL[k.kind],
+            value: k.count,
+            pct: safePct(k.count, events.length),
+            tone: EVENT_KIND_TONES[k.kind],
+          }))}
+        />
+      </Panel>
+      <Panel title="الأحداث لكل حلقة">
+        <HBarChart
+          ariaLabel={`عدد أحداث الانضباط لكل حلقة: ${perHalaqah.map((h) => `${h.label} ${h.value}`).join("، ")}`}
+          bars={perHalaqah.map((h) => ({ label: h.label, value: h.value, tone: TONES.accent100 }))}
+        />
+      </Panel>
+      <Panel title="الأحداث أسبوعياً (٨ أسابيع)" className="md:col-span-2">
+        <BarChart
+          ariaLabel={`أحداث الانضباط أسبوعياً خلال آخر ٨ أسابيع: ${weekly.map((w) => `أسبوع ${w.label} ${w.value}`).join("، ")}`}
+          bars={weekly.map((week) => ({ label: week.label, value: week.value, tone: TONES.accent70 }))}
+        />
+      </Panel>
+    </div>
+  );
+}
 
 export default function MosqueDisciplinePage() {
   const params = useParams<{ id: string }>();
@@ -83,6 +149,8 @@ function DisciplinePanel({ mosqueId }: { mosqueId: number }) {
               </ul>
             </Card>
           )}
+
+          {data.events.length > 0 && <DisciplineCharts events={data.events} />}
 
           <section className="space-y-3">
             <h2 className="font-display text-lg font-bold">سجلّ الأحداث ({data.events.length})</h2>

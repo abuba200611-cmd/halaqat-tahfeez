@@ -1,6 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui";
+import { HBarChart, Panel, TONES } from "@/components/charts";
 import { useApi } from "@/components/mosque/use-api";
 
 type Health = {
@@ -49,21 +50,16 @@ export default function DevHealthPage() {
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold">الأكثر استهلاكاً لحدود المعدل اليوم</h2>
+        <Panel title="الأكثر استهلاكاً لحدود المعدل اليوم">
           {data.rateLimits.length === 0 ? (
             <p className="text-sm text-muted-foreground">لا استهلاك اليوم.</p>
           ) : (
-            <ul className="divide-y divide-border text-sm">
-              {data.rateLimits.map((r) => (
-                <li key={r.key} className="flex items-center justify-between gap-2 py-2">
-                  <span className="min-w-0 truncate font-mono text-xs" dir="ltr">{r.key}</span>
-                  <span className="tabular font-semibold">{r.total}</span>
-                </li>
-              ))}
-            </ul>
+            <HBarChart
+              ariaLabel={`الأكثر استهلاكاً لحدود المعدل اليوم: ${data.rateLimits.map((r) => `${r.key} بعدد ${r.total}`).join("، ")}`}
+              bars={data.rateLimits.map((r) => ({ label: r.key, value: r.total, tone: TONES.accent100, mono: true }))}
+            />
           )}
-        </Card>
+        </Panel>
 
         <Card className="p-4">
           <h2 className="mb-3 text-sm font-semibold">أكبر الجداول (١٥)</h2>

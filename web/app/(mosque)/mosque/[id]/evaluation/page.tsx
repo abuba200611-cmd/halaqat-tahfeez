@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
+import { HBarChart, Panel, TONES } from "@/components/charts";
 import { recentWeeks, summarizeWeek, weekLabel } from "@/lib/mosque/evaluation";
 import type { Criterion, EvaluationEntry } from "@/lib/mosque/db";
 
@@ -207,32 +208,45 @@ function Summary({ data }: { data: WeekData }) {
   if (rows.length === 0) return <Empty title="لا درجات محفوظة لهذا الأسبوع بعد." />;
 
   return (
-    <Card className="p-4">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-xs text-muted-foreground">
-              <th className="w-14 px-2 py-2 text-start font-medium">الترتيب</th>
-              <th className="px-2 py-2 text-start font-medium">{data.kind === "family" ? "الأسرة" : "الطالب"}</th>
-              <th className="px-2 py-2 text-center font-medium">المجموع</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.targetId} className="border-b border-border/60 last:border-0">
-                <td className="px-2 py-2">
-                  <Badge tone={row.rank === 1 ? "warn" : "neutral"}>{row.rank}</Badge>
-                </td>
-                <td className="px-2 py-2 font-medium">{row.name}</td>
-                <td className="tabular px-2 py-2 text-center">
-                  {row.total}
-                  <span className="text-xs text-muted-foreground"> / {maxTotal}</span>
-                </td>
+    <div className="space-y-4">
+      <Panel title={`مجموع الأسبوع لكل ${data.kind === "family" ? "أسرة" : "طالب"}`}>
+        <HBarChart
+          ariaLabel={`مجموع درجات الأسبوع: ${rows.map((row) => `${row.name} ${row.total} من ${maxTotal}`).join("، ")}`}
+          bars={rows.map((row) => ({
+            label: row.name,
+            value: row.total,
+            tone: row.total / maxTotal >= 0.75 ? TONES.success : TONES.accent70,
+          }))}
+        />
+      </Panel>
+
+      <Card className="p-4">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-xs text-muted-foreground">
+                <th className="w-14 px-2 py-2 text-start font-medium">الترتيب</th>
+                <th className="px-2 py-2 text-start font-medium">{data.kind === "family" ? "الأسرة" : "الطالب"}</th>
+                <th className="px-2 py-2 text-center font-medium">المجموع</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.targetId} className="border-b border-border/60 last:border-0">
+                  <td className="px-2 py-2">
+                    <Badge tone={row.rank === 1 ? "warn" : "neutral"}>{row.rank}</Badge>
+                  </td>
+                  <td className="px-2 py-2 font-medium">{row.name}</td>
+                  <td className="tabular px-2 py-2 text-center">
+                    {row.total}
+                    <span className="text-xs text-muted-foreground"> / {maxTotal}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Empty, Stat } from "@/components/ui";
+import { Badge, Button, Card, Empty } from "@/components/ui";
+import { Donut, Panel, TONES } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 import { juzLabel } from "@/lib/quran";
 import {
   DEFAULT_WEEKDAYS,
@@ -166,6 +168,9 @@ export default function SchedulePage() {
   }
 
   const schedule = view?.schedule ?? null;
+  // مواضع التسميع في الشهر: كل ثنائية تشغل طالبين وكل بلا شريك يشغله المعلّم
+  const pairedSlots = schedule ? schedule.days.reduce((sum, day) => sum + day.pairs.length, 0) * 2 : 0;
+  const teacherSlots = schedule ? schedule.days.reduce((sum, day) => sum + day.unmatched.length, 0) : 0;
 
   return (
     <div className="space-y-5">
@@ -322,24 +327,23 @@ export default function SchedulePage() {
             </p>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat
-              label="لقاءات الشهر"
-              value={schedule.sessionCount}
-              hint={`${schedule.monthName} ${schedule.year}`}
+          <Panel title="حصص التسميع في الشهر">
+            <Donut
+              total={pairedSlots + teacherSlots}
+              centerLabel="حصة"
+              ariaLabel={`حصص التسميع في الشهر: ${pairedSlots} داخل ثنائيات و${teacherSlots} للمعلّم من ${pairedSlots + teacherSlots}`}
+              slices={[
+                { label: "داخل ثنائيات", value: pairedSlots, pct: safePct(pairedSlots, pairedSlots + teacherSlots), tone: TONES.success },
+                { label: "للمعلّم", value: teacherSlots, pct: safePct(teacherSlots, pairedSlots + teacherSlots), tone: TONES.accent100 },
+              ]}
             />
-            <Stat
-              label="ثنائيات مختلفة"
-              value={schedule.uniquePairs.toLocaleString("en")}
-              hint={`أكثر تكرار لثنائية: ${schedule.maxRepeat}`}
-            />
-            <Stat label="الطلاب النشطون" value={schedule.studentCount} />
-            <Stat
-              label="زمن التوليد"
-              value={`${schedule.elapsedMs} م.ث`}
-              hint={`${schedule.candidateCount.toLocaleString("en")} ثنائية ممكنة`}
-            />
-          </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {schedule.monthName} {schedule.year}: {schedule.sessionCount} لقاءً · {schedule.uniquePairs.toLocaleString("en")} ثنائية مختلفة (أكثر تكرار: {schedule.maxRepeat}) · {schedule.studentCount} طالباً نشطاً
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              وُلِّد في {schedule.elapsedMs} م.ث من {schedule.candidateCount.toLocaleString("en")} ثنائية ممكنة
+            </p>
+          </Panel>
 
           {schedule.teacherTurns.length > 0 && (
             <Card className="p-4">

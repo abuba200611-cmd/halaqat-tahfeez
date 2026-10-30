@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { useApi } from "@/components/mosque/use-api";
+import { Donut, HBarChart, Panel, TONES } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 import { PERIOD_CHOICES, periodLabel, type PeriodChoice } from "@/lib/mosque/report-periods";
 
 type HalaqahRow = {
@@ -127,6 +129,8 @@ function HonorBoardBody({ mosqueId, data }: { mosqueId: number; data: HonorBoard
   // ترتيب العرض: الثاني، الأول، الثالث — الأول بالوسط وأعلى قليلاً
   const podiumOrder = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
   const unavailable = data.halaqahs.filter((halaqah) => !halaqah.available).length;
+  const ranked = data.halaqahs.length - unavailable;
+  const topStudents = data.students.slice(0, 10);
 
   return (
     <div className="space-y-5">
@@ -172,13 +176,36 @@ function HonorBoardBody({ mosqueId, data }: { mosqueId: number; data: HonorBoard
         </p>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Stat label="حلقات مرتَّبة" value={podium.length > 0 ? data.halaqahs.filter((h) => h.available).length : 0} />
-        <Stat
-          label="طلاب مرتَّبون"
-          value={data.rankedStudents}
-          hint={data.unmatchedCount > 0 ? `${data.unmatchedCount} بلا سجل برامج مطابق` : undefined}
-        />
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+        <Panel title="الحلقات المشمولة بالترتيب">
+          <Donut
+            total={data.halaqahs.length}
+            centerLabel="حلقة"
+            ariaLabel={`الحلقات المشمولة بالترتيب: ${ranked} مرتَّبة و${unavailable} تعذّر جلب مقاييسها`}
+            slices={[
+              { label: "مرتَّبة", value: ranked, pct: safePct(ranked, data.halaqahs.length), tone: TONES.accent100 },
+              { label: "تعذّر جلب مقاييسها", value: unavailable, pct: safePct(unavailable, data.halaqahs.length), tone: TONES.destructive },
+            ]}
+          />
+        </Panel>
+        <Panel
+          title="أعلى الطلاب بالدرجة المجمّعة"
+          action={
+            <span className="text-xs text-muted-foreground">
+              {data.rankedStudents} طالباً مرتَّباً
+              {data.unmatchedCount > 0 && ` · ${data.unmatchedCount} بلا سجل برامج مطابق`}
+            </span>
+          }
+        >
+          <HBarChart
+            ariaLabel={`أعلى الطلاب بالدرجة المجمّعة: ${topStudents.map((s) => `${s.name} ${s.combinedScore}`).join("، ")}`}
+            bars={topStudents.map((student) => ({
+              label: student.name,
+              value: student.combinedScore,
+              tone: student.combinedScore >= 75 ? TONES.success : TONES.accent70,
+            }))}
+          />
+        </Panel>
       </div>
 
       <Card className="overflow-x-auto p-4">

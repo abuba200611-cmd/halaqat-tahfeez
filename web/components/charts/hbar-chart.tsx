@@ -6,6 +6,8 @@ export type HBar = {
   tone: Tone;
   /** true = تُعرض القيمة نسبة مئوية (٪) — مثل نسبة الحضور */
   pct?: boolean;
+  /** true = تسمية برموز لاتينية (مثل مفاتيح حدود المعدل) — LTR بخط أحادي المسافة */
+  mono?: boolean;
 };
 
 /*
@@ -23,7 +25,11 @@ export function HBarChart({ bars, ariaLabel }: { bars: HBar[]; ariaLabel: string
     <ul role="img" aria-label={ariaLabel} className="space-y-2.5">
       {bars.map((b) => (
         <li key={b.label} className="flex items-center gap-2">
-          <span className="w-24 shrink-0 truncate text-end text-xs text-muted-foreground sm:w-28" title={b.label}>
+          <span
+            className={`w-24 shrink-0 truncate text-xs text-muted-foreground sm:w-28 ${b.mono ? "font-mono text-start" : "text-end"}`}
+            dir={b.mono ? "ltr" : undefined}
+            title={b.label}
+          >
             {b.label}
           </span>
           <span className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">

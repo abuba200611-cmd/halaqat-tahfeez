@@ -6,7 +6,9 @@ import Link from "next/link";
 import { Badge, Card, Empty } from "@/components/mosque/ui";
 import { DashboardShell } from "@/components/mosque/shell";
 import { mosqueNavItems } from "@/components/mosque/mosque-nav";
-import { BookIcon, UsersIcon } from "@/components/mosque/icons";
+import { BookIcon } from "@/components/mosque/icons";
+import { Donut, HBarChart, Panel, TONES } from "@/components/charts";
+import { safePct, topNWithOther } from "@/lib/chart-series";
 
 import { BackButton } from "@/components/back-button";
 type Halaqah = { id: number; mosqueId: number; halaqahName: string; teacherName: string };
@@ -92,6 +94,12 @@ export default function HalaqahDetailPage() {
 
   const { roster } = data;
   const activeCount = roster.students.filter((s) => s.active).length;
+  const inactiveCount = roster.students.length - activeCount;
+  const pagesPerStudent = topNWithOther(
+    roster.students.map((student) => ({ label: student.name, value: student.pages })),
+    10,
+    "أخرى",
+  );
 
   return (
     <DashboardShell
@@ -113,25 +121,24 @@ export default function HalaqahDetailPage() {
       onLogout={logout}
     >
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <UsersIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">إجمالي الطلاب</p>
-              <p className="tabular text-xl font-bold">{roster.students.length}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <UsersIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">النشطون</p>
-              <p className="tabular text-xl font-bold">{activeCount}</p>
-            </div>
-          </div>
+        <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+          <Panel title="حالة الطلاب">
+            <Donut
+              total={roster.students.length}
+              centerLabel="طالب"
+              ariaLabel={`حالة طلاب الحلقة: ${activeCount} نشطاً و${inactiveCount} غير نشط من ${roster.students.length}`}
+              slices={[
+                { label: "نشط", value: activeCount, pct: safePct(activeCount, roster.students.length), tone: TONES.success },
+                { label: "غير نشط", value: inactiveCount, pct: safePct(inactiveCount, roster.students.length), tone: TONES.accent25 },
+              ]}
+            />
+          </Panel>
+          <Panel title="المحفوظ لكل طالب (صفحة)">
+            <HBarChart
+              ariaLabel={`المحفوظ بالصفحات لكل طالب: ${pagesPerStudent.map((s) => `${s.label} ${s.value}`).join("، ")}`}
+              bars={pagesPerStudent.map((student) => ({ label: student.label, value: student.value, tone: TONES.accent100 }))}
+            />
+          </Panel>
         </div>
 
         {roster.students.length === 0 ? (
