@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 
 /*
   بطاقة «طلب حذف بياناتي» + رابط سياسة الخصوصية — تُوضع في صفحة إعدادات كل دور.
@@ -84,15 +85,16 @@ export function DataDeletionCard({ kind }: { kind: Kind }) {
             سيُراجَع الطلب ثم تُحذف بياناتك الشخصية ويُغلق حسابك. لا يمكن التراجع بعد التنفيذ.
           </p>
           {error && <p className="text-xs text-destructive">{error}</p>}
-          <div className="flex gap-2">
-            <button
-              type="button"
+          <div className="flex items-start gap-2">
+            <HoldToConfirmButton
+              onConfirm={submit}
               disabled={busy}
-              onClick={submit}
+              ariaLabel="تأكيد طلب الحذف — استمر بالضغط حتى يمتلئ الشريط"
+              hint="استمر بالضغط حتى يمتلئ الشريط"
               className="cursor-pointer rounded-xl border border-destructive bg-destructive-soft px-3 py-1.5 text-sm font-semibold text-destructive disabled:opacity-60"
             >
               {busy ? "لحظة…" : "تأكيد طلب الحذف"}
-            </button>
+            </HoldToConfirmButton>
             <button
               type="button"
               disabled={busy}

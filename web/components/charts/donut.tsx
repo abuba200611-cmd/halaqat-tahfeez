@@ -1,4 +1,5 @@
 import { Dot, PanelEmpty, type Tone } from "./panel";
+import { NumberTicker } from "@/components/motion/number-ticker";
 
 export type DonutSlice = { label: string; value: number; pct: number; tone: Tone };
 
@@ -53,7 +54,10 @@ export function Donut({
           ))}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="tabular text-2xl font-semibold text-foreground">{fmt(total)}</span>
+          {/* الإجمالي يعدّ عند الظهور إن كان رقماً مجرداً؛ ومع formatValue (مثل الهللات) كما هو */}
+          <span className="tabular text-2xl font-semibold text-foreground">
+            {formatValue ? fmt(total) : <NumberTicker value={total} />}
+          </span>
           <span className="text-xs text-muted-foreground">{centerLabel}</span>
         </div>
       </div>

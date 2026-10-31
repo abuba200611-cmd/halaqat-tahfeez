@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { JUZ_CELL_LABEL, formatJuzFraction, type JuzProgress } from "@/lib/juz-progress";
 import { TOTAL_JUZ, TOTAL_PAGES } from "@/lib/quran";
 
@@ -16,6 +17,9 @@ const LEGEND_DOT: Record<JuzProgress["cells"][number], string> = {
   not_started: "border border-border bg-surface",
 };
 
+// منحنى التخفيف المعتاد في الهوية (نفس EASE في landing/client)
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 /**
  * B3 — بطاقة تقدّم الحفظ بالأجزاء: شريط «X من 30 جزء» + شبكة ٣٠ خلية
  * (محفوظ/جزئي/لم يبدأ). مشتركة بين لوحة الطالب ولوحة ولي الأمر وصفحة
@@ -23,6 +27,7 @@ const LEGEND_DOT: Record<JuzProgress["cells"][number], string> = {
  */
 export function JuzProgressCard({ progress, footer }: { progress: JuzProgress; footer?: React.ReactNode }) {
   const pct = Math.min(100, (progress.pagesMemorized / TOTAL_PAGES) * 100);
+  const reduced = useReducedMotion();
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-4">
@@ -35,7 +40,14 @@ export function JuzProgressCard({ progress, footer }: { progress: JuzProgress; f
       </div>
 
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={progress.pagesMemorized} aria-valuemin={0} aria-valuemax={TOTAL_PAGES} aria-label="تقدّم الحفظ بالصفحات">
-        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        {/* ينمو الشريط عند الظهور بتحويل scaleX (لا width فلا إعادة تخطيط) مثبتاً على
+            جهة البداية — origin-right لأن التطبيق كله dir="rtl" (نفس شريط صفحة الترحيب) */}
+        <motion.div
+          className="h-full w-full origin-right rounded-full bg-primary"
+          initial={reduced ? false : { scaleX: 0 }}
+          animate={{ scaleX: pct / 100 }}
+          transition={{ duration: 0.9, ease: EASE }}
+        />
       </div>
 
       <div className="mt-3 grid grid-cols-10 gap-1" dir="rtl" role="img" aria-label="شبكة الأجزاء الثلاثين">

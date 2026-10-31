@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InView } from "@/components/motion/in-view";
 
 /** بطاقة عائمة ناعمة — ظل واسع التمويه (انظر .fx-card في globals.css) ورفع خفيف عند المرور */
 export const softCardClass =
@@ -27,7 +28,7 @@ export function Dot({ tone }: { tone: Tone }) {
   );
 }
 
-/** لوحة: عنوان على جهة وزر pill صغير اختياري على الجهة الأخرى */
+/** لوحة: عنوان على جهة وزر pill صغير اختياري على الجهة الأخرى — تظهر بتلاشٍ خفيف عبر InView */
 export function Panel({
   title,
   action,
@@ -39,14 +40,18 @@ export function Panel({
   children: ReactNode;
   className?: string;
 }) {
+  // InView غلاف مستقل (تنتقل إليه أصناف الشبكة) حتى لا يعطّل motion رفع
+  // البطاقة عند المرور (fx-card-lift transform)، وh-full تُبقي امتلاء الصف كما هو
   return (
-    <section className={`${softCardClass} flex flex-col p-4 sm:p-5 ${className}`}>
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
+    <InView className={className}>
+      <section className={`${softCardClass} flex h-full flex-col p-4 sm:p-5`}>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+          {action}
+        </div>
+        {children}
+      </section>
+    </InView>
   );
 }
 
