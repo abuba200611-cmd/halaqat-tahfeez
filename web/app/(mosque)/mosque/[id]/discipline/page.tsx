@@ -52,8 +52,10 @@ function DisciplineCharts({ events }: { events: DisciplineEventRow[] }) {
     "أخرى",
   );
 
+  // createdAt زمني — يوم التقويم بتوقيت الرياض (YYYY-MM-DD عبر en-CA) لا قطع UTC
+  const riyadhDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" });
   const weekly = weeklyBuckets(
-    events.map((event) => ({ date: event.createdAt.slice(0, 10) })),
+    events.map((event) => ({ date: riyadhDay.format(new Date(event.createdAt)) })),
     8,
     riyadhTodayISO(),
   );

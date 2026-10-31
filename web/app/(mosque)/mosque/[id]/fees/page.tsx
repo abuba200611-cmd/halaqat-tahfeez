@@ -64,9 +64,10 @@ const FEE_STATUS_CHART_TONES: Record<FeeStatus, Tone> = {
 
 /** رسوم الرسوم — التحصيل مقابل المتبقي وتوزيع المستحقات بالحالة (وفق المرشّحات الحالية) */
 function FeesCharts({ data }: { data: FeesData }) {
-  const collected = data.totals.collectedCents / 100;
-  const outstanding = data.totals.outstandingCents / 100;
-  const total = (data.totals.collectedCents + data.totals.outstandingCents) / 100;
+  // القيم بالهللات والعرض عبر centsToDecimal — بلا كسور عشرية خام
+  const collected = data.totals.collectedCents;
+  const outstanding = data.totals.outstandingCents;
+  const total = collected + outstanding;
   const byStatus = FEE_STATUSES.map((status) => ({
     status,
     count: data.fees.filter((fee) => fee.status === status).length,
@@ -78,6 +79,7 @@ function FeesCharts({ data }: { data: FeesData }) {
         <Donut
           total={total}
           centerLabel="ريال"
+          formatValue={centsToDecimal}
           ariaLabel={`التحصيل مقابل المتبقي: المحصَّل ${formatMoney(data.totals.collectedCents)} والمتبقي ${formatMoney(data.totals.outstandingCents)} من أصل ${formatMoney(data.totals.collectedCents + data.totals.outstandingCents)}`}
           slices={[
             { label: "المحصَّل", value: collected, pct: safePct(collected, total), tone: TONES.success },

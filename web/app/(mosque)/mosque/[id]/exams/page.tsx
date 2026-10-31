@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Badge as UiBadge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
-import { BarChart, Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
+import { Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
 import { safePct } from "@/lib/chart-series";
 import {
   CERTIFICATE_KIND_LABELS,
@@ -133,15 +133,17 @@ function ExamsCharts({ data }: { data: ExamsData }) {
         />
       </Panel>
       <Panel title="مسار الاختبارات">
-        <BarChart
-          ariaLabel={`مسار الاختبارات: ${data.types.length} نوع اختبار، ${pending} ترشيحاً بانتظار الجدولة، ${data.sessions.length} جلسة، ${activeCertificates} شهادة سارية`}
+        <HBarChart
+          ariaLabel={`مسار الاختبارات: ${data.nominations.length} ترشيحاً، ${data.sessions.length} جلسة، ${activeCertificates} شهادة سارية`}
           bars={[
-            { label: "أنواع", value: data.types.length, tone: TONES.accent45 },
-            { label: "معلّقة", value: pending, tone: TONES.accent70 },
+            { label: "ترشيحات", value: data.nominations.length, tone: TONES.accent70 },
             { label: "جلسات", value: data.sessions.length, tone: TONES.accent100 },
-            { label: "شهادات", value: activeCertificates, tone: TONES.success },
+            { label: "شهادات سارية", value: activeCertificates, tone: TONES.success },
           ]}
         />
+        <p className="mt-2 text-xs text-muted-foreground">
+          {data.types.length} نوع اختبار ({data.types.filter((type) => type.active).length} مفعّل) · {pending} ترشيحاً بانتظار الجدولة
+        </p>
       </Panel>
     </div>
   );
@@ -935,10 +937,10 @@ function ReportsTab({ mosqueId }: { mosqueId: number }) {
           <p className="text-sm font-semibold">{data.periodLabel}</p>
           <Panel title="نتائج الفترة">
             <HBarChart
-              ariaLabel={`نتائج الفترة: ${data.stats.totals.passed} ناجحة و${data.stats.totals.results - data.stats.totals.passed} لم تُجتز من ${data.stats.totals.results} نتيجة`}
+              ariaLabel={`نتائج الفترة: ${data.stats.totals.passed} ناجحة و${Math.max(data.stats.totals.results - data.stats.totals.passed, 0)} لم تُجتز من ${data.stats.totals.results} نتيجة`}
               bars={[
                 { label: "ناجحة", value: data.stats.totals.passed, tone: TONES.success },
-                { label: "لم تُجتز", value: data.stats.totals.results - data.stats.totals.passed, tone: TONES.destructive },
+                { label: "لم تُجتز", value: Math.max(data.stats.totals.results - data.stats.totals.passed, 0), tone: TONES.destructive },
               ]}
             />
             <p className="mt-2 text-xs text-muted-foreground">

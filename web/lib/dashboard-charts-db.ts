@@ -154,7 +154,9 @@ export async function devCharts(today = riyadhTodayISO()): Promise<DevCharts> {
 
 /** أفضل TOP_N بالنسبة المئوية؛ «أخرى» تُعاد حسابها من المجاميع الخام لا جمع النسب */
 function topRates(items: { label: string; good: number; counted: number }[]): CategoryPoint[] {
-  const sorted = [...items].sort(
+  // بلا سجلات حضور (counted = 0) لا معنى لنسبته — يستثنى من الرسم (مسارا الجامع والجمعية)
+  const withRecords = items.filter((i) => i.counted > 0);
+  const sorted = [...withRecords].sort(
     (a, b) => safePct(b.good, b.counted) - safePct(a.good, a.counted) || a.label.localeCompare(b.label, "ar"),
   );
   const head = sorted.slice(0, TOP_N).map((i) => ({ label: i.label, value: safePct(i.good, i.counted) }));
@@ -175,6 +177,17 @@ export type MosqueCharts = {
   /** توزيع الإتقان على مستوى الجامع — نفس فئات صفحة المعلّم */
   mastery: { total: number; buckets: MasteryBucket[] };
 };
+
+/** عمود mastery (نص JSON) → كائن؛ الفارغ أو غير الصالح = {} (مثل من لا بيانات له) */
+function parseMastery(raw: unknown): Record<number, number> {
+  if (typeof raw !== "string" || raw.trim() === "") return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<number, number>) : {};
+  } catch {
+    return {};
+  }
+}
 
 /** رسوم لوحة الجامع — يستدعيها مسار الجامع (بعد فحص صلاحيته) ومسار الجمعية (بعد التحقق من الربط) */
 export async function mosqueCharts(mosqueId: number, today = riyadhTodayISO()): Promise<MosqueCharts> {
@@ -213,7 +226,7 @@ export async function mosqueCharts(mosqueId: number, today = riyadhTodayISO()): 
   ]);
 
   const students: Pick<Student, "mastery">[] = masteryRows.map((r) => ({
-    mastery: JSON.parse(r.mastery as string) as Record<number, number>,
+    mastery: parseMastery(r.mastery),
   }));
 
   return {

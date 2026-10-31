@@ -267,12 +267,22 @@ function VisitAveragesCard({ mosqueId }: { mosqueId: number }) {
   const [data, setData] = useState<
     { halaqat: { halaqahId: number; halaqahName: string; visits: number; avgScore: number | null }[]; overall: number | null } | null | undefined
   >(undefined);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     fetch(`/api/mosques/${mosqueId}/supervisor-visits/summary`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(setData)
-      .catch(() => setData(null));
+      .then((res) => {
+        if (!res.ok) throw new Error("http");
+        return res.json();
+      })
+      .then((d) => {
+        setData(d);
+        setFailed(false);
+      })
+      .catch(() => {
+        setData(null);
+        setFailed(true);
+      });
   }, [mosqueId]);
 
   if (data === undefined) return null;
@@ -287,14 +297,16 @@ function VisitAveragesCard({ mosqueId }: { mosqueId: number }) {
         </Link>
       }
     >
-      {withScore.length === 0 ? (
+      {failed ? (
+        <p className="text-xs text-muted-foreground">تعذّر تحميل الزيارات.</p>
+      ) : withScore.length === 0 ? (
         <p className="text-xs text-muted-foreground">لا زيارات منجزة خلال الفترة.</p>
       ) : (
         <HBarChart
-          ariaLabel={`متوسط درجات زيارات المشرف لكل حلقة خلال آخر ٩٠ يوماً: ${withScore.map((h) => `${h.halaqahName} ${h.avgScore}٪ من ${h.visits} زيارة`).join("، ")}`}
+          ariaLabel={`متوسط درجات زيارات المشرف لكل حلقة خلال آخر ٩٠ يوماً: ${withScore.map((h) => `${h.halaqahName} ${Math.round(h.avgScore ?? 0)}٪ من ${h.visits} زيارة`).join("، ")}`}
           bars={withScore.map((h) => ({
             label: h.halaqahName,
-            value: h.avgScore ?? 0,
+            value: Math.round(h.avgScore ?? 0),
             tone: h.avgScore !== null && h.avgScore >= 70 ? TONES.success : TONES.accent70,
             pct: true,
           }))}

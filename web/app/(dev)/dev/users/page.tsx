@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Card } from "@/components/ui";
+import { Donut, HBarChart, Panel, TONES, type Tone } from "@/components/charts";
+import { safePct } from "@/lib/chart-series";
 
 type AccountActivity = { lastLoginAt: string | null; lastSeenAt: string | null };
 
@@ -26,6 +28,54 @@ const KIND_LABEL: Record<User["kind"], string> = {
 /** توقيت النشاط بصيغة قصيرة — أو شرطة إن لم يدخل الحساب قط */
 function when(at: string | null): string {
   return at ? at.slice(0, 16).replace("T", " ") : "—";
+}
+
+/** ألوان الأدوار في الرسوم — بترتيب KIND_LABEL نفسه */
+const KIND_TONES: Record<User["kind"], Tone> = {
+  teacher: TONES.accent100,
+  student: TONES.accent70,
+  parent: TONES.accent45,
+  mosque_admin: TONES.accent25,
+};
+
+/** رسوم «الحسابات» — توزيع الجديد حسب الدور، والجديد مقابل النشط بآخر ٧ أيام */
+function UsersCharts({ overview }: { overview: Overview }) {
+  const kinds = Object.keys(KIND_LABEL) as User["kind"][];
+  const newBy = (days: 7 | 30, kind: User["kind"]) => overview.newAccounts.find((n) => n.days === days)?.[kind] ?? 0;
+  const new30 = kinds.map((kind) => ({ kind, count: newBy(30, kind) }));
+  const new30Total = new30.reduce((sum, row) => sum + row.count, 0);
+  const new7 = kinds.map((kind) => ({ kind, count: newBy(7, kind) }));
+  const active7 = kinds.map((kind) => ({ kind, count: overview.active7d[kind] ?? 0 }));
+
+  return (
+    <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+      <Panel title="الجديد حسب الدور (٣٠ يوماً)">
+        <Donut
+          total={new30Total}
+          centerLabel="حساب جديد"
+          ariaLabel={`توزيع الحسابات الجديدة بآخر ٣٠ يوماً حسب الدور: ${new30.map((r) => `${KIND_LABEL[r.kind]} ${r.count}`).join("، ")}`}
+          slices={new30.map((r) => ({
+            label: KIND_LABEL[r.kind],
+            value: r.count,
+            pct: safePct(r.count, new30Total),
+            tone: KIND_TONES[r.kind],
+          }))}
+        />
+      </Panel>
+      <Panel title="الجديد والنشط حسب الدور (٧ أيام)">
+        <p className="mb-2 text-xs font-semibold text-muted-foreground">جديد ٧ أيام</p>
+        <HBarChart
+          ariaLabel={`الحسابات الجديدة بآخر ٧ أيام حسب الدور: ${new7.map((r) => `${KIND_LABEL[r.kind]} ${r.count}`).join("، ")}`}
+          bars={new7.map((r) => ({ label: KIND_LABEL[r.kind], value: r.count, tone: TONES.accent70 }))}
+        />
+        <p className="mb-2 mt-4 text-xs font-semibold text-muted-foreground">نشط ٧ أيام</p>
+        <HBarChart
+          ariaLabel={`الحسابات النشطة بآخر ٧ أيام حسب الدور: ${active7.map((r) => `${KIND_LABEL[r.kind]} ${r.count}`).join("، ")}`}
+          bars={active7.map((r) => ({ label: KIND_LABEL[r.kind], value: r.count, tone: TONES.accent100 }))}
+        />
+      </Panel>
+    </div>
+  );
 }
 
 export default function DevUsersPage() {
@@ -70,6 +120,8 @@ export default function DevUsersPage() {
           بحث موحّد بالاسم أو البريد أو اسم المستخدم — معلّمون وطلاب وأولياء أمور ومدراء جوامع.
         </p>
       </div>
+
+      {overview && <UsersCharts overview={overview} />}
 
       {overview && (
         <Card className="p-4">

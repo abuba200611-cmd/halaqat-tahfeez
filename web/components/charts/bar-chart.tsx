@@ -49,7 +49,7 @@ export function BarChart({ bars, ariaLabel }: { bars: Bar[]; ariaLabel: string }
         const y = PAD_TOP + plotH - h;
         const r = Math.min(7, barW / 2, h);
         return (
-          <g key={b.label}>
+          <g key={`${b.label}#${i}`}>
             {h > 0 && (
               <path
                 d={`M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + barW - r} Q${x + barW} ${y} ${x + barW} ${y + r} V${y + h} Z`}

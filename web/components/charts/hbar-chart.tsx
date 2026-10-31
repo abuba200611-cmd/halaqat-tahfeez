@@ -23,8 +23,8 @@ export function HBarChart({ bars, ariaLabel }: { bars: HBar[]; ariaLabel: string
 
   return (
     <ul role="img" aria-label={ariaLabel} className="space-y-2.5">
-      {bars.map((b) => (
-        <li key={b.label} className="flex items-center gap-2">
+      {bars.map((b, i) => (
+        <li key={`${b.label}#${i}`} className="flex items-center gap-2">
           <span
             className={`w-24 shrink-0 truncate text-xs text-muted-foreground sm:w-28 ${b.mono ? "font-mono text-start" : "text-end"}`}
             dir={b.mono ? "ltr" : undefined}
