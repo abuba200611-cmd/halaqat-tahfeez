@@ -9,6 +9,7 @@ import { useStudentWards } from "@/components/use-student-wards";
 import { useStudentSession } from "@/components/student-gate";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { AttendanceSummaryCard } from "@/components/attendance-summary";
+import { InView } from "@/components/motion/in-view";
 import { AreaChart, BarChart, Panel, TONES } from "@/components/charts";
 import { monthlyBars, type MonthlySummary } from "@/lib/monthly-report";
 import type { AttendanceSummary } from "@/lib/attendance";
@@ -278,24 +279,28 @@ export default function StudentDashboardPage() {
           <StudentCharts wardsDaily={wardsDaily} months={months} attendance={attendance} />
 
           {myProgress && (
-            <JuzProgressCard
-              progress={myProgress.progress}
-              footer={
-                lastHifz && (
-                  <p>
-                    آخر ما وصلت: سورة {surahName(lastHifz.surah)} (صفحة {lastHifz.page})
-                  </p>
-                )
-              }
-            />
+            <InView>
+              <JuzProgressCard
+                progress={myProgress.progress}
+                footer={
+                  lastHifz && (
+                    <p>
+                      آخر ما وصلت: سورة {surahName(lastHifz.surah)} (صفحة {lastHifz.page})
+                    </p>
+                  )
+                }
+              />
+            </InView>
           )}
 
           {myProgress && myProgress.reviewTrackConfig?.enabled !== false && (
-            <ReviewTrackCountsCard
-              days7={myProgress.trackCounts.days7}
-              days30={myProgress.trackCounts.days30}
-              labels={reviewTrackLabels((myProgress.reviewTrackConfig ?? reviewTrackConfig).naming)}
-            />
+            <InView>
+              <ReviewTrackCountsCard
+                days7={myProgress.trackCounts.days7}
+                days30={myProgress.trackCounts.days30}
+                labels={reviewTrackLabels((myProgress.reviewTrackConfig ?? reviewTrackConfig).naming)}
+              />
+            </InView>
           )}
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { AyahRangeInputs } from "@/components/ayah-range-field";
 import { PLAN_STATUS_STYLE } from "@/components/monthly-plan-card";
 import { Button, Card, Empty } from "@/components/ui";
@@ -55,10 +56,21 @@ function rangeError(range: AyahRangeInput): string | null {
   }
 }
 
+// منحنى التخفيف المعتاد في الهوية (نفس EASE في بطاقة الأجزاء)
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 function ProgressBar({ pct }: { pct: number | null }) {
+  const reduced = useReducedMotion();
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
+      {/* ينمو الشريط بتحويل scaleX (لا width فلا إعادة تخطيط) مثبتاً على جهة
+          البداية — origin-right لأن التطبيق كله dir="rtl" (نفس أسلوب بطاقة الأجزاء) */}
+      <motion.div
+        className="h-full w-full origin-right rounded-full bg-success"
+        initial={reduced ? false : { scaleX: 0 }}
+        animate={{ scaleX: Math.min(100, pct ?? 0) / 100 }}
+        transition={{ duration: reduced ? 0 : 0.25, ease: EASE }}
+      />
     </div>
   );
 }

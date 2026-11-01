@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { Criterion } from "@/lib/mosque/db";
 
@@ -123,7 +124,6 @@ function CriterionRow({ base, criterion, onChange }: { base: string; criterion: 
   }
 
   async function remove() {
-    if (!window.confirm(`حذف معيار «${criterion.name}» سيحذف كل درجاته. الأفضل تعطيله. متابعة؟`)) return;
     const result = await callApi(`${base}/${criterion.id}`, "DELETE");
     if (!result.ok) setError(result.error);
     else onChange();
@@ -156,9 +156,14 @@ function CriterionRow({ base, criterion, onChange }: { base: string; criterion: 
         <Button variant="ghost" onClick={() => patch({ active: !criterion.active })}>
           {criterion.active ? "تعطيل" : "تفعيل"}
         </Button>
-        <Button variant="danger" onClick={remove}>
+        <HoldToConfirmButton
+          onConfirm={remove}
+          ariaLabel={`حذف معيار «${criterion.name}» — استمر بالضغط حتى يمتلئ الشريط`}
+          hint="استمر بالضغط حتى يمتلئ الشريط"
+          className="cursor-pointer rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
           حذف
-        </Button>
+        </HoldToConfirmButton>
         {!criterion.active && <Badge tone="warn">معطّل</Badge>}
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}

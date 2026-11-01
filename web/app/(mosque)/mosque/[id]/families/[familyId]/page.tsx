@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 import { MemberPicker } from "@/components/mosque/member-picker";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { Family, FamilyMember } from "@/lib/mosque/db";
@@ -60,7 +61,6 @@ function FamilyDetail({ mosqueId, familyId }: { mosqueId: number; familyId: numb
   }
 
   async function removeFamily() {
-    if (!window.confirm(`حذف أسرة «${data!.family.name}»؟ لا يمكن التراجع، وتُحذف درجاتها الأسبوعية.`)) return;
     const result = await callApi(base, "DELETE");
     if (!result.ok) {
       setError(result.error);
@@ -83,9 +83,14 @@ function FamilyDetail({ mosqueId, familyId }: { mosqueId: number; familyId: numb
           )}
           {data.family.notes && <p className="mt-2 text-sm">{data.family.notes}</p>}
         </div>
-        <Button variant="danger" onClick={removeFamily}>
+        <HoldToConfirmButton
+          onConfirm={removeFamily}
+          ariaLabel={`حذف أسرة «${data.family.name}» — استمر بالضغط حتى يمتلئ الشريط`}
+          hint="استمر بالضغط حتى يمتلئ الشريط"
+          className="cursor-pointer rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
           حذف الأسرة
-        </Button>
+        </HoldToConfirmButton>
       </Card>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

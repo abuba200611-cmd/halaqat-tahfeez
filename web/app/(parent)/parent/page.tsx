@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { InView } from "@/components/motion/in-view";
 import { useParentSession } from "@/components/parent-shell";
 import { ParentHowToCard } from "@/components/parent-how-to";
 import { ParentPushToggle } from "@/components/parent-push-toggle";
@@ -32,6 +34,9 @@ type ChildDetail = {
 
 const keyOf = (c: { halaqahId: number; studentId: string }) => `${c.halaqahId}:${c.studentId}`;
 
+// منحنى التخفيف المعتاد في الهوية (نفس EASE في InView وبطاقة الأجزاء)
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 export default function ParentDashboardPage() {
   return (
     <Suspense>
@@ -44,6 +49,7 @@ function Dashboard() {
   const { parent, checking } = useParentSession();
   const router = useRouter();
   const params = useSearchParams();
+  const reduced = useReducedMotion();
   const parentId = parent?.id ?? null;
 
   const [children, setChildren] = useState<Child[] | null>(null);
@@ -139,7 +145,25 @@ function Dashboard() {
         </div>
       )}
 
-      <ChildPanel key={activeKey} child={active} />
+      {/* T6: انتقال خفيف عند تبديل الابن — تلاشٍ وصعود ٨px (أسلوب InView
+          نفسه) ≤150ms لكل اتجاه، وmode="wait" حتى لا يتراكب لوحان أثناء
+          التبديل. مع تفضيل «تقليل الحركة» يُبدَّل فوراً بلا أي حركة.
+          دلالات التبويب (role/aria-selected/ترتيب التركيز) كما هي. */}
+      {reduced ? (
+        <ChildPanel key={activeKey} child={active} />
+      ) : (
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeKey}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15, ease: EASE }}
+          >
+            <ChildPanel child={active} />
+          </motion.div>
+        </AnimatePresence>
+      )}
 
       <div className="rounded-2xl border border-stone-200 bg-white p-4">
         <h2 className="mb-2 text-sm font-semibold text-stone-700">الإشعارات</h2>
@@ -243,21 +267,25 @@ function ChildPanel({ child }: { child: Child }) {
 
       <ChildCharts summary={summary} attendance={attendance} />
 
-      <JuzProgressCard
-        progress={summary.juzProgress}
-        footer={
-          summary.lastHifz && (
-            <p>آخر ما وصل إليه: سورة {summary.lastHifz.surah} (صفحة {summary.lastHifz.page})</p>
-          )
-        }
-      />
+      <InView>
+        <JuzProgressCard
+          progress={summary.juzProgress}
+          footer={
+            summary.lastHifz && (
+              <p>آخر ما وصل إليه: سورة {summary.lastHifz.surah} (صفحة {summary.lastHifz.page})</p>
+            )
+          }
+        />
+      </InView>
 
       {detail.reviewTrackConfig?.enabled !== false && (
-        <ReviewTrackCountsCard
-          days7={summary.trackCounts.days7}
-          days30={summary.trackCounts.days30}
-          labels={reviewTrackLabels((detail.reviewTrackConfig ?? DEFAULT_REVIEW_TRACK_CONFIG).naming)}
-        />
+        <InView>
+          <ReviewTrackCountsCard
+            days7={summary.trackCounts.days7}
+            days30={summary.trackCounts.days30}
+            labels={reviewTrackLabels((detail.reviewTrackConfig ?? DEFAULT_REVIEW_TRACK_CONFIG).naming)}
+          />
+        </InView>
       )}
 
       <MonthlyPlanCard view={monthlyPlan} title="خطة هذا الشهر" />

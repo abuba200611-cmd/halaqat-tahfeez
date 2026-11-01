@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 import { ScheduleGrid } from "@/components/mosque/schedule-grid";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { PERIODS, PROGRAM_KINDS, REF_KINDS, WEEK_DAYS, programKindLabel } from "@/lib/mosque/schedule";
@@ -177,7 +178,6 @@ function SlotModal({
 
   async function remove() {
     if (local.id === null) return;
-    if (!window.confirm(`حذف «${local.title}» من الجدول؟`)) return;
     setBusy(true);
     setError(null);
     const result = await callApi(`${base}/${local.id}`, "DELETE");
@@ -322,9 +322,15 @@ function SlotModal({
             {local.id === null ? (
               <span />
             ) : (
-              <Button type="button" variant="danger" onClick={remove} disabled={busy}>
+              <HoldToConfirmButton
+                onConfirm={remove}
+                disabled={busy}
+                ariaLabel={`حذف «${local.title}» من الجدول — استمر بالضغط حتى يمتلئ الشريط`}
+                hint="استمر بالضغط حتى يمتلئ الشريط"
+                className="cursor-pointer rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              >
                 حذف
-              </Button>
+              </HoldToConfirmButton>
             )}
             <div className="flex gap-2">
               <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>

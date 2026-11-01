@@ -94,7 +94,7 @@ export function HoldToConfirmButton({
         onKeyUp={(e) => {
           if (e.key === "Enter" || e.key === " ") stop();
         }}
-        className={`relative touch-none select-none overflow-hidden ${className}`}
+        className={`fx-press relative touch-none select-none overflow-hidden ${className}`}
       >
         <span
           aria-hidden="true"

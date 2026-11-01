@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { compressImage } from "@/components/mosque/image-compress";
 import { Lightbox } from "@/components/mosque/lightbox";
@@ -105,15 +106,12 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
   }
 
   async function removeMedia(item: ActivityMedia) {
-    const label = item.kind === "photo" ? "هذه الصورة" : "رابط الفيديو";
-    if (!window.confirm(`حذف ${label}؟ لا يمكن التراجع.`)) return;
     const result = await callApi(`${base}/media/${item.id}`, "DELETE");
     if (!result.ok) setError(result.error);
     reload();
   }
 
   async function removeActivity() {
-    if (!window.confirm(`حذف النشاط «${activity.title}» مع كل صوره وروابطه؟ لا يمكن التراجع.`)) return;
     const result = await callApi(base, "DELETE");
     if (!result.ok) {
       setError(result.error);
@@ -143,9 +141,14 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
           )}
           {activity.description && <p className="mt-2 whitespace-pre-wrap text-sm">{activity.description}</p>}
         </div>
-        <Button variant="danger" onClick={removeActivity}>
+        <HoldToConfirmButton
+          onConfirm={removeActivity}
+          ariaLabel={`حذف النشاط «${activity.title}» مع كل صوره وروابطه — استمر بالضغط حتى يمتلئ الشريط`}
+          hint="استمر بالضغط حتى يمتلئ الشريط"
+          className="cursor-pointer rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
           حذف النشاط
-        </Button>
+        </HoldToConfirmButton>
       </Card>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -209,14 +212,17 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photoUrl(photo.id)} alt={activity.title} loading="lazy" className="h-full w-full object-cover" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => removeMedia(photo)}
-                  aria-label="حذف الصورة"
-                  className="absolute top-1.5 end-1.5 cursor-pointer rounded-full bg-black/60 px-2 py-0.5 text-xs text-white hover:bg-black/80"
-                >
-                  حذف
-                </button>
+                <span className="absolute top-1.5 end-1.5">
+                  <HoldToConfirmButton
+                    onConfirm={() => removeMedia(photo)}
+                    ariaLabel="حذف الصورة — استمر بالضغط حتى يمتلئ الشريط"
+                    hint="استمر بالضغط حتى يمتلئ الشريط"
+                    fillClassName="bg-white/30"
+                    className="cursor-pointer rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    حذف
+                  </HoldToConfirmButton>
+                </span>
               </div>
             ))}
           </div>
@@ -281,9 +287,14 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
                     <span className="min-w-0 truncate text-xs text-muted-foreground" dir="ltr">
                       {new URL(parsed.url).hostname}
                     </span>
-                    <Button variant="danger" onClick={() => removeMedia(video)}>
+                    <HoldToConfirmButton
+                      onConfirm={() => removeMedia(video)}
+                      ariaLabel="حذف رابط الفيديو — استمر بالضغط حتى يمتلئ الشريط"
+                      hint="استمر بالضغط حتى يمتلئ الشريط"
+                      className="cursor-pointer rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    >
                       حذف
-                    </Button>
+                    </HoldToConfirmButton>
                   </div>
                 </div>
               );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge as UiBadge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 import { MemberPicker } from "@/components/mosque/member-picker";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { formatWeek } from "@/lib/mosque/evaluation";
@@ -161,7 +162,6 @@ function BadgeCard({ base, badge, onSaved }: { base: string; badge: Badge; onSav
   const [error, setError] = useState<string | null>(null);
 
   async function remove() {
-    if (!window.confirm(`حذف «${badge.name}»؟ تُحذف كل مرات منحه ولا يمكن التراجع.`)) return;
     const result = await callApi(`${base}/${badge.id}`, "DELETE");
     if (!result.ok) setError(result.error);
     else onSaved();
@@ -176,9 +176,14 @@ function BadgeCard({ base, badge, onSaved }: { base: string; badge: Badge; onSav
         </p>
         <div className="flex shrink-0 items-center gap-2">
           <UiBadge>{badge.awardCount} منح</UiBadge>
-          <Button variant="danger" className="!px-3 !py-1 text-xs" onClick={remove}>
+          <HoldToConfirmButton
+            onConfirm={remove}
+            ariaLabel={`حذف «${badge.name}» — استمر بالضغط حتى يمتلئ الشريط`}
+            hint="استمر بالضغط حتى يمتلئ الشريط"
+            className="cursor-pointer rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+          >
             حذف
-          </Button>
+          </HoldToConfirmButton>
         </div>
       </div>
       {badge.description && <p className="text-sm">{badge.description}</p>}

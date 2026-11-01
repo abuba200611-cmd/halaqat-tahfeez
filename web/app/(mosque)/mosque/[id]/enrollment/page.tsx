@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { Donut, Panel, TONES } from "@/components/charts";
@@ -132,11 +133,15 @@ export default function EnrollmentPage() {
   );
 }
 
+// منحنى التخفيف المعتاد في الهوية (نفس EASE في بطاقة الأجزاء)
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 function OccupancyBar({ halaqah }: { halaqah: Halaqah }) {
   const ratio = occupancyRatio(halaqah);
   const pct = ratio === null ? 0 : Math.min(100, Math.round(ratio * 100));
   const full = ratio !== null && ratio >= 1;
   const near = ratio !== null && ratio >= 0.8;
+  const reduced = useReducedMotion();
   return (
     <div>
       <div className="mb-1 flex items-center justify-between text-xs">
@@ -154,9 +159,13 @@ function OccupancyBar({ halaqah }: { halaqah: Halaqah }) {
         aria-valuemax={100}
         aria-label={`إشغال حلقة ${halaqah.name}`}
       >
-        <div
-          className={`h-full rounded-full transition-[width] duration-200 ${full ? "bg-destructive" : near ? "bg-accent" : "bg-primary"}`}
-          style={{ width: `${pct}%` }}
+        {/* ينمو الشريط بتحويل scaleX (لا width فلا إعادة تخطيط) مثبتاً على جهة
+            البداية — origin-right لأن التطبيق كله dir="rtl" (نفس أسلوب بطاقة الأجزاء) */}
+        <motion.div
+          className={`h-full w-full origin-right rounded-full ${full ? "bg-destructive" : near ? "bg-accent" : "bg-primary"}`}
+          initial={reduced ? false : { scaleX: 0 }}
+          animate={{ scaleX: pct / 100 }}
+          transition={{ duration: reduced ? 0 : 0.25, ease: EASE }}
         />
       </div>
     </div>

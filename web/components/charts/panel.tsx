@@ -44,7 +44,7 @@ export function Panel({
   // البطاقة عند المرور (fx-card-lift transform)، وh-full تُبقي امتلاء الصف كما هو
   return (
     <InView className={className}>
-      <section className={`${softCardClass} flex h-full flex-col p-4 sm:p-5`}>
+      <section className={`${softCardClass} fx-press flex h-full flex-col p-4 sm:p-5`}>
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
           {action}

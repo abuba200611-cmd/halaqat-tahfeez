@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
+import { HoldToConfirmButton } from "@/components/motion/hold-to-confirm-button";
 import { MemberPicker } from "@/components/mosque/member-picker";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { Committee, CommitteeMember, CommitteeTask, TaskStatus } from "@/lib/mosque/db";
@@ -68,7 +69,6 @@ function CommitteeDetail({ mosqueId, committeeId }: { mosqueId: number; committe
   }
 
   async function removeCommittee() {
-    if (!window.confirm(`حذف «${data!.committee.name}»؟ تُحذف أعضاؤها ومهامها ولا يمكن التراجع.`)) return;
     const result = await callApi(base, "DELETE");
     if (!result.ok) {
       setError(result.error);
@@ -88,9 +88,14 @@ function CommitteeDetail({ mosqueId, committeeId }: { mosqueId: number; committe
           <h2 className="font-display text-xl font-bold">{data.committee.name}</h2>
           {data.committee.description && <p className="mt-1 text-sm text-muted-foreground">{data.committee.description}</p>}
         </div>
-        <Button variant="danger" onClick={removeCommittee}>
+        <HoldToConfirmButton
+          onConfirm={removeCommittee}
+          ariaLabel={`حذف «${data.committee.name}» — استمر بالضغط حتى يمتلئ الشريط`}
+          hint="استمر بالضغط حتى يمتلئ الشريط"
+          className="cursor-pointer rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
           حذف اللجنة
-        </Button>
+        </HoldToConfirmButton>
       </Card>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
