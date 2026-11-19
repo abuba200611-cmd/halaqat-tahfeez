@@ -9,6 +9,7 @@ import { BackButton } from "../back-button";
 import { InstallBanner } from "../install-banner";
 import { ChartIcon, ClipboardIcon, CloseIcon, LogoutIcon, MailIcon } from "../icons";
 import { DEV_NAV_ITEMS, DEV_SETTINGS_ITEM, splitDevMobileNav, type DevNavItem } from "@/lib/dev-nav";
+import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 
 /*
   قالب لوحة المطوّر — ديسكتوب: سايدبار داكن خاص بهذه اللوحة وحده (مستقل عن
@@ -40,7 +41,7 @@ const EMOJI: Record<string, string> = {
 /** الصفحات ذات شارة العدّاد → مسار API يرجع ?count=1 */
 const BADGE_ENDPOINTS: Record<string, string> = {
   "/dev/mosque-requests": "/api/dev/mosque-requests",
-  "/dev/association-requests": "/api/dev/association-requests",
+  ...(ASSOCIATIONS_ENABLED ? { "/dev/association-requests": "/api/dev/association-requests" } : {}),
   "/dev/data-requests": "/api/dev/data-requests",
 };
 

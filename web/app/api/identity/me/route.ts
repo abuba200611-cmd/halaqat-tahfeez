@@ -5,6 +5,7 @@ import { findAssociationAdminById } from "@/lib/association-db";
 import { findParentById } from "@/lib/parent-db";
 import { currentMosqueAdmin } from "@/lib/mosque-auth";
 import { currentAssociationAdmin } from "@/lib/association-auth";
+import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 import { currentParent } from "@/lib/parent-auth";
 import { studentLegacyId } from "@/lib/identity-mapping";
 
@@ -64,6 +65,8 @@ async function membershipLive(m: Membership): Promise<boolean> {
     case "mosque_admin":
       return Number.isInteger(id) ? (await findMosqueAdminById(id)) !== null : false;
     case "association_admin":
+      // الجمعيات موقوفة مؤقتاً (lib/features.ts): لا تظهر في مبدّل الأدوار
+      if (!ASSOCIATIONS_ENABLED) return false;
       return Number.isInteger(id) ? (await findAssociationAdminById(id)) !== null : false;
     default:
       // super_admin: لا مسار تبديل له أصلاً

@@ -28,6 +28,8 @@
   --color-surface: #ffffff;
   --color-background: #f3ede6;
   --color-foreground: #000000;
+  /* السايدبار داكن ثابت في الوضعين — لا يُربط بلون النص لأنه ينقلب فاتحاً في الداكن */
+  --color-sidebar: #000000;
   --color-muted: #ece2d2;
   --color-muted-foreground: #5f5344;
   --color-border: #e2d6c3;
@@ -104,6 +106,7 @@ body {
   --color-surface: #1a1510;
   --color-background: #0e0b08;
   --color-foreground: #f3ede6;
+  --color-sidebar: #050403;
   --color-muted: #241c14;
   --color-muted-foreground: #cdb49e;
   --color-border: #3a2e22;
@@ -152,6 +155,7 @@ body {
     --color-surface: #1a1510;
     --color-background: #0e0b08;
     --color-foreground: #f3ede6;
+    --color-sidebar: #050403;
     --color-muted: #241c14;
     --color-muted-foreground: #cdb49e;
     --color-border: #3a2e22;

@@ -24,6 +24,7 @@ import {
 } from "@/lib/review-track-config";
 
 import { BackButton } from "@/components/back-button";
+import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 type Mosque = { id: number; name: string; city: string };
 type Role = "super" | "mosque" | null;
 
@@ -157,7 +158,7 @@ export default function MosqueSettingsPage() {
           </div>
         </Card>
 
-        {role === "mosque" && <MosqueLinkRequestsCard />}
+        {role === "mosque" && ASSOCIATIONS_ENABLED && <MosqueLinkRequestsCard />}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

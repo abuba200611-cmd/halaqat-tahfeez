@@ -270,7 +270,8 @@ describe("بوابة مسارات التسجيل: mos_intro", () => {
   it("الدخول واسترجاع كلمة المرور والتأكيد ليست مسارات تسجيل", async () => {
     expect(await decide("/login", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/mosque-login", PUBLIC_HOST)).toBe("allow");
-    expect(await decide("/association-login", PUBLIC_HOST)).toBe("allow");
+    // الجمعيات موقوفة مؤقتاً (lib/features.ts): دخولها 404 لا مسموح
+    expect(await decide("/association-login", PUBLIC_HOST)).toBe("404");
     expect(await decide("/forgot-password", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/reset-password?code=x", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/verify/123", PUBLIC_HOST)).toBe("allow");

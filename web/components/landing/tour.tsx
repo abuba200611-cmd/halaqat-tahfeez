@@ -19,6 +19,7 @@ import {
   StarIcon,
   UsersIcon,
 } from "@/components/icons";
+import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 
 /*
   جولة المنتج الكاملة في /welcome — كل ميزة حقيقية من سجل المزايا
@@ -70,7 +71,7 @@ function fromRegistry(key: string, icon: TourItem["icon"], text?: string): TourI
 
 export type TourGroup = { id: string; title: string; blurb: string; items: TourItem[] };
 
-export const TOUR_GROUPS: readonly TourGroup[] = [
+const TOUR_GROUPS_ALL: readonly TourGroup[] = [
   {
     id: "teacher",
     title: "للمعلّم",
@@ -131,6 +132,8 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
       fromRegistry("families", HomeIcon),
       fromRegistry("committees", UsersIcon, "لجان الجامع وأعضاؤها ومهامها بلوحة متابعة بسيطة."),
       fromRegistry("reports", ClipboardIcon),
+      // زيارات المشرف ميزة للجامع أيضاً — نُقلت هنا لأن مجموعة الجمعية قد تُخفى
+      fromRegistry("supervisor_visits", CalendarIcon),
       fromRegistry("archive", PlayIcon),
       fromRegistry("agent", HelpIcon),
       fromRegistry("integrations", ClipboardIcon),
@@ -143,7 +146,6 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
     items: [
       { icon: ChartIcon, title: "مؤشرات كل الجوامع", text: "لوحة مؤشرات مجمّعة: حضور وحفظ واختبارات وتصاريح لكل جامع." },
       { icon: ClipboardIcon, title: "تقارير مجمّعة", text: "تقرير واحد لأثر الجمعية كاملاً بتصدير CSV." },
-      fromRegistry("supervisor_visits", CalendarIcon),
       { icon: UsersIcon, title: "ربط الجوامع", text: "ربط كل جامع بالجمعية بطلب وموافقة من الطرفين، بلا وسطاء." },
     ],
   },
@@ -162,7 +164,7 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
 
 export type FaqItem = { q: string; a: string; link?: { href: string; label: string } };
 
-export const FAQ: readonly FaqItem[] = [
+const FAQ_ALL: readonly FaqItem[] = [
   {
     q: "كيف أسجّل جامعي؟",
     a: "اضغط «ابدأ تسجيل جامعك» واملأ نموذج تسجيل الجامع باسمه ومدينته واسم مستخدم وكلمة مرور لمديره. بعد مراجعة الطلب والموافقة عليه تدخل بحساب مدير الجامع، وتنشئ حلقاتك وترسل لمعلّميك رموز الدعوة.",
@@ -192,3 +194,11 @@ export const FAQ: readonly FaqItem[] = [
     a: "تواصل معنا ونوضّح لك كل التفاصيل.",
   },
 ];
+
+// الجمعيات موقوفة مؤقتاً (lib/features.ts): لا مجموعة ولا سؤال عنها في الجولة
+export const TOUR_GROUPS: readonly TourGroup[] = ASSOCIATIONS_ENABLED
+  ? TOUR_GROUPS_ALL
+  : TOUR_GROUPS_ALL.filter((g) => g.id !== "association");
+export const FAQ: readonly FaqItem[] = ASSOCIATIONS_ENABLED
+  ? FAQ_ALL
+  : FAQ_ALL.filter((f) => f.link?.href !== "/register-association");

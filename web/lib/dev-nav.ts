@@ -6,10 +6,15 @@
   على السايدبار بالقائمة الكاملة نفسها.
 */
 
+import { ASSOCIATIONS_ENABLED } from "./features";
+
 export type DevNavItem = { id: string; href: string; label: string };
 
+/** صفحات الجمعيات — تختفي من القائمة ما دامت الميزة موقوفة (lib/features.ts) */
+const ASSOCIATION_NAV_IDS = new Set(["associations", "association-requests"]);
+
 /** كل صفحات اللوحة عدا الإعدادات (تُثبَّت أسفل السايدبار دائماً) */
-export const DEV_NAV_ITEMS: DevNavItem[] = [
+const DEV_NAV_ITEMS_ALL: DevNavItem[] = [
   { id: "overview", href: "/dev", label: "نظرة عامة" },
   { id: "mosques", href: "/dev/mosques", label: "الجوامع" },
   { id: "mosque-requests", href: "/dev/mosque-requests", label: "طلبات الجوامع" },
@@ -25,6 +30,10 @@ export const DEV_NAV_ITEMS: DevNavItem[] = [
   { id: "audit", href: "/dev/audit", label: "سجل التدقيق" },
   { id: "help", href: "/dev/help", label: "كيف أستخدم اللوحة؟" },
 ];
+
+export const DEV_NAV_ITEMS: DevNavItem[] = ASSOCIATIONS_ENABLED
+  ? DEV_NAV_ITEMS_ALL
+  : DEV_NAV_ITEMS_ALL.filter((item) => !ASSOCIATION_NAV_IDS.has(item.id));
 
 /** الإعدادات — أسفل السايدبار للديسكتوب، وضمن ورقة «المزيد» للجوال */
 export const DEV_SETTINGS_ITEM: DevNavItem = { id: "settings", href: "/dev/settings", label: "الإعدادات" };

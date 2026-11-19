@@ -114,7 +114,7 @@ export function DashboardShell({
   return (
     <div className="flex min-h-screen w-full print:block">
       {/* سايدبار ثابت — شاشات واسعة فقط */}
-      <aside className="hidden w-60 shrink-0 flex-col bg-foreground px-3 py-5 text-white lg:flex print:hidden">
+      <aside className="hidden w-60 shrink-0 flex-col bg-sidebar px-3 py-5 text-white lg:flex border-e border-white/10 print:hidden">
         {sidebarContent}
       </aside>
 
@@ -126,7 +126,7 @@ export function DashboardShell({
             onClick={() => setOpen(false)}
             className="absolute inset-0 cursor-default bg-black/40"
           />
-          <aside className="absolute inset-y-0 right-0 flex w-64 max-w-[80vw] flex-col bg-foreground px-3 py-5 text-white shadow-xl">
+          <aside className="absolute inset-y-0 right-0 flex w-64 max-w-[80vw] flex-col bg-sidebar px-3 py-5 text-white shadow-xl">
             {sidebarContent}
           </aside>
         </div>

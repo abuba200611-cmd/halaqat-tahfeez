@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge, Button, Card } from "@/components/ui";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { RegistrationRequest } from "@/lib/mosque-registration-db";
+import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 
 /*
   طلبات تسجيل الجوامع: المعلّقة أولاً بأزرار موافقة (ينشئ الجامع ومديره
@@ -120,7 +121,7 @@ function RequestCard({
         <Row label="الجوال" value={r.phone} ltr />
         <Row label="البريد" value={r.email} ltr />
         <Row label="اسم المستخدم" value={r.username} ltr />
-        <Row label="الجمعية المذكورة" value={r.associationName || "—"} />
+        {ASSOCIATIONS_ENABLED && <Row label="الجمعية المذكورة" value={r.associationName || "—"} />}
         {r.mosqueId !== null && <Row label="الجامع المُنشأ" value={`#${r.mosqueId}`} />}
       </dl>
 
@@ -130,6 +131,7 @@ function RequestCard({
 
       {r.status === "pending" && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {ASSOCIATIONS_ENABLED && (
           <label className="block text-sm">
             <span className="text-xs text-muted-foreground">
               ربط بجمعية {matched.length === 1 ? `(مطابقة بالاسم: ${matched[0].name})` : "(اختياري)"}
@@ -143,6 +145,7 @@ function RequestCard({
               ))}
             </select>
           </label>
+          )}
 
           {rejecting && (
             <label className="block text-sm">
