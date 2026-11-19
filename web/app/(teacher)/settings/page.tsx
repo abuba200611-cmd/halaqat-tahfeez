@@ -10,10 +10,76 @@ import { ProfileNameForm } from "@/components/profile-name-form";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { JoinMosqueBox } from "@/components/join-mosque-box";
 import { DataDeletionCard } from "@/components/data-deletion-card";
+import { useStudents } from "@/lib/store";
 
 type Me = { teacherName?: string; halaqahName?: string; role?: "supervisor" | "assistant"; email?: string | null };
 
 const LINK = "font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const CONFIRM_WORD = "مسح";
+
+/** منطقة الخطر — مسح كل طلاب الحلقة؛ يتطلب كتابة كلمة التأكيد حرفياً */
+function DangerZone() {
+  const { students, loading, clear } = useStudents();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [done, setDone] = useState(false);
+
+  const hasStudents = students.length > 0;
+  if (loading || (!hasStudents && !done)) return null;
+
+  const matches = text.trim() === CONFIRM_WORD;
+
+  function confirmClear() {
+    if (!matches) return;
+    clear();
+    setOpen(false);
+    setText("");
+    setDone(true);
+  }
+
+  return (
+    <section className="space-y-3" aria-labelledby="set-danger">
+      <h2 id="set-danger" className="text-sm font-semibold text-destructive">منطقة الخطر</h2>
+      <Card className="space-y-3 border-destructive p-4 text-sm">
+        {done && !hasStudents ? (
+          <p className="text-xs leading-relaxed text-success" role="status">تم مسح جميع طلاب الحلقة.</p>
+        ) : (
+          <>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              يحذف هذا كل طلاب الحلقة، ولا يمكن استرجاع سجلاتهم من التطبيق.
+            </p>
+            {open ? (
+              <div className="space-y-2">
+                <label className="block text-xs">
+                  <span className="text-muted-foreground">اكتب كلمة «{CONFIRM_WORD}» للتأكيد</span>
+                  <input
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    autoComplete="off"
+                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+                  />
+                </label>
+                <div className="flex gap-2">
+                  <Button variant="danger" onClick={confirmClear} disabled={!matches}>
+                    مسح كل الطلاب نهائياً
+                  </Button>
+                  <Button variant="ghost" onClick={() => { setOpen(false); setText(""); }}>
+                    تراجع
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="danger" onClick={() => setOpen(true)}>
+                مسح كل الطلاب
+              </Button>
+            )}
+          </>
+        )}
+      </Card>
+    </section>
+  );
+}
 
 /** الإعدادات — تجمع خيارات الحلقة والحساب الموجودة أصلاً؛ كل عنصر يربط بمسار/واجهة قائمة */
 export default function TeacherSettingsPage() {
@@ -87,6 +153,8 @@ export default function TeacherSettingsPage() {
       </section>
 
       <DataDeletionCard kind="teacher" />
+
+      <DangerZone />
 
       <section className="space-y-3" aria-labelledby="set-theme">
         <h2 id="set-theme" className="text-sm font-semibold text-muted-foreground">المظهر</h2>

@@ -165,7 +165,7 @@ function useDashboardData() {
 }
 
 export default function DashboardPage() {
-  const { students, loading: studentsLoading, clear } = useStudents();
+  const { students, loading: studentsLoading } = useStudents();
   const { teacher, wards, newCount, scheduleDays, loading: dataLoading } = useDashboardData();
   const active = students.filter((s) => s.active);
   const hasStudents = students.length > 0;
@@ -280,7 +280,7 @@ export default function DashboardPage() {
         <StatCard color={C.sand} icon={<FlameIcon size={22} />} label="أيام متتالية نشطة" value={stats.streak} />
       </div>
 
-      <QuickActions clearAction={clear} hasStudents={hasStudents} />
+      <QuickActions />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <StarsOfWeek stars={stats.starsOfWeek} />
@@ -532,7 +532,7 @@ export function StatCard({
 
 /* ————— إجراءات سريعة ————— */
 
-export function QuickActions({ clearAction, hasStudents }: { clearAction: () => void; hasStudents: boolean }) {
+export function QuickActions() {
   // تدرّجات من رموز الهوية فقط — كلها بتباين AA للنص الأبيض في الوضعين
   const items = [
     { href: "/students", from: "var(--color-accent-ink)", to: "var(--color-primary-hover)", icon: <PlusIcon size={26} />, title: "إضافة طالب", desc: "أضف طالباً جديداً للحلقة" },
@@ -547,11 +547,6 @@ export function QuickActions({ clearAction, hasStudents }: { clearAction: () => 
         <h2 className="font-display text-lg font-bold" style={{ color: C.text }}>
           إجراءات سريعة
         </h2>
-        {hasStudents && (
-          <Button variant="danger" onClick={clearAction} className="no-print">
-            مسح البيانات
-          </Button>
-        )}
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {items.map((item) => (
