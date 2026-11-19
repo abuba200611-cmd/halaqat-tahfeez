@@ -767,14 +767,41 @@ export async function restoreStudent(teacherId: number, id: string): Promise<boo
   return rows.length > 0;
 }
 
-/** يستبدل قائمة الطلاب كاملة — تُستخدم للحلقة التجريبية ولمسح البيانات.
- * كل طالب مدرج يحصل على هويته الموحّدة (M5) بنفس الترانزاكشن؛ صفوف من
- * استُبدلوا تبقى عضوياتهم القديمة بلا إسناد (لا FK عمداً) ولا تُفتح شيئاً. */
+/** تُرمى حين يُطلب إدراج قائمة في حلقة فيها صفوف طلاب (ولو محذوفة حذفاً ناعماً) */
+export class StudentsNotEmptyError extends Error {
+  readonly code = "STUDENTS_NOT_EMPTY";
+  constructor() {
+    super("الحلقة فيها طلاب سابقون (بما فيهم المحذوفون)، فلا يمكن استبدال القائمة");
+  }
+}
+
+/** يُدرج قائمة طلاب في حلقة لا صفوف فيها إطلاقاً (ترحيل قديم/تجريبي)، أو يمسح الحلقة حذفاً ناعماً.
+ * لا DELETE فعلي لصفوف الطلاب أبداً (الجداول التابعة تتسلسل عند الحذف الفعلي).
+ * - قائمة فارغة: حذف ناعم لكل طلاب الحلقة الأحياء بنفس دلالات deleteStudent (وتعطيل عضوياتهم).
+ * - قائمة غير فارغة: يرمي StudentsNotEmptyError إن وُجد أي صف للحلقة (ولو محذوف)؛
+ *   وإلا إدراج فقط، وكل طالب يحصل على هويته الموحّدة (M5) بنفس الترانزاكشن. */
 export async function replaceStudents(teacherId: number, students: Student[]): Promise<void> {
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("DELETE FROM students WHERE teacher_id = $1", [teacherId]);
+    if (students.length === 0) {
+      const res = await client.query(
+        "UPDATE students SET deleted_at = now() WHERE teacher_id = $1 AND deleted_at IS NULL RETURNING id",
+        [teacherId],
+      );
+      for (const row of res.rows as { id: string }[]) {
+        await client.query(
+          "UPDATE memberships SET active = FALSE WHERE legacy_kind = 'student' AND legacy_id = $1",
+          [`${teacherId}:${row.id}`],
+        );
+      }
+      await client.query("COMMIT");
+      return;
+    }
+    // قفل استشاري لمنع سباق إدراجين متزامنين على نفس الحلقة
+    await client.query("SELECT pg_advisory_xact_lock($1)", [teacherId]);
+    const existing = await client.query("SELECT 1 FROM students WHERE teacher_id = $1 LIMIT 1", [teacherId]);
+    if ((existing.rows?.length ?? 0) > 0) throw new StudentsNotEmptyError();
     for (let i = 0; i < students.length; i++) {
       const s = students[i];
       await client.query(

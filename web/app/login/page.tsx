@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthCard, AuthShell } from "@/components/auth-shell";
 import { BrandLockup } from "@/components/brand";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
 
 /*
@@ -32,6 +33,7 @@ function GoogleIcon() {
 function UnifiedLoginForm() {
   const searchParams = useSearchParams();
   const [identifier, setIdentifier] = useState(() => searchParams.get("identifier") ?? "");
+  const idHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [noAccount, setNoAccount] = useState(false);
@@ -87,13 +89,15 @@ function UnifiedLoginForm() {
             <div className="relative">
               <input
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
+                onChange={(e) => setIdentifier(idHint.clean(e.target.value))}
                 autoComplete="username"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             </div>
+            <UsernameHint show={idHint.stripped} />
           </label>
 
           <label className="block text-sm">
@@ -105,7 +109,8 @@ function UnifiedLoginForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
@@ -116,6 +121,7 @@ function UnifiedLoginForm() {
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
 
           {error && <p className="text-sm text-destructive-light">{error}</p>}

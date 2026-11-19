@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { useParentSession, type ParentSession } from "./parent-shell";
 import { PrivacyConsentField } from "./privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
@@ -23,6 +24,7 @@ export function ParentAuthForm({
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState(initialEmail);
+  const emailHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,26 +94,28 @@ export function ParentAuthForm({
         البريد الإلكتروني
         <input
           type="email"
-          dir="ltr"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => setEmail(emailHint.clean(e.target.value))}
           required
+          {...latinInputProps}
           className={`${input} mt-1 text-left`}
         />
+        <UsernameHint show={emailHint.stripped} tone="onLight" />
       </label>
       <label className="block text-sm text-stone-600">
         كلمة المرور {mode === "register" && <span className="text-xs text-stone-400">(٨ أحرف على الأقل)</span>}
         <input
           type="password"
-          dir="ltr"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={mode === "register" ? 8 : undefined}
+          {...latinInputProps}
           className={`${input} mt-1 text-left`}
         />
+        <PasswordHint value={password} tone="onLight" />
       </label>
 
       {mode === "register" && <PrivacyConsentField tone="onLight" checked={privacyConsent} onChange={setPrivacyConsent} />}

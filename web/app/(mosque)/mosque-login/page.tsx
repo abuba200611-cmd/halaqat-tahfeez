@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCard, AuthShell } from "@/components/auth-shell";
 import { BrandLockup } from "@/components/brand";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
 
 const field =
@@ -23,6 +24,7 @@ function MosqueLoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [username, setUsername] = useState(searchParams.get("username") ?? "");
+  const userHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,14 +74,15 @@ function MosqueLoginInner() {
             <div className="relative">
               <input
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(userHint.clean(e.target.value))}
                 autoComplete="username"
                 required
-                dir="ltr"
+                {...latinInputProps}
                 className={`${field} text-left`}
               />
               <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             </div>
+            <UsernameHint show={userHint.stripped} />
           </label>
 
           <label className="block text-sm">
@@ -91,7 +94,8 @@ function MosqueLoginInner() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
@@ -102,6 +106,7 @@ function MosqueLoginInner() {
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
 
           {error && requestState ? (

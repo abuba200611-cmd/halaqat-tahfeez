@@ -32,9 +32,6 @@ export default function MosqueDetailPage() {
   const [data, setData] = useState<
     { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null
   >(null);
-  const [inviteCode, setInviteCode] = useState("");
-  const [addBusy, setAddBusy] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   function load() {
@@ -69,28 +66,6 @@ export default function MosqueDetailPage() {
   async function logout() {
     await fetch(role === "mosque" ? "/api/mosque-admin/logout" : "/api/admin/logout", { method: "POST" });
     setRole(null);
-  }
-
-  async function addHalaqah(event: React.FormEvent) {
-    event.preventDefault();
-    setAddBusy(true);
-    setAddError(null);
-    try {
-      const res = await fetch(`/api/mosques/${mosqueId}/halaqahs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteCode }),
-      });
-      const d = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setAddError(d.error ?? "تعذّرت الإضافة");
-        return;
-      }
-      setInviteCode("");
-      load();
-    } finally {
-      setAddBusy(false);
-    }
   }
 
   async function copyLink() {
@@ -174,26 +149,10 @@ export default function MosqueDetailPage() {
         {data.features.halaqat && <TeacherJoinLinkCard mosqueId={mosqueId} />}
 
         {data.features.halaqat && (
-        <details id="add-halaqah" className="group scroll-mt-24 rounded-2xl border border-border bg-card p-4">
-          <summary className="cursor-pointer text-sm font-semibold">إضافة يدوية</summary>
-          <p className="mb-3 mt-3 text-xs text-muted-foreground">
-            الأصل أن يفتح مشرف الحلقة رابط انضمام المعلّمين أعلاه. أو اطلب منه رابط دعوة طلاب حلقته (صفحة الطلاب)، وألصق رمزه هنا فقط
-            (آخر جزء من الرابط بعد <span className="tabular">invite=</span>).
-          </p>
-          <form onSubmit={addHalaqah} className="flex gap-2">
-            <input
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
-              placeholder="رمز دعوة الحلقة"
-              required
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            />
-            <Button type="submit" disabled={addBusy} className="shrink-0">
-              {addBusy ? "لحظة…" : "إضافة"}
-            </Button>
-          </form>
-          {addError && <p className="mt-2 text-sm text-destructive">{addError}</p>}
-        </details>
+        <p id="add-halaqah" className="scroll-mt-24 rounded-2xl border border-border bg-card p-4 text-xs text-muted-foreground">
+          لإضافة حلقة للجامع: أرسل رابط انضمام المعلّمين أعلاه للمعلّم (مشرف الحلقة) ليفتحه ويضغط «انضم» بنفسه. لا تُضاف الحلقة
+          برمز دعوة الطلاب.
+        </p>
         )}
 
         {data.features.halaqat && (
@@ -565,13 +524,9 @@ type Stats = {
   }[];
 };
 
-/** يفتح نموذج «إضافة يدوية» للحلقات وينزل إليه — زر الخطوة التالية بحالة الفراغ */
+/** ينزل إلى إرشاد إضافة الحلقات (رابط انضمام المعلّمين) — زر الخطوة التالية بحالة الفراغ */
 function openManualAdd() {
-  const details = document.getElementById("add-halaqah");
-  if (details instanceof HTMLDetailsElement) {
-    details.open = true;
-    details.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
+  document.getElementById("add-halaqah")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 /**

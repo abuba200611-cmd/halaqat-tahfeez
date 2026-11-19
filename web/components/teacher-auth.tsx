@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import Link from "next/link";
 import { AuthCard, AuthShell } from "./auth-shell";
 import { BrandLockup } from "./brand";
@@ -67,6 +68,7 @@ export function TeacherAuthScreen({
     typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("email") ?? "",
   );
   const [password, setPassword] = useState("");
+  const userHint = useLatinUsername();
   const [teacherName, setTeacherName] = useState("");
   const [halaqahName, setHalaqahName] = useState("");
   const [error, setError] = useState<string | null>(() =>
@@ -217,14 +219,16 @@ export function TeacherAuthScreen({
               <input
                 type="email"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(userHint.clean(e.target.value))}
                 autoComplete="email"
                 required
                 readOnly={googleHandoff}
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             </div>
+            <UsernameHint show={userHint.stripped} />
           </label>
 
           {googleHandoff && (
@@ -244,7 +248,8 @@ export function TeacherAuthScreen({
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
                 minLength={mode === "register" ? 8 : undefined}
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
@@ -255,6 +260,7 @@ export function TeacherAuthScreen({
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
           )}
 

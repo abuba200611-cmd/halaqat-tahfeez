@@ -86,10 +86,6 @@ export async function getHalaqah(id: number): Promise<Halaqah | null> {
   return row ? rowToHalaqah(row) : null;
 }
 
-export type LinkHalaqahResult =
-  | { ok: true; alreadyLinked: boolean; halaqah: Halaqah }
-  | { ok: false; reason: "invalid" | "conflict" };
-
 /**
  * يربط حلقة بجامع بتحديث halaqahs.mosque_id مباشرة (لا جدول روابط). الشرط
  * `mosque_id IS NULL` ذرّي: يتغلّب على سباق ربطين متزامنين ويمنع نقل حلقة
@@ -106,34 +102,6 @@ export async function attachHalaqahToMosque(
   const rows = await db().sql`SELECT mosque_id FROM halaqahs WHERE id = ${halaqahId}`;
   if (!rows[0]) return "missing";
   return rows[0].mosque_id === mosqueId ? "already" : "conflict";
-}
-
-/**
- * يربط حلقة حقيقية بجامع عبر رمز دعوة طلابها (إضافة يدوية من المدير) —
- * لا صف يُنشأ، فقط halaqahs.mosque_id. idempotent لنفس الجامع، ورفض لحلقة
- * مربوطة أصلاً بجامع آخر.
- */
-export async function linkHalaqahByInviteCode(mosqueId: number, inviteCode: string): Promise<LinkHalaqahResult> {
-  const rows = await db().sql`
-    SELECT h.id, h.mosque_id, h.name AS halaqah_name, h.created_at,
-           COALESCE((
-             SELECT string_agg(t.teacher_name, '، ' ORDER BY (t.role = 'supervisor') DESC)
-             FROM teachers t WHERE t.halaqah_id = h.id AND t.teacher_name != ''
-           ), '') AS teacher_names
-    FROM halaqahs h
-    WHERE h.invite_code = ${inviteCode}
-  `;
-  const row = rows[0];
-  if (!row) return { ok: false, reason: "invalid" };
-  const halaqah = rowToHalaqah(row);
-
-  const outcome = await attachHalaqahToMosque(mosqueId, halaqah.id);
-  if (outcome === "conflict" || outcome === "missing") return { ok: false, reason: "conflict" };
-  return {
-    ok: true,
-    alreadyLinked: outcome === "already",
-    halaqah: { ...halaqah, mosqueId },
-  };
 }
 
 export type JoinMosqueResult =

@@ -12,6 +12,7 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { LinkPanel } from "@/components/link-button";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { pageCount, studentJuzes } from "@/lib/pairing";
 import { juzLabel, juzToPages } from "@/lib/quran";
@@ -605,6 +606,7 @@ function StudentCredentialsForm({
   onSaved: (username: string) => void;
 }) {
   const [username, setUsername] = useState(existingUsername ?? "");
+  const userHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -653,12 +655,14 @@ function StudentCredentialsForm({
         <Field label="اسم المستخدم">
           <input
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => setUsername(userHint.clean(e.target.value))}
             autoComplete="off"
             minLength={3}
             required
-            className={field}
+            {...latinInputProps}
+            className={`${field} text-left`}
           />
+          <UsernameHint show={userHint.stripped} tone="default" />
         </Field>
         <Field label={existingUsername ? "كلمة مرور جديدة" : "كلمة المرور"}>
           <input
@@ -668,8 +672,10 @@ function StudentCredentialsForm({
             autoComplete="new-password"
             minLength={6}
             required
-            className={field}
+            {...latinInputProps}
+            className={`${field} text-left`}
           />
+          <PasswordHint value={password} tone="default" />
         </Field>
         <div className="sm:col-span-2">
           {error && <p className="mb-2 text-sm text-destructive">{error}</p>}

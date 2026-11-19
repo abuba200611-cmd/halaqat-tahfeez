@@ -74,14 +74,21 @@ async function loadFromServer() {
       return;
     }
 
-    const data = (await res.json()) as { students?: Student[] };
-    let students = data.students ?? EMPTY;
+    // القائمة الفارغة لا تُعتمد إلا من استجابة ناجحة وسليمة؛ أي فشل آخر (500،
+    // جسم غير صالح…) يُظهر خطأ ولا يُرحِّل شيئاً — وإلا سيمسح الترحيل حلقة حيّة
+    const data = (await res.json().catch(() => null)) as { students?: unknown } | null;
+    if (!res.ok || !data || !Array.isArray(data.students)) {
+      setState({ loading: false, error: "تعذّر تحميل قائمة الطلاب" });
+      return;
+    }
+    let students = data.students as Student[];
 
-    // حساب فارغ + بيانات محلية قديمة ⇒ نرحّلها ثم نقرأ من الخادم
+    // حلقة فارغة فعلاً (GET نجح) + بيانات محلية قديمة ⇒ نرحّلها ثم نقرأ من الخادم
     if (students.length === 0 && !migrationTried && (await migrateLegacyStudents())) {
       const after = await fetch("/api/students");
       if (after.ok) {
-        students = ((await after.json()) as { students?: Student[] }).students ?? EMPTY;
+        const afterData = (await after.json().catch(() => null)) as { students?: unknown } | null;
+        if (afterData && Array.isArray(afterData.students)) students = afterData.students as Student[];
       }
     }
 
@@ -191,3 +198,6 @@ export function resetStore() {
   state = { students: EMPTY, loading: true, authed: true, error: null };
   listeners.forEach((fn) => fn());
 }
+
+/** للاختبارات فقط */
+export const __test = { loadFromServer, getSnapshot };

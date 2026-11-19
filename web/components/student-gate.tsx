@@ -1,6 +1,7 @@
 "use client";
 
 import { InstallBanner } from "@/components/install-banner";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -229,6 +230,7 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
   const googleError = searchParams.get("googleError");
   // تعبئة مسبقة من مبدّل الأدوار (M5) عند تحويل المستخدم لإثبات كلمة مرور الطالب
   const [username, setUsername] = useState(searchParams.get("username") ?? "");
+  const userHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -310,13 +312,15 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
             <div className="relative">
               <input
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(userHint.clean(e.target.value))}
                 autoComplete="username"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             </div>
+            <UsernameHint show={userHint.stripped} />
           </label>
 
           <label className="block text-sm">
@@ -328,7 +332,8 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
@@ -339,6 +344,7 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
 
           {error && <p className="text-sm text-destructive-light">{error}</p>}

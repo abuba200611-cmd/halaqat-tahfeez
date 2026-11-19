@@ -8,6 +8,8 @@ import { CheckCircleIcon } from "./icons";
 import { parseMosqueRegistrationBody } from "@/lib/mosque-registration";
 import { PrivacyConsentField } from "./privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
+import { ASSOCIATIONS_ENABLED } from "@/lib/features";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "./latin-hint";
 
 /*
   نموذج «تسجيل جامع» العام. تحقق العميل مرآة لتحقق الخادم (نفس
@@ -52,9 +54,13 @@ export function RegisterMosqueForm() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  const usernameHint = useLatinUsername();
+  const emailHint = useLatinUsername();
   const [associations, setAssociations] = useState<{ id: number; name: string }[]>([]);
 
   useEffect(() => {
+    // الجمعيات موقوفة مؤقتاً (lib/features.ts): القائمة فارغة فيختفي حقل الجمعية
+    if (!ASSOCIATIONS_ENABLED) return;
     fetch("/api/associations/public")
       .then((res) => (res.ok ? res.json() : { associations: [] }))
       .then((d: { associations?: { id: number; name: string }[] }) => setAssociations(d.associations ?? []))
@@ -62,6 +68,11 @@ export function RegisterMosqueForm() {
   }, []);
 
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const setLatin = (key: "username" | "email", hint: { clean: (raw: string) => string }) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = hint.clean(e.target.value);
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -155,16 +166,20 @@ export function RegisterMosqueForm() {
             <input value={form.phone} onChange={set("phone")} required inputMode="tel" dir="ltr" autoComplete="tel" className={`${cls("phone")} text-left`} />
           </Field>
           <Field label="البريد الإلكتروني">
-            <input value={form.email} onChange={set("email")} required type="email" dir="ltr" autoComplete="email" className={`${cls("email")} text-left`} />
+            <input value={form.email} onChange={setLatin("email", emailHint)} required type="email" autoComplete="email" {...latinInputProps} className={`${cls("email")} text-left`} />
+            <UsernameHint show={emailHint.stripped} />
           </Field>
           <Field label="اسم المستخدم للدخول (حروف لاتينية وأرقام)">
-            <input value={form.username} onChange={set("username")} required dir="ltr" autoComplete="username" autoCapitalize="none" className={`${cls("username")} text-left`} />
+            <input value={form.username} onChange={setLatin("username", usernameHint)} required autoComplete="username" {...latinInputProps} className={`${cls("username")} text-left`} />
+            <UsernameHint show={usernameHint.stripped} />
           </Field>
           <Field label="كلمة المرور (٨ أحرف فأكثر)">
-            <input value={form.password} onChange={set("password")} required type="password" autoComplete="new-password" className={cls("password")} />
+            <input value={form.password} onChange={set("password")} required type="password" autoComplete="new-password" {...latinInputProps} className={`${cls("password")} text-left`} />
+            <PasswordHint value={form.password} />
           </Field>
           <Field label="تأكيد كلمة المرور">
-            <input value={form.confirmPassword} onChange={set("confirmPassword")} required type="password" autoComplete="new-password" className={cls("confirmPassword")} />
+            <input value={form.confirmPassword} onChange={set("confirmPassword")} required type="password" autoComplete="new-password" {...latinInputProps} className={`${cls("confirmPassword")} text-left`} />
+            <PasswordHint value={form.confirmPassword} />
           </Field>
           {associations.length > 0 && (
             <Field label="جمعيتك (اختياري) — يبقى الربط بانتظار موافقة الجمعية">
