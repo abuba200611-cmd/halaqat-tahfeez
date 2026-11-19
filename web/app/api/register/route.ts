@@ -1,5 +1,5 @@
 import { clientIp } from "@/lib/client-ip";
-import { addMosqueRegistration, getMosque, isFeatureEnabled } from "@/lib/mosque/db";
+import { addMosqueRegistration, findRecentDuplicateRegistration, getMosque, isFeatureEnabled } from "@/lib/mosque/db";
 import { autoAssignRegistration } from "@/lib/mosque/enrollment-db";
 import { isLevel, parseBirthYear, type Level } from "@/lib/enrollment";
 import { logServerError } from "@/lib/dev-error-log";
@@ -36,6 +36,10 @@ export async function POST(request: Request) {
   const birthYear = parseBirthYear(body.birthYear, new Date().getFullYear());
   if (birthYear === "invalid") return Response.json({ error: "سنة الميلاد غير صحيحة" }, { status: 400 });
   const level: Level | null = isLevel(body.level) ? body.level : null;
+
+  // تكرار الإرسال: نفس الهاتف (بعد توحيد الأرقام) بحالة معلّق/بالانتظار خلال 24 ساعة → نعيد السجل القائم
+  const duplicate = await findRecentDuplicateRegistration(mosqueId, phone);
+  if (duplicate) return Response.json({ ok: true, waitlisted: duplicate.status === "waitlisted", duplicate: true });
 
   const registrationId = await addMosqueRegistration(mosqueId, name, phone, { birthYear, level });
 

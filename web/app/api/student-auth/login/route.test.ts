@@ -52,6 +52,16 @@ describe("POST /api/student-auth/login — حدّ اسم المستخدم على
     expect(authMocks.setStudentSessionCookie).toHaveBeenCalledWith(4, "s1");
   });
 
+  it("اسم المستخدم غير حسّاس للحالة: يُمرَّر صغيراً للبحث ولمفتاح الحدّ", async () => {
+    dbMocks.findStudentByUsername.mockResolvedValue(STUDENT);
+    authMocks.verifyPassword.mockReturnValue(false);
+
+    await POST(loginReq("  AhMaD ", "wrong"));
+
+    expect(dbMocks.findStudentByUsername).toHaveBeenCalledWith("ahmad");
+    expect(rateLimitMocks.recordRateLimitHit).toHaveBeenCalledWith("student-login:4:unknown:ahmad", 900);
+  });
+
   it("كلمة مرور خاطئة: تُحتسب على مفتاح (الحلقة + اسم المستخدم)", async () => {
     dbMocks.findStudentByUsername.mockResolvedValue(STUDENT);
     authMocks.verifyPassword.mockReturnValue(false);

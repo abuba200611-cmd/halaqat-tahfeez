@@ -47,11 +47,22 @@ export default function StudentsPage() {
   const [deleted, setDeleted] = useState<DeletedStudent[]>([]);
   const [parents, setParents] = useState<Record<string, ParentEntry[]>>({});
   const [canUnlinkParents, setCanUnlinkParents] = useState(false);
+  // زر حساب الطالب للمشرف فقط — الدور من الخادم (/api/teacher/settings)
+  const [isSupervisor, setIsSupervisor] = useState(false);
   const [parentsFor, setParentsFor] = useState<Student | null>(null);
   const [attendance, setAttendance] = useState<Record<string, AttendanceSummary>>({});
   // حالة رسوم آخر فترة (قراءة فقط) — تظهر الخانة فقط إن فُعّلت الميزة لجامع الحلقة
   const [importEnabled, setImportEnabled] = useState(false);
   const [fees, setFees] = useState<Record<string, { status: FeeStatus; periodLabel: string }> | null>(null);
+
+  useEffect(() => {
+    fetch("/api/teacher/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { role?: "supervisor" | "assistant" } | null) => {
+        if (data?.role) setIsSupervisor(data.role === "supervisor");
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -411,7 +422,7 @@ export default function StudentsPage() {
                     </td>
                     <td className="no-print px-3 py-2.5 text-left">
                       <div className="flex items-center justify-end gap-1">
-                        {usernames[student.id] && (
+                        {isSupervisor && usernames[student.id] && (
                           <button onClick={() => setCredentialFor(student)} className={rowActionClass}>
                             الحساب
                           </button>

@@ -137,6 +137,9 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  if (teacher.role !== "supervisor") {
+    return Response.json({ error: "حذف الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
+  }
 
   // حذف بيانات هدّام — ممنوع أثناء «عرض كـ» (المسار نفسه يظل متاحاً للجلسات الحقيقية)
   const impBlocked = await guardImpersonation();

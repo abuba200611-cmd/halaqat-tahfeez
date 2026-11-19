@@ -1,3 +1,4 @@
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ayahRangeOfPageRange } from "@/lib/quran-surahs";
 import { initialStatusFor } from "@/lib/ward-policy";
@@ -318,7 +319,7 @@ describe("POST /api/wards — زميل المراجعة (STEP 56)", () => {
 });
 
 describe("POST /api/wards — حارس التكرار اليومي من جهة الطالب (001 T029، FR-005)", () => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhTodayISO();
   const HIFZ = { from: { surah: 105, ayah: 1 }, to: { surah: 105, ayah: 5 } };
 
   beforeEach(() => {
@@ -428,15 +429,30 @@ describe("POST/PUT /api/wards — الحفظ بالصفحات hifzPages (001 T03
 
   it("PUT بلا hifz ولا hifzPages (مراجعة فقط): يمرّ كما اليوم", async () => {
     const res = await PUT(
-      putReq({ id: 9, date: "2026-10-26", review: [{ from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } }] }),
+      putReq({ id: 9, date: riyadhTodayISO(), review: [{ from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } }] }),
     );
 
     expect(res.status).toBe(200);
     expect(dbMocks.updateWardLog).toHaveBeenCalledTimes(1);
   });
 
+  it("PUT بتاريخ غير تقويمي أو مستقبلي: 400 بلا تحديث", async () => {
+    const future = new Date(Date.parse(riyadhTodayISO()) + 86400000).toISOString().slice(0, 10);
+    for (const date of ["2026-13-45", "2026-02-31", future]) {
+      const res = await PUT(putReq({ id: 9, date, review: [{ from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } }] }));
+      expect(res.status).toBe(400);
+    }
+    expect(dbMocks.updateWardLog).not.toHaveBeenCalled();
+  });
+
+  it("PUT لورد معلّق أقدم من ٣ أيام: مسموح (تعديل الطالب لا يُحدّ بالنافذة)", async () => {
+    const old = new Date(Date.parse(riyadhTodayISO()) - 4 * 86400000).toISOString().slice(0, 10);
+    const res = await PUT(putReq({ id: 9, date: old, review: [{ from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } }] }));
+    expect(res.status).not.toBe(400);
+  });
+
   it("PUT بـhifzPages: يقبل صفحات الحفظ كذلك ويحوّلها لنطاق آيات", async () => {
-    const res = await PUT(putReq({ id: 9, date: "2026-10-26", hifzPages: { from: 604, to: 604 } }));
+    const res = await PUT(putReq({ id: 9, date: riyadhTodayISO(), hifzPages: { from: 604, to: 604 } }));
 
     expect(res.status).toBe(200);
     const log = dbMocks.updateWardLog.mock.calls[0][3];

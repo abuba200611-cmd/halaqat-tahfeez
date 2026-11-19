@@ -917,7 +917,7 @@ export async function setStudentCredentials(
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
-    const exists = await client.query(`SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2`, [
+    const exists = await client.query(`SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NULL`, [
       teacherId,
       studentId,
     ]);
@@ -928,7 +928,7 @@ export async function setStudentCredentials(
 
     const taken = await client.query(
       `SELECT 1 FROM students
-       WHERE username = $1 AND NOT (teacher_id = $2 AND id = $3)`,
+       WHERE lower(username) = lower($1) AND NOT (teacher_id = $2 AND id = $3)`,
       [username, teacherId, studentId],
     );
     if ((taken.rowCount ?? 0) > 0) {
@@ -938,7 +938,7 @@ export async function setStudentCredentials(
 
     const updated = await client.query(
       `UPDATE students SET username = $1, password_hash = $2, session_version = session_version + 1
-       WHERE teacher_id = $3 AND id = $4
+       WHERE teacher_id = $3 AND id = $4 AND deleted_at IS NULL
        RETURNING name, active`,
       [username, passwordHash, teacherId, studentId],
     );
@@ -974,7 +974,7 @@ export async function findStudentByUsername(
 ): Promise<{ teacherId: number; id: string; name: string; passwordHash: string; sessionVersion: number } | null> {
   const rows = await db().sql`
     SELECT teacher_id, id, name, password_hash, session_version FROM students
-    WHERE username = ${username} AND deleted_at IS NULL
+    WHERE lower(username) = lower(${username}) AND deleted_at IS NULL
   `;
   const row = rows[0];
   if (!row || !row.password_hash) return null;
@@ -2297,7 +2297,7 @@ export async function findHalaqahByInviteCode(
     SELECT h.id, h.name AS halaqah_name,
            string_agg(t.teacher_name, '، ' ORDER BY (t.role = 'supervisor') DESC) AS teacher_names
     FROM halaqahs h LEFT JOIN teachers t ON t.halaqah_id = h.id AND t.teacher_name != ''
-    WHERE h.invite_code = ${code}
+    WHERE h.invite_code = ${code.trim().toLowerCase()}
     GROUP BY h.id, h.name
   `;
   const row = rows[0];

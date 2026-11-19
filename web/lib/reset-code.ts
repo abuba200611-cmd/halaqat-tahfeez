@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { hashPassword } from "@/lib/auth";
+import { toLatinDigits } from "@/lib/latin-input";
 import { RESET_CODE_SUBJECT, resetCodeEmailHtml } from "@/lib/reset-code-mail";
 
 /*
@@ -88,7 +89,7 @@ export async function confirmResetCode(
     return { ok: false, status: 429, error: "محاولات كثيرة، حاول بعد شوي" };
   }
   const email = normalizeEmail(input.email);
-  const code = String(input.code ?? "").trim();
+  const code = toLatinDigits(String(input.code ?? "")).trim();
   const password = String(input.password ?? "");
 
   if (!/^\d{6}$/.test(code)) return { ok: false, status: 400, error: "الرمز ٦ أرقام" };

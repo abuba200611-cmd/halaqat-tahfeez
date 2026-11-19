@@ -18,6 +18,7 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { useStudents } from "@/lib/store";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 import type { SavedScheduleInfo, SavedScheduleRecord } from "@/lib/schedule";
 import type { WardLog } from "@/lib/types";
 
@@ -39,8 +40,8 @@ const C = {
 /* ————— تواريخ وأسابيع — كل الحسابات بتوقيت UTC لتطابق date المخزَّنة (YYYY-MM-DD UTC) ————— */
 
 function todayUTC(): Date {
-  const n = new Date();
-  return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+  // «اليوم» بتوقيت الرياض (كالحضور والخطط)، مُمثَّل كمنتصف ليل UTC لنفس التاريخ
+  return new Date(`${riyadhTodayISO()}T00:00:00Z`);
 }
 function isoUTC(d: Date): string {
   return d.toISOString().slice(0, 10);

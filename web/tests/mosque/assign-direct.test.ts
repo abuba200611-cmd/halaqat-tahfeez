@@ -25,6 +25,7 @@ vi.mock("@/lib/mosque/db", () => ({
   setRegistrationStudent: vi.fn(),
   releaseRegistration: vi.fn(),
   addMosqueRegistration: vi.fn(),
+  findRecentDuplicateRegistration: vi.fn().mockResolvedValue(null),
 }));
 
 import { POST as assign } from "@/app/api/assign/route";

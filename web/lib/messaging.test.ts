@@ -53,6 +53,7 @@ const {
   startConversation,
   totalUnreadFor,
   listConversationsFor,
+  listMessages,
   studentParticipantId,
   MAX_MESSAGE_CHARS,
 } = messaging;
@@ -147,7 +148,7 @@ describe("الإرسال", () => {
     respond = (text) => {
       if (text.includes("FROM conversations c"))
         return [{ id: 42, kind: "teacher_student", mosque_id: 1, halaqah_id: 10, student_id: "s1", teacher_name: "م", student_name: "ط" }];
-      if (text.includes("SELECT kind, participant_id"))
+      if (text.includes("FROM conversation_participants cp"))
         return [
           { kind: "teacher", participant_id: "5" },
           { kind: "student", participant_id: student.participantId },
@@ -300,5 +301,65 @@ describe("غير المقروء", () => {
     const list = await listConversationsFor(teacher);
     expect(list.map((c) => [c.id, c.unread])).toEqual([[1, 2]]);
     expect(list[0].title).toBe("ط");
+  });
+});
+
+describe("ولي الأمر — ربط حالي مطلوب لخيط معلّم–ولي", () => {
+  /** يحاكي القاعدة: الصف يُرجَع فقط إن كان الربط قائماً حين يشترط الاستعلام parent_children */
+  function simulate(linked: boolean) {
+    respond = (text, values) => {
+      if (!linked) {
+        // استعلام المشاركين يُسقط ولي الأمر المفصول
+        if (text.includes("FROM conversation_participants cp")) return [{ kind: "teacher", participant_id: "5" }];
+        // استعلامات الوصول/القائمة تُسقط الصف حين الفاعل ولي أمر
+        if (text.includes("parent_children") && values.includes("parent")) return [];
+        if (text.includes("SELECT 1 FROM conversations c")) return [];
+      }
+      if (text.includes("FROM conversation_participants cp"))
+        return [
+          { kind: "teacher", participant_id: "5" },
+          { kind: "parent", participant_id: "7" },
+        ];
+      if (text.includes("FROM conversations c") && text.includes("c.mosque_id, c.halaqah_id"))
+        return [{ id: 42, kind: "teacher_parent", mosque_id: 1, halaqah_id: 10, student_id: "s1", teacher_name: "م", student_name: "ط", parent_name: "ولي" }];
+      if (text.includes("SELECT 1 FROM conversations c")) return [{ "?column?": 1 }];
+      if (text.includes("FROM messages")) return [];
+      return [];
+    };
+    enabledMosques.add(1);
+  }
+
+  it("ولي مفصول: القراءة (فتح + قائمة رسائل) والإرسال والقائمة مرفوضة", async () => {
+    simulate(false);
+    expect(await openConversationFor(parent, 42)).toBeNull();
+    expect(await listMessages(parent, 42)).toEqual({ messages: [], nextBefore: null });
+    expect(await sendMessage(parent, 42, "مرحبا")).toEqual({ ok: false, reason: "not-participant" });
+    expect(clientQueries.some((q) => q.text.includes("INSERT INTO messages"))).toBe(false);
+    expect(await listConversationsFor(parent)).toEqual([]);
+  });
+
+  it("ولي مرتبط: يفتح ويقرأ ويرسل", async () => {
+    simulate(true);
+    expect((await openConversationFor(parent, 42))?.id).toBe(42);
+    const read = await listMessages(parent, 42);
+    expect(read.messages).toEqual([]);
+    expect(sqlCalls.some((c) => c.text.includes("FROM messages"))).toBe(true);
+    const sent = await sendMessage(parent, 42, "مرحبا");
+    expect(sent.ok).toBe(true);
+  });
+
+  it("الاستعلامات تشترط الربط الحالي والطالب غير المحذوف، والمستلمون يستثنون الولي المفصول", async () => {
+    simulate(true);
+    await openConversationFor(parent, 42);
+    await listConversationsFor(parent);
+    await totalUnreadFor(parent);
+    for (const call of sqlCalls) {
+      expect(call.text).toContain("parent_children");
+      expect(call.text).toContain("deleted_at IS NULL");
+    }
+    // المعلّم يستلم، وولي مفصول لا يظهر بين المشاركين (فلا يصله دفع)
+    simulate(false);
+    const access = await openConversationFor(teacher, 42);
+    expect(access?.participants.some((p) => p.kind === "parent")).toBe(false);
   });
 });

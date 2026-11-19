@@ -33,14 +33,22 @@ export default function MosqueDetailPage() {
     { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null
   >(null);
   const [copied, setCopied] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  // مدير جامع مسجَّل دخوله لكن يفتح جامعاً آخر: نحتفظ بجامعه لرابط «جامعي»
+  const [ownMosqueId, setOwnMosqueId] = useState<number | null>(null);
 
   function load() {
+    setLoadError(false);
     fetch(`/api/mosques/${mosqueId}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null) =>
-        setData(d),
-      )
-      .catch(() => setData(null));
+      .then((d: { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null) => {
+        setData(d);
+        setLoadError(d === null);
+      })
+      .catch(() => {
+        setData(null);
+        setLoadError(true);
+      });
   }
 
   useEffect(() => {
@@ -57,6 +65,7 @@ export default function MosqueDetailPage() {
         load();
         return;
       }
+      if (mosqueRes.admin && typeof mosqueRes.admin.mosqueId === "number") setOwnMosqueId(mosqueRes.admin.mosqueId);
       setRole(null);
     }
     check().catch(() => setRole(null));
@@ -80,6 +89,16 @@ export default function MosqueDetailPage() {
   }
 
   if (role === "checking") return <Empty title="جارٍ التحقق…" />;
+  if (!role && ownMosqueId !== null) {
+    return (
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10 text-center">
+        <p className="mb-3 text-sm text-muted-foreground">هذا ليس جامعك.</p>
+        <Link href={`/mosque/${ownMosqueId}`} className="text-sm text-accent-ink hover:underline">
+          الذهاب إلى جامعك
+        </Link>
+      </main>
+    );
+  }
   if (!role) {
     return (
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10 text-center">
@@ -93,6 +112,21 @@ export default function MosqueDetailPage() {
             دخول مدير الجامع
           </Link>
         </div>
+      </main>
+    );
+  }
+  if (!data && loadError) {
+    return (
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-3 px-4 py-10 text-center">
+        <p className="text-sm text-destructive">تعذّر تحميل بيانات الجامع. تحقق من الاتصال أو أن الجامع موجود، ثم أعد المحاولة.</p>
+        <Button
+          onClick={() => {
+            setData(null);
+            load();
+          }}
+        >
+          إعادة المحاولة
+        </Button>
       </main>
     );
   }
@@ -364,7 +398,9 @@ function PendingRow({
   halaqahs: Halaqah[];
   onAssigned: () => void;
 }) {
-  const [halaqahId, setHalaqahId] = useState<string>(String(halaqahs[0]?.id ?? ""));
+  const [selectedId, setHalaqahId] = useState<string>("");
+  // الأول افتراضياً متى كانت الحالة فارغة أو لم تعد الحلقة المختارة ضمن القائمة (قد تصل الحلقات بعد تركيب الصف)
+  const halaqahId = halaqahs.some((h) => String(h.id) === selectedId) ? selectedId : String(halaqahs[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -415,7 +451,7 @@ function PendingRow({
                   </option>
                 ))}
               </select>
-              <Button onClick={assign} disabled={busy}>
+              <Button onClick={assign} disabled={busy || !halaqahId}>
                 {busy ? "لحظة…" : "توزيع"}
               </Button>
             </div>

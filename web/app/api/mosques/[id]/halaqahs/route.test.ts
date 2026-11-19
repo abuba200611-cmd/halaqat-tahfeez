@@ -18,10 +18,11 @@ const dbMocks = vi.hoisted(() => ({
   attachHalaqahToMosque: vi.fn(),
   getMosque: vi.fn(),
   isFeatureEnabled: vi.fn(),
+  listHalaqahs: vi.fn(),
 }));
 vi.mock("@/lib/mosque/db", () => dbMocks);
 
-const { POST } = await import("./route");
+const { POST, GET } = await import("./route");
 
 function req(body: unknown): Request {
   return new Request("http://localhost/api/mosques/5/halaqahs", {
@@ -51,5 +52,22 @@ describe("POST /api/mosques/[id]/halaqahs (ربط بالرمز معطّل)", () 
     const res = await POST(req({ inviteCode: "x" }), ctx);
     expect(res.status).toBe(401);
     expect(dbMocks.attachHalaqahToMosque).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/mosques/[id]/halaqahs", () => {
+  it("يعيد حلقات الجامع المطلوب فقط", async () => {
+    dbMocks.listHalaqahs.mockResolvedValue([{ id: 1, halaqahName: "أ" }]);
+    const res = await GET(new Request("http://localhost/api/mosques/5/halaqahs"), ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ halaqahs: [{ id: 1, halaqahName: "أ" }] });
+    expect(dbMocks.listHalaqahs).toHaveBeenCalledWith(5);
+  });
+
+  it("بلا صلاحية على الجامع: 401 ولا يقرأ القاعدة", async () => {
+    accessMocks.canAccessMosque.mockResolvedValue(false);
+    const res = await GET(new Request("http://localhost/api/mosques/5/halaqahs"), ctx);
+    expect(res.status).toBe(401);
+    expect(dbMocks.listHalaqahs).not.toHaveBeenCalled();
   });
 });

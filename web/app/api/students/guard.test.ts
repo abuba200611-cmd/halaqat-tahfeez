@@ -63,6 +63,13 @@ describe("حذف طالب (DELETE /api/students) مع imp=1", () => {
     expect(mocks.deleteStudent).not.toHaveBeenCalled();
   });
 
+  it("المساعد: 403 قبل أي حذف", async () => {
+    mocks.currentTeacher.mockResolvedValue({ ...TEACHER, role: "assistant" });
+    const res = await DELETE(deleteRequest({ id: "s1" }));
+    expect(res.status).toBe(403);
+    expect(mocks.deleteStudent).not.toHaveBeenCalled();
+  });
+
   it("بلا انتحال: يعمل كما كان", async () => {
     const res = await DELETE(deleteRequest({ id: "s1" }));
     expect(res.status).toBe(200);

@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import { toLatinDigits } from "@/lib/latin-input";
 import { ensureMosqueAdminIdentity, syncMosqueAdminUserHandle } from "@/lib/identity";
 import { FEATURES, type Feature } from "./features";
 import { MAX_PHOTOS_PER_MOSQUE, type TagKind } from "./archive";
@@ -209,6 +210,31 @@ export async function addMosqueRegistration(
     VALUES (${mosqueId}, ${name}, ${phone}, ${extra.birthYear ?? null}, ${extra.level ?? null}) RETURNING id
   `;
   return Number(rows[0].id);
+}
+
+/** رقم هاتف مطبَّع للمقارنة: أرقام لاتينية فقط (يزيل المسافات والرموز و+). */
+export function normalizeRegistrationPhone(phone: string): string {
+  return toLatinDigits(phone).replace(/\D/g, "");
+}
+
+/**
+ * تسجيل سابق معلّق/بالانتظار في نفس الجامع بنفس الهاتف المطبَّع خلال آخر 24 ساعة
+ * (يمنع تكرار الإرسال العام). بلا هاتف لا يُعدّ تكراراً.
+ */
+export async function findRecentDuplicateRegistration(
+  mosqueId: number,
+  phone: string,
+): Promise<{ id: number; status: "pending" | "waitlisted" } | null> {
+  const wanted = normalizeRegistrationPhone(phone);
+  if (!wanted) return null;
+  const rows = await db().sql`
+    SELECT id, phone, status FROM mosque_registrations
+    WHERE mosque_id = ${mosqueId} AND status IN ('pending', 'waitlisted')
+      AND created_at > now() - interval '24 hours'
+    ORDER BY created_at DESC LIMIT 500
+  `;
+  const hit = rows.find((r) => normalizeRegistrationPhone(String(r.phone ?? "")) === wanted);
+  return hit ? { id: Number(hit.id), status: hit.status as "pending" | "waitlisted" } : null;
 }
 
 export async function listMosqueRegistrations(mosqueId: number): Promise<MosqueRegistration[]> {

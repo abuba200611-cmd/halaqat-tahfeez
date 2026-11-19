@@ -139,7 +139,7 @@ export function InviteLinksSection() {
     }
   }
 
-  if (!studentLink && !teacherLink) return null;
+  if (!studentLink && !teacherLink && team.length === 0) return null;
 
   return (
     <Card className="no-print p-4">
@@ -164,16 +164,20 @@ export function InviteLinksSection() {
           </div>
         )}
 
-        {teacherLink && (
+        {(teacherLink || team.length > 0) && (
           <div>
             <p className="mb-1 flex items-center gap-1.5 text-sm font-medium">
-              <span aria-hidden>👥</span> لمعلّم مساعد
+              <span aria-hidden>👥</span> {teacherLink ? "لمعلّم مساعد" : "فريق الحلقة"}
             </p>
-            <p className="mb-2 text-xs text-muted-foreground">
-              رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمساعد مشرف
-              لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة.
-            </p>
-            <CopyLinkField link={teacherLink} />
+            {teacherLink && (
+              <>
+                <p className="mb-2 text-xs text-muted-foreground">
+                  رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمساعد مشرف
+                  لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة.
+                </p>
+                <CopyLinkField link={teacherLink} />
+              </>
+            )}
             {team.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-x-2 gap-y-1.5">
                 {team.map((t) => (

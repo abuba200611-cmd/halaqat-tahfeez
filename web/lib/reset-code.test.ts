@@ -316,6 +316,17 @@ describe("POST /api/auth/reset-code", () => {
     });
 
   it("النجاح: يعيّن كلمة المرور، يرفع نسخة الجلسة، ويضبط كوكي الدخول بالنسخة الجديدة", async () => {
+    // المسار يقرأ new Date() الحقيقي؛ نثبّت الساعة على وقت المخزن كي لا ينتهي الرمز
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(state.now);
+    try {
+      await runSuccessCase();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  async function runSuccessCase() {
     const code = await issueCode();
     const before = (state.teachers.get("a@x.com") as TeacherRec).sessionVersion;
     const res = await confirmPOST(mk({ email: "a@x.com", code, password: "new-password-2", confirm: "new-password-2" }));
@@ -332,6 +343,19 @@ describe("POST /api/auth/reset-code", () => {
     // الحمولة: معرّف المعلّم.نسخة الجلسة.وقت.توقيع — النسخة هي الجديدة
     expect((token as string).split(".").slice(0, 2)).toEqual(["1", String(before + 1)]);
     expect(opts).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+  }
+
+  it("الأرقام العربية-الهندية والفارسية في الرمز تُقبل", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(state.now);
+    try {
+      const code = await issueCode();
+      const arabic = code.replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+      const res = await confirmPOST(mk({ email: "a@x.com", code: arabic, password: "new-password-2", confirm: "new-password-2" }));
+      expect(res.status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("الفشل: 400 بلا كوكي", async () => {

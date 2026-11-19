@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button, Card } from "@/components/ui";
+import { latinInputProps, PasswordHint } from "@/components/latin-hint";
 
 export default function ResetPasswordPage() {
   return (
@@ -80,8 +81,10 @@ function ResetPasswordForm() {
                 autoComplete="new-password"
                 minLength={8}
                 required
+                {...latinInputProps}
                 className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
+              <PasswordHint value={password} tone="onLight" />
             </label>
             {error && (
               <p className="text-sm text-destructive">

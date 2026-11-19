@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthCard, AuthShell } from "@/components/auth-shell";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { UserIcon } from "@/components/icons";
+import { toLatinDigits } from "@/lib/latin-input";
 
 const RESEND_SECONDS = 60;
 
@@ -16,6 +18,7 @@ const primaryButtonClass =
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
+  const emailHint = useLatinUsername();
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -125,13 +128,15 @@ export default function ForgotPasswordPage() {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => setEmail(emailHint.clean(e.target.value))}
                   autoComplete="email"
                   required
+                  {...latinInputProps}
                   className={`${inputClass} pr-11`}
                 />
                 <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
               </div>
+              <UsernameHint show={emailHint.stripped} />
             </label>
             {error && <p className="text-sm text-destructive-light">{error}</p>}
             <button type="submit" disabled={busy} className={primaryButtonClass} style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}>
@@ -154,7 +159,7 @@ export default function ForgotPasswordPage() {
                 maxLength={6}
                 dir="ltr"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={(e) => setCode(toLatinDigits(e.target.value).replace(/\D/g, "").slice(0, 6))}
                 required
                 className={`${inputClass} text-center font-mono text-2xl tracking-[0.5em]`}
               />
@@ -168,8 +173,10 @@ export default function ForgotPasswordPage() {
                 autoComplete="new-password"
                 minLength={8}
                 required
+                {...latinInputProps}
                 className={inputClass}
               />
+              <PasswordHint value={password} />
             </label>
             <label className="block text-sm">
               <span className="text-xs text-white/60">تأكيد كلمة المرور</span>
@@ -180,8 +187,10 @@ export default function ForgotPasswordPage() {
                 autoComplete="new-password"
                 minLength={8}
                 required
+                {...latinInputProps}
                 className={inputClass}
               />
+              <PasswordHint value={confirm} />
             </label>
             {error && <p className="text-sm text-destructive-light">{error}</p>}
             <button type="submit" disabled={busy} className={primaryButtonClass} style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}>
