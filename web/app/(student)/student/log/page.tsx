@@ -261,7 +261,7 @@ export default function StudentLogPage() {
   }
 
   const field =
-    "tabular mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:bg-white";
+    "tabular mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:bg-surface";
 
   const recent = logs.slice(0, 5);
 
