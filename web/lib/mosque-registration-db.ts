@@ -109,6 +109,12 @@ export async function listRegistrationRequests(): Promise<RegistrationRequest[]>
   return result.rows.map(rowToRequest);
 }
 
+/** طلب واحد بمعرّفه (لإشعار مقدّمه بالقرار) أو null */
+export async function getRegistrationRequest(id: number): Promise<RegistrationRequest | null> {
+  const result = await db().pool.query(`SELECT ${COLUMNS} FROM mosque_registration_requests WHERE id = $1`, [id]);
+  return result.rows[0] ? rowToRequest(result.rows[0]) : null;
+}
+
 export async function countPendingRegistrationRequests(): Promise<number> {
   const rows = await db().sql`SELECT COUNT(*)::int AS n FROM mosque_registration_requests WHERE status = 'pending'`;
   return Number(rows[0]?.n ?? 0);

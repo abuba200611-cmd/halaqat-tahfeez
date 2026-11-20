@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => ({
   listRegistrationRequests: vi.fn(),
   countPendingRegistrationRequests: vi.fn(),
   listAssociations: vi.fn(),
+  getRegistrationRequest: vi.fn(),
+  sendMail: vi.fn(),
+  logServerError: vi.fn(),
 }));
 
 vi.mock("@/lib/mosque/admin-auth", () => ({
@@ -34,9 +37,11 @@ vi.mock("@/lib/mosque-registration-db", () => ({
   rejectRegistrationRequest: mocks.rejectRegistrationRequest,
   listRegistrationRequests: mocks.listRegistrationRequests,
   countPendingRegistrationRequests: mocks.countPendingRegistrationRequests,
+  getRegistrationRequest: mocks.getRegistrationRequest,
 }));
+vi.mock("@/lib/mail", () => ({ sendMail: mocks.sendMail }));
 vi.mock("@/lib/association-db", () => ({ listAssociations: mocks.listAssociations }));
-vi.mock("@/lib/dev-error-log", () => ({ logServerError: vi.fn() }));
+vi.mock("@/lib/dev-error-log", () => ({ logServerError: mocks.logServerError }));
 
 const { GET } = await import("./route");
 const { POST: approve } = await import("./[id]/approve/route");
@@ -53,6 +58,14 @@ beforeEach(() => {
   mocks.currentImpersonation.mockResolvedValue(null);
   mocks.approveRegistrationRequest.mockResolvedValue({ ok: true, mosqueId: 7, adminId: 8, associationId: null });
   mocks.rejectRegistrationRequest.mockResolvedValue({ ok: true });
+  mocks.getRegistrationRequest.mockResolvedValue({
+    id: 5,
+    email: "app@x.com",
+    applicantName: "أحمد",
+    mosqueName: "جامع النور",
+    username: "alnoor",
+  });
+  mocks.sendMail.mockResolvedValue(true);
 });
 
 describe("غير المطوّر لا يصل لمسارات الطلبات", () => {
@@ -122,6 +135,48 @@ describe("POST reject", () => {
     expect((await reject(json({ reason: "سبب واضح" }), params("5"))).status).toBe(409);
     mocks.rejectRegistrationRequest.mockResolvedValueOnce({ ok: false, code: "not_found" });
     expect((await reject(json({ reason: "سبب واضح" }), params("5"))).status).toBe(404);
+  });
+});
+
+describe("إشعار القرار بالبريد", () => {
+  it("الموافقة: بريد باسم المستخدم من فريق منصة السلام، بلا كلمة مرور", async () => {
+    await approve(json({}), params("5"));
+    expect(mocks.sendMail).toHaveBeenCalledTimes(1);
+    const [to, subject, html] = mocks.sendMail.mock.calls[0];
+    expect(to).toBe("app@x.com");
+    expect(subject).toContain("الموافقة");
+    expect(html).toContain("/login");
+    expect(html).toContain("alnoor");
+    expect(html).toContain("فريق منصة السلام");
+    expect(html).not.toMatch(/password|كلمة المرور هي:/i);
+  });
+
+  it("الرفض: البريد يحمل السبب (مع تهريب HTML)", async () => {
+    await reject(json({ reason: "بيانات <ناقصة>" }), params("5"));
+    const [to, , html] = mocks.sendMail.mock.calls[0];
+    expect(to).toBe("app@x.com");
+    expect(html).toContain("بيانات &lt;ناقصة&gt;");
+    expect(html).toContain("فريق منصة السلام");
+  });
+
+  it("فشل البريد (false أو استثناء) لا يُفشل الموافقة ولا الرفض، ويُسجَّل", async () => {
+    mocks.sendMail.mockResolvedValueOnce(false);
+    expect((await approve(json({}), params("5"))).status).toBe(200);
+    mocks.sendMail.mockRejectedValueOnce(new Error("smtp"));
+    expect((await reject(json({ reason: "سبب واضح" }), params("5"))).status).toBe(200);
+    expect(mocks.logServerError).toHaveBeenCalledTimes(2);
+  });
+
+  it("بلا بريد في الطلب: لا إرسال", async () => {
+    mocks.getRegistrationRequest.mockResolvedValue({ id: 5, email: "", applicantName: "x", mosqueName: "y", username: "z" });
+    await approve(json({}), params("5"));
+    expect(mocks.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("قرار فاشل (409) لا يرسل شيئاً", async () => {
+    mocks.approveRegistrationRequest.mockResolvedValueOnce({ ok: false, code: "already_decided" });
+    await approve(json({}), params("5"));
+    expect(mocks.sendMail).not.toHaveBeenCalled();
   });
 });
 

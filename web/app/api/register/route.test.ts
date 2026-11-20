@@ -38,7 +38,7 @@ describe("POST /api/register (تكرار)", () => {
     dbMocks.findRecentDuplicateRegistration.mockResolvedValue({ id: 3, status: "pending" });
     const res = await POST(req({ mosqueId: 5, name: "أحمد", phone: "٠٥٠١٢٣٤٥٦٧" }), );
     expect(await res.json()).toEqual({ ok: true, waitlisted: false, duplicate: true });
-    expect(dbMocks.findRecentDuplicateRegistration).toHaveBeenCalledWith(5, "٠٥٠١٢٣٤٥٦٧");
+    expect(dbMocks.findRecentDuplicateRegistration).toHaveBeenCalledWith(5, "٠٥٠١٢٣٤٥٦٧", "أحمد");
     expect(dbMocks.addMosqueRegistration).not.toHaveBeenCalled();
     expect(enrollMocks.autoAssignRegistration).not.toHaveBeenCalled();
   });

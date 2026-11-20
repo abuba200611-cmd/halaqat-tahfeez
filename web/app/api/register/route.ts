@@ -37,8 +37,9 @@ export async function POST(request: Request) {
   if (birthYear === "invalid") return Response.json({ error: "سنة الميلاد غير صحيحة" }, { status: 400 });
   const level: Level | null = isLevel(body.level) ? body.level : null;
 
-  // تكرار الإرسال: نفس الهاتف (بعد توحيد الأرقام) بحالة معلّق/بالانتظار خلال 24 ساعة → نعيد السجل القائم
-  const duplicate = await findRecentDuplicateRegistration(mosqueId, phone);
+  // تكرار الإرسال: نفس الهاتف ونفس الاسم بحالة معلّق/بالانتظار خلال 24 ساعة → نعيد السجل القائم
+  // (الإخوة من رقم ولي أمر واحد بأسماء مختلفة يُسجَّلون عادي)
+  const duplicate = await findRecentDuplicateRegistration(mosqueId, phone, name);
   if (duplicate) return Response.json({ ok: true, waitlisted: duplicate.status === "waitlisted", duplicate: true });
 
   const registrationId = await addMosqueRegistration(mosqueId, name, phone, { birthYear, level });

@@ -77,7 +77,13 @@ export async function sendPushToTeacher(teacherId: number, payload: PushPayload)
         );
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) await deletePushSubscription(teacherId, sub.endpoint);
+        if (status === 404 || status === 410) {
+          try {
+            await deletePushSubscription(teacherId, sub.endpoint);
+          } catch {
+            /* التنظيف لا يُسقط الإرسال */
+          }
+        }
       }
     }),
   );
@@ -146,7 +152,11 @@ export async function sendPushToStudent(teacherId: number, studentId: string, pa
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) {
-          await deleteStudentPushSubscription(teacherId, studentId, sub.endpoint);
+          try {
+            await deleteStudentPushSubscription(teacherId, studentId, sub.endpoint);
+          } catch {
+            /* التنظيف لا يُسقط الإرسال */
+          }
         }
       }
     }),
@@ -361,7 +371,11 @@ export async function runStudentDailyReminder(today: string): Promise<ReminderRe
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) {
-          await deleteStudentPushSubscription(row.teacherId, row.studentId, row.endpoint);
+          try {
+            await deleteStudentPushSubscription(row.teacherId, row.studentId, row.endpoint);
+          } catch {
+            /* التنظيف لا يُسقط حلقة التذكير */
+          }
           result.removed++;
         } else {
           result.failed++;

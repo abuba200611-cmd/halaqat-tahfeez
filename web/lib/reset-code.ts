@@ -43,13 +43,15 @@ export type ResetDeps = {
   sendMail: (to: string, subject: string, html: string) => Promise<boolean>;
   setPassword: (teacherId: number, passwordHash: string) => Promise<void>;
   rateLimit: (key: string, limit: number, windowSeconds: number) => Promise<boolean>;
+  /** تسجيل فشل إرسال البريد (اختياري — الاختبارات القديمة لا تحتاجه) */
+  logFailure?: (scope: string, error: unknown) => Promise<void>;
 };
 
 export function normalizeEmail(value: unknown): string {
   return String(value ?? "").trim().toLowerCase();
 }
 
-/** رد الإرسال: نفس الجواب دائماً سواء كان البريد مسجّلاً أم لا (وسواء بلغ حدّ البريد أم لا) */
+/** رد الإرسال: نفس الجواب دائماً (عدا 502 حين يفشل البريد لحساب موجود) سواء كان البريد مسجّلاً أم لا (وسواء بلغ حدّ البريد أم لا) */
 export async function requestResetCode(
   rawEmail: unknown,
   ip: string,
@@ -71,7 +73,11 @@ export async function requestResetCode(
   const code = generateCode();
   const hash = hashResetCode(code, teacher.id, await deps.secret());
   await deps.replaceCode(teacher.id, hash, new Date(deps.now().getTime() + CODE_TTL_MS));
-  await deps.sendMail(email, RESET_CODE_SUBJECT, resetCodeEmailHtml(code));
+  const sent = await deps.sendMail(email, RESET_CODE_SUBJECT, resetCodeEmailHtml(code));
+  if (!sent) {
+    // الفشل يُسجَّل للمطوّر لكن الرد يبقى موحّداً — ردّ مختلف يكشف أن البريد مسجَّل
+    await deps.logFailure?.("auth:reset-code:send", new Error("فشل إرسال بريد رمز الاسترجاع"));
+  }
   return generic;
 }
 

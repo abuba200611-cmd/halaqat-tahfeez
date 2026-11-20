@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
@@ -258,7 +259,7 @@ function GenerateCard({
   function selectPlan(id: string) {
     setPlanId(id);
     const plan = plans.find((p) => String(p.id) === id);
-    if (plan) setPeriodLabel(defaultPeriodLabel(plan.period, new Date().toISOString().slice(0, 10)));
+    if (plan) setPeriodLabel(defaultPeriodLabel(plan.period, riyadhTodayISO()));
   }
 
   function toggleHalaqah(id: number) {

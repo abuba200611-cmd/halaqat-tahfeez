@@ -211,3 +211,32 @@ describe("generateDues — متكرر التشغيل", () => {
     expect(sqlCalls.some((c) => c.text.includes("INSERT INTO student_fees"))).toBe(false);
   });
 });
+
+describe("listFees — الطلاب المحذوفون ناعماً", () => {
+  const row = (id: number, deleted: boolean, due: string) => ({
+    id,
+    mosque_id: 5,
+    halaqah_id: 9,
+    halaqah_name: "حلقة",
+    student_id: `s${id}`,
+    student_name: `طالب ${id}`,
+    plan_id: 2,
+    plan_name: "شهري",
+    period_label: "2026-10",
+    amount_due: due,
+    amount_paid: "0.00",
+    status: "due",
+    due_date: "2026-10-30",
+    notes: "",
+    student_deleted: deleted,
+  });
+
+  it("يُخفي المحذوف من القائمة ويُبقي مستحقه في الإجماليات", async () => {
+    const { listFees } = await import("./fees-db");
+    sqlResults.push([row(1, false, "100.00"), row(2, true, "50.00")]);
+    const { fees, totals } = await listFees(5, {});
+    expect(fees.map((f) => f.id)).toEqual([1]);
+    expect(totals.dueCents).toBe(15000);
+    expect(sqlCalls[0].text).toContain("s.deleted_at IS NOT NULL");
+  });
+});

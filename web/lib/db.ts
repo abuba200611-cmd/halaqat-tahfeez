@@ -670,6 +670,14 @@ export async function upsertStudent(teacherId: number, student: Student, sortOrd
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
+    // معرّف يخص طالباً محذوفاً ناعماً: لا نحدّث الصف بصمت (يبقى مخفياً)؛ الاسترجاع له مساره
+    const prior = await client.query(
+      "SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NOT NULL FOR UPDATE",
+      [teacherId, student.id],
+    );
+    if (prior?.rows?.length) {
+      throw new Error("هذا المعرّف يخص طالباً محذوفاً — استرجعه من قائمة المحذوفين أو استخدم معرّفاً جديداً");
+    }
     const upserted = await client.query(
       `INSERT INTO students (id, teacher_id, name, group_name, ranges, mastery, active, rating, sort_order, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())

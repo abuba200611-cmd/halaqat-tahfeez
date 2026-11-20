@@ -73,7 +73,9 @@ describe("GET /api/auth/google/callback", () => {
   it("state لا يطابق: رفض (CSRF) بلا أي تبادل مع جوجل", async () => {
     const res = await GET(req("tampered"));
 
-    expect(res.headers.get("location")).toContain("googleError=");
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/login");
+    expect(loc.searchParams.get("googleError")).toBeTruthy();
     expect(googleMocks.exchangeGoogleCode).not.toHaveBeenCalled();
     expect(authMocks.setSessionCookie).not.toHaveBeenCalled();
   });

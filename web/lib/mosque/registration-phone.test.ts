@@ -27,15 +27,19 @@ describe("تطبيع هاتف التسجيل", () => {
 });
 
 describe("findRecentDuplicateRegistration", () => {
-  it("يطابق بعد التطبيع (عربي مقابل لاتيني)", async () => {
-    state.rows = [{ id: 4, phone: "٠٥٠١٢٣٤٥٦٧", status: "pending" }];
-    expect(await findRecentDuplicateRegistration(5, "050 123 4567")).toEqual({ id: 4, status: "pending" });
+  it("يطابق بعد التطبيع (هاتف عربي مقابل لاتيني، والاسم بفروق همزة/مسافات)", async () => {
+    state.rows = [{ id: 4, name: "أحمد  علي", phone: "٠٥٠١٢٣٤٥٦٧", status: "pending" }];
+    expect(await findRecentDuplicateRegistration(5, "050 123 4567", "احمد علي")).toEqual({ id: 4, status: "pending" });
     expect(state.queries[0]).toContain("24 hours");
     expect(state.queries[0]).toContain("'pending', 'waitlisted'");
   });
+  it("أخ بنفس رقم ولي الأمر واسم مختلف: ليس تكراراً", async () => {
+    state.rows = [{ id: 4, name: "أحمد", phone: "0501234567", status: "pending" }];
+    expect(await findRecentDuplicateRegistration(5, "0501234567", "محمد")).toBeNull();
+  });
   it("هاتف مختلف أو فارغ: لا تكرار", async () => {
-    state.rows = [{ id: 4, phone: "0509999999", status: "waitlisted" }];
-    expect(await findRecentDuplicateRegistration(5, "0501234567")).toBeNull();
-    expect(await findRecentDuplicateRegistration(5, "")).toBeNull();
+    state.rows = [{ id: 4, name: "أحمد", phone: "0509999999", status: "waitlisted" }];
+    expect(await findRecentDuplicateRegistration(5, "0501234567", "أحمد")).toBeNull();
+    expect(await findRecentDuplicateRegistration(5, "", "أحمد")).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { devConsoleGate } from "@/lib/dev-gate";
 import { approveRegistrationRequest } from "@/lib/mosque-registration-db";
 import { logServerError } from "@/lib/dev-error-log";
+import { notifyRegistrationDecision } from "@/lib/mosque-request-mail";
 
 const MESSAGES = {
   not_found: ["الطلب غير موجود", 404],
@@ -35,6 +36,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const [error, status] = MESSAGES[result.code];
       return Response.json({ error, code: result.code }, { status });
     }
+    // إشعار المقدّم: فشله لا يُفشل الموافقة (يُسجَّل فقط)
+    await notifyRegistrationDecision(id, { kind: "approved" });
     return Response.json({ ok: true, mosqueId: result.mosqueId, associationId: result.associationId });
   } catch (error) {
     await logServerError("dev:mosque-requests:approve", error);

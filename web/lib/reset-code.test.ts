@@ -23,6 +23,13 @@ const state = vi.hoisted(() => ({
   mails: [] as { to: string; subject: string; html: string }[],
   rateAllowed: true,
   rateKeys: [] as string[],
+  mailOk: true,
+  logged: [] as string[],
+}));
+vi.mock("@/lib/dev-error-log", () => ({
+  logServerError: async (scope: string) => {
+    state.logged.push(scope);
+  },
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -64,7 +71,7 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/mail", () => ({
   sendMail: async (to: string, subject: string, html: string) => {
     state.mails.push({ to, subject, html });
-    return true;
+    return state.mailOk;
   },
 }));
 vi.mock("@/lib/rate-limit", () => {
@@ -114,6 +121,8 @@ beforeEach(() => {
   state.mails = [];
   state.rateAllowed = true;
   state.rateKeys = [];
+  state.mailOk = true;
+  state.logged = [];
   rateModule.__reset();
   cookies.set.mockClear();
   imp.guardImpersonation.mockResolvedValue(null);
@@ -252,6 +261,22 @@ describe("الإرسال: لا كشف للحسابات وحدود المعدّل
     expect(known).toEqual(empty);
     expect(known.body.message).toBe(SEND_OK_MESSAGE);
     expect(state.mails).toHaveLength(1);
+  });
+
+  it("فشل البريد لحساب موجود: الرد موحّد (لا يكشف الحساب) + تسجيل الفشل للمطوّر", async () => {
+    state.mailOk = false;
+    const res = await requestResetCode("a@x.com", "1.1.1.1", deps);
+    expect(res).toEqual({ status: 200, body: { ok: true, message: SEND_OK_MESSAGE } });
+    expect(state.logged).toEqual(["auth:reset-code:send"]);
+  });
+
+  it("فشل البريد لا يغيّر جواب البريد غير المسجّل (200 موحّد، بلا محاولة إرسال)", async () => {
+    state.mailOk = false;
+    const res = await requestResetCode("nobody@x.com", "1.1.1.1", deps);
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe(SEND_OK_MESSAGE);
+    expect(state.mails).toHaveLength(0);
+    expect(state.logged).toHaveLength(0);
   });
 
   it("المسار HTTP يرد 200 بنفس الجسم لمسجّل وغير مسجّل", async () => {

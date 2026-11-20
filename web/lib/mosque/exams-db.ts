@@ -498,13 +498,25 @@ export async function setSessionCommittee(
 ): Promise<boolean> {
   const session = await getSession(mosqueId, sessionId);
   if (!session) return false;
-  await db().sql`DELETE FROM exam_session_members WHERE session_id = ${sessionId}`;
-  for (const member of members) {
-    await db().sql`
-      INSERT INTO exam_session_members (session_id, member_kind, member_id)
-      VALUES (${sessionId}, ${member.kind}, ${member.id})
-      ON CONFLICT (session_id, member_kind, member_id) DO NOTHING
-    `;
+  // حذف ثم إدراج بترانزاكشن واحدة: فشل إدراج لا يترك الجلسة بلا لجنة
+  const client = await db().pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM exam_session_members WHERE session_id = $1", [sessionId]);
+    for (const member of members) {
+      await client.query(
+        `INSERT INTO exam_session_members (session_id, member_kind, member_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (session_id, member_kind, member_id) DO NOTHING`,
+        [sessionId, member.kind, member.id],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
   }
   return true;
 }

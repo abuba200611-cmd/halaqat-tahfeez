@@ -9,9 +9,9 @@ import { safeEqual } from "@/lib/safe-equal";
 
 const STATE_COOKIE = "google_oauth_state";
 
-/** يرجع لصفحة الدخول برسالة خطأ بالمعامل ?googleError= لتعرضها الواجهة */
+/** يرجع لصفحة الدخول (/login) برسالة خطأ بالمعامل ?googleError= لتعرضها الواجهة */
 function failure(origin: string, message: string): Response {
-  return Response.redirect(`${origin}/?googleError=${encodeURIComponent(message)}`);
+  return Response.redirect(`${origin}/login?googleError=${encodeURIComponent(message)}`);
 }
 
 export async function GET(request: Request) {

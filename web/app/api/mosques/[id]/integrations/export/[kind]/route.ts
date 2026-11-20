@@ -3,6 +3,7 @@ import { exportAttendanceRows, exportProgressRows, exportStudentsRows } from "@/
 import { buildCsv } from "@/lib/csv";
 import { integrationsGate, integrationsWriteGuard } from "@/lib/integrations-api";
 import { paramNotFound } from "@/lib/mosque/api-gate";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 
 const KINDS = {
   students: { header: ["المعرّف", "الاسم", "الحلقة", "فعّال"], rows: exportStudentsRows },
@@ -25,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const guard = await integrationsWriteGuard(ctx.mosqueId);
     if (guard instanceof Response) return guard;
     const rows = await spec.rows(ctx.mosqueId);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = riyadhTodayISO();
     return new Response(buildCsv(spec.header, rows), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

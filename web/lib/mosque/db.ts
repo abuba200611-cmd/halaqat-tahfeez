@@ -217,23 +217,42 @@ export function normalizeRegistrationPhone(phone: string): string {
   return toLatinDigits(phone).replace(/\D/g, "");
 }
 
+/** اسم مطبَّع للمقارنة: بلا تشكيل/تطويل، همزات الألف موحّدة، مسافات مفردة. */
+export function normalizeRegistrationName(name: string): string {
+  return name
+    .replace(/[ً-ٰٟـ]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 /**
- * تسجيل سابق معلّق/بالانتظار في نفس الجامع بنفس الهاتف المطبَّع خلال آخر 24 ساعة
- * (يمنع تكرار الإرسال العام). بلا هاتف لا يُعدّ تكراراً.
+ * تسجيل سابق معلّق/بالانتظار في نفس الجامع بنفس الهاتف المطبَّع **ونفس الاسم** خلال
+ * آخر 24 ساعة (يمنع تكرار الإرسال العام). الهاتف وحده لا يكفي: إخوة يُسجَّلون من رقم
+ * ولي أمر واحد. بلا هاتف لا يُعدّ تكراراً.
  */
 export async function findRecentDuplicateRegistration(
   mosqueId: number,
   phone: string,
+  name: string,
 ): Promise<{ id: number; status: "pending" | "waitlisted" } | null> {
   const wanted = normalizeRegistrationPhone(phone);
-  if (!wanted) return null;
+  const wantedName = normalizeRegistrationName(name);
+  if (!wanted || !wantedName) return null;
   const rows = await db().sql`
-    SELECT id, phone, status FROM mosque_registrations
+    SELECT id, name, phone, status FROM mosque_registrations
     WHERE mosque_id = ${mosqueId} AND status IN ('pending', 'waitlisted')
       AND created_at > now() - interval '24 hours'
     ORDER BY created_at DESC LIMIT 500
   `;
-  const hit = rows.find((r) => normalizeRegistrationPhone(String(r.phone ?? "")) === wanted);
+  const hit = rows.find(
+    (r) =>
+      normalizeRegistrationPhone(String(r.phone ?? "")) === wanted &&
+      normalizeRegistrationName(String(r.name ?? "")) === wantedName,
+  );
   return hit ? { id: Number(hit.id), status: hit.status as "pending" | "waitlisted" } : null;
 }
 
@@ -261,25 +280,32 @@ export async function getMosqueRegistration(id: number): Promise<MosqueRegistrat
 export async function claimRegistration(id: number, halaqahId: number): Promise<boolean> {
   const rows = await db().sql`
     UPDATE mosque_registrations
-    SET status = 'assigned', halaqah_id = ${halaqahId}, assigned_at = now(),
-        waitlist_order = NULL, waitlisted_at = NULL
+    SET status = 'assigned', halaqah_id = ${halaqahId}, assigned_at = now()
     WHERE id = ${id} AND status IN ('pending', 'waitlisted')
     RETURNING id
   `;
   return rows.length > 0;
 }
 
-/** يربط التسجيل الموزَّع بالطالب الحقيقي الذي أُنشئ بالحلقة */
+/** يربط التسجيل الموزَّع بالطالب الحقيقي الذي أُنشئ بالحلقة، ويمسح ترتيب الانتظار (لم يعد منتظراً) */
 export async function setRegistrationStudent(id: number, studentId: string): Promise<void> {
-  await db().sql`UPDATE mosque_registrations SET student_id = ${studentId} WHERE id = ${id}`;
-}
-
-/** يتراجع عن الحجز (فشل إنشاء الطالب بالحلقة) فيعود التسجيل بانتظار التوزيع */
-export async function releaseRegistration(id: number): Promise<void> {
   await db().sql`
     UPDATE mosque_registrations
-    SET status = 'pending', halaqah_id = NULL, student_id = NULL, assigned_at = NULL
+    SET student_id = ${studentId}, waitlist_order = NULL, waitlisted_at = NULL
     WHERE id = ${id}
+  `;
+}
+
+/**
+ * يتراجع عن الحجز (فشل إنشاء الطالب بالحلقة) فيعود التسجيل لحالته السابقة:
+ * المنتظر يبقى منتظراً بترتيبه ووقته (الحجز لا يمسحهما)، وغيره بانتظار التوزيع.
+ */
+export async function releaseRegistration(id: number, previousStatus: "pending" | "waitlisted" = "pending"): Promise<void> {
+  await db().sql`
+    UPDATE mosque_registrations
+    SET status = ${previousStatus === "waitlisted" ? "waitlisted" : "pending"},
+        halaqah_id = NULL, student_id = NULL, assigned_at = NULL
+    WHERE id = ${id} AND status = 'assigned'
   `;
 }
 
@@ -297,7 +323,9 @@ export async function upsertMosqueAdmin(mosqueId: number, username: string, pass
     const rows = await client.query(
       `INSERT INTO mosque_admins (mosque_id, username, password_hash)
        VALUES ($1, $2, $3)
-       ON CONFLICT (mosque_id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash
+       ON CONFLICT (mosque_id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash,
+         session_version = CASE WHEN mosque_admins.password_hash IS DISTINCT FROM excluded.password_hash
+                                THEN mosque_admins.session_version + 1 ELSE mosque_admins.session_version END
        RETURNING id, username`,
       [mosqueId, username, passwordHash],
     );

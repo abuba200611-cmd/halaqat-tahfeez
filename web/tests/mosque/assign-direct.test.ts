@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
   ربط student_id) مع تراجع عند الفشل.
 */
 
-vi.mock("@/lib/mosque/enrollment-db", () => ({ autoAssignRegistration: vi.fn().mockResolvedValue(null) }));
+vi.mock("@/lib/mosque/enrollment-db", () => ({
+  autoAssignRegistration: vi.fn().mockResolvedValue(null),
+  withMosqueTx: vi.fn(async (_mosqueId: number, fn: (tx: unknown) => Promise<unknown>) => fn({})),
+}));
 vi.mock("@/lib/mosque/access", () => ({ canAccessMosque: vi.fn() }));
 vi.mock("@/lib/mosque/halaqat", () => ({
   addStudentToHalaqah: vi.fn(),
@@ -32,6 +35,7 @@ import { POST as assign } from "@/app/api/assign/route";
 import { POST as register } from "@/app/api/register/route";
 import { GET as roster } from "@/app/api/halaqahs/[id]/roster/route";
 import { canAccessMosque } from "@/lib/mosque/access";
+import { withMosqueTx } from "@/lib/mosque/enrollment-db";
 import * as db from "@/lib/mosque/db";
 import { addStudentToHalaqah, getHalaqahRoster } from "@/lib/mosque/halaqat";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -66,6 +70,7 @@ beforeEach(() => {
   vi.mocked(db.claimRegistration).mockResolvedValue(true);
   vi.mocked(addStudentToHalaqah).mockResolvedValue("student-abc");
   vi.mocked(checkRateLimit).mockResolvedValue(true);
+  vi.mocked(withMosqueTx).mockImplementation(async (_id, fn) => fn({ query: vi.fn() }));
 });
 
 describe("POST /api/assign", () => {
@@ -106,8 +111,20 @@ describe("POST /api/assign", () => {
     vi.mocked(addStudentToHalaqah).mockRejectedValue(new Error("db down"));
     const res = await assign(post({ registrationId: 9, halaqahId: 20 }));
     expect(res.status).toBe(500);
-    expect(db.releaseRegistration).toHaveBeenCalledWith(9);
+    expect(db.releaseRegistration).toHaveBeenCalledWith(9, "pending");
     expect(db.setRegistrationStudent).not.toHaveBeenCalled();
+  });
+
+  it("فشل إنشاء الطالب لمنتظر يُرجعه منتظراً (لا يفقد دوره)", async () => {
+    vi.mocked(db.getMosqueRegistration).mockResolvedValue({ ...registration, status: "waitlisted" });
+    vi.mocked(addStudentToHalaqah).mockRejectedValue(new Error("db down"));
+    expect((await assign(post({ registrationId: 9, halaqahId: 20 }))).status).toBe(500);
+    expect(db.releaseRegistration).toHaveBeenCalledWith(9, "waitlisted");
+  });
+
+  it("التوزيع اليدوي يجري داخل قفل الجامع نفسه (withMosqueTx)", async () => {
+    expect((await assign(post({ registrationId: 9, halaqahId: 20 }))).status).toBe(200);
+    expect(withMosqueTx).toHaveBeenCalledWith(1, expect.any(Function));
   });
 
   it("ميزة الحلقات معطّلة = 404، وتسجيل مجهول = 404، وبلا صلاحية = 401", async () => {

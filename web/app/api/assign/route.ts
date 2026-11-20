@@ -11,6 +11,7 @@ import {
   setRegistrationStudent,
 } from "@/lib/mosque/db";
 import { addStudentToHalaqah } from "@/lib/mosque/halaqat";
+import { withMosqueTx } from "@/lib/mosque/enrollment-db";
 import { logServerError } from "@/lib/dev-error-log";
 
 /**
@@ -41,18 +42,28 @@ export async function POST(request: Request) {
     return Response.json({ error: "الحلقة غير موجودة" }, { status: 404 });
   }
 
-  if (!(await claimRegistration(registration.id, halaqah.id))) {
-    return Response.json({ error: "هذا الطالب موزَّع أصلاً" }, { status: 409 });
-  }
-  let studentId: string;
-  try {
-    studentId = await addStudentToHalaqah(halaqah.id, registration.name);
-  } catch (error) {
-    await logServerError("assign:post", error);
-    await releaseRegistration(registration.id);
+  // نفس قفل الجامع الذي يستخدمه التوزيع الآلي والترقية: لا يتزاحم توزيع يدوي معهما على المقاعد
+  const outcome = await withMosqueTx(registration.mosqueId, async () => {
+    // الحالة السابقة تُقرأ بعد أخذ القفل لتُستعاد بدقة عند الفشل (منتظر يبقى منتظراً)
+    const current = await getMosqueRegistration(registration.id);
+    if (!current || current.status === "assigned") return { status: 409 as const };
+    const previousStatus = current.status === "waitlisted" ? "waitlisted" : "pending";
+    if (!(await claimRegistration(registration.id, halaqah.id))) return { status: 409 as const };
+    let studentId: string;
+    try {
+      studentId = await addStudentToHalaqah(halaqah.id, registration.name);
+    } catch (error) {
+      await logServerError("assign:post", error);
+      await releaseRegistration(registration.id, previousStatus);
+      return { status: 500 as const };
+    }
+    await setRegistrationStudent(registration.id, studentId);
+    return { status: 200 as const, studentId };
+  });
+  if (outcome.status === 409) return Response.json({ error: "هذا الطالب موزَّع أصلاً" }, { status: 409 });
+  if (outcome.status === 500) {
     return Response.json({ error: "تعذّر إضافة الطالب للحلقة — حاول مرة ثانية" }, { status: 500 });
   }
-  await setRegistrationStudent(registration.id, studentId);
-  await emitHalaqahEvent(halaqah.id, "student.created", studentCreatedPayload(halaqah.id, studentId, registration.name));
+  await emitHalaqahEvent(halaqah.id, "student.created", studentCreatedPayload(halaqah.id, outcome.studentId, registration.name));
   return Response.json({ ok: true });
 }

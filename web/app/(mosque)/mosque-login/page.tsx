@@ -137,6 +137,7 @@ function MosqueLoginInner() {
         </form>
 
         <div className="mt-4 space-y-1.5 text-center text-xs leading-relaxed text-white/60">
+          <p>مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
           <p>
             ما عندك حساب؟{" "}
             <Link href="/register-mosque" className="font-semibold text-white hover:underline">

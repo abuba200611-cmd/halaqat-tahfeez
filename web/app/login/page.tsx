@@ -35,7 +35,8 @@ function UnifiedLoginForm() {
   const [identifier, setIdentifier] = useState(() => searchParams.get("identifier") ?? "");
   const idHint = useLatinUsername();
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // خطأ دخول جوجل يصل بالمعامل ?googleError= من مسار الرجوع
+  const [error, setError] = useState<string | null>(() => searchParams.get("googleError"));
   const [noAccount, setNoAccount] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -125,6 +126,14 @@ function UnifiedLoginForm() {
           </label>
 
           {error && <p className="text-sm text-destructive-light">{error}</p>}
+          {noAccount && !identifier.includes("@") && (
+            <p className="text-sm leading-relaxed text-white/70">
+              إذا كنت طالباً،{" "}
+              <Link href="/student" className="font-semibold text-white hover:underline">
+                ادخل من صفحة دخول الطالب
+              </Link>
+            </p>
+          )}
           {noAccount && (
             <div>
               <Link

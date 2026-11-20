@@ -942,3 +942,27 @@ describe("replaceStudents — بلا حذف فعلي", () => {
     expect(calls.at(-1)?.text.trim()).toBe("COMMIT");
   });
 });
+
+describe("upsertStudent — معرّف طالب محذوف ناعماً", () => {
+  const stu = { id: "s1", name: "أحمد", group: "", ranges: [], mastery: {}, active: true, rating: 0 };
+
+  it("يرفض بخطأ عربي واضح ويتراجع بلا INSERT", async () => {
+    const { upsertStudent: upsert } = await import("./db");
+    const calls: { text: string }[] = [];
+    const client = {
+      query: vi.fn(async (text: string) => {
+        calls.push({ text });
+        if (text.includes("deleted_at IS NOT NULL")) return { rowCount: 1, rows: [{ "?column?": 1 }] };
+        return { rowCount: 0, rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    connectMock.mockResolvedValue(client);
+
+    await expect(upsert(7, stu)).rejects.toThrow("طالباً محذوفاً");
+
+    expect(calls.some((c) => c.text.includes("INSERT INTO students"))).toBe(false);
+    expect(calls.at(-1)?.text.trim()).toBe("ROLLBACK");
+    expect(client.release).toHaveBeenCalled();
+  });
+});

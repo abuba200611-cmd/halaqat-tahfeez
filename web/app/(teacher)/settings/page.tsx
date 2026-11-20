@@ -154,7 +154,8 @@ export default function TeacherSettingsPage() {
 
       <DataDeletionCard kind="teacher" />
 
-      <DangerZone />
+      {/* المسح للمشرف فقط (الخادم يرفض غيره) — لا نعرضه للمساعد حتى لا يرى نجاحاً كاذباً */}
+      {me?.role === "supervisor" && <DangerZone />}
 
       <section className="space-y-3" aria-labelledby="set-theme">
         <h2 id="set-theme" className="text-sm font-semibold text-muted-foreground">المظهر</h2>

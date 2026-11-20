@@ -211,7 +211,8 @@ export default function ForgotPasswordPage() {
             </div>
           </form>
         )}
-        <Link href="/" className="mt-4 block text-center text-xs text-white/60 hover:text-white hover:underline">
+        <p className="mt-4 text-center text-xs leading-relaxed text-white/60">مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
+        <Link href="/" className="mt-3 block text-center text-xs text-white/60 hover:text-white hover:underline">
           الرجوع لتسجيل الدخول
         </Link>
       </AuthCard>
