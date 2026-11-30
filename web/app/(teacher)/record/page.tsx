@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button, Empty } from "@/components/ui";
 import { TeacherWardForm } from "@/components/teacher-ward-form";
+import { WardsTabs } from "@/components/wards-tabs";
 
 type RosterStudent = {
   id: string;
@@ -87,6 +88,7 @@ export default function TeacherRecordPage() {
 
   return (
     <div className="space-y-4">
+      <WardsTabs />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="font-display text-2xl font-bold">تسجيل الورد</h1>
         <p className="tabular text-xs text-muted-foreground">{date}</p>

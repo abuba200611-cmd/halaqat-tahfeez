@@ -154,6 +154,16 @@ describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
     }
   }
 
+  it("/record للابتدائي أساسي، و/queue تبويب حين queueReady للجامعي (T020)", () => {
+    const primary = ctx("primary");
+    expect(primaryItems(primary).map((i) => i.href)).toContain("/record");
+    expect(wardsTabsFor(primary).map((t) => t.href)).toContain("/record");
+    const uni = ctx("university", false, true);
+    expect(wardsTabsFor(uni).map((t) => t.href)).toContain("/queue");
+    expect(primaryKeyForPath("/queue")).toBe("wards");
+    expect(wardsTabsFor(ctx("university")).map((t) => t.href)).not.toContain("/queue");
+  });
+
   it("روابط الدعوة تظهر في المزيد أيضاً (قرار المالك)", () => {
     const hrefs = MORE_GROUPS(ctx(null)).flatMap((g) => g.items.map((i) => i.href));
     expect(hrefs).toContain("/students/invites");

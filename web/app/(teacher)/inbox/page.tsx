@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/ui";
 import { PushToggle } from "@/components/push-toggle";
+import { WardsTabs } from "@/components/wards-tabs";
 import { ReviewTrackSelect } from "@/components/review-track-bits";
 import { WardErrorGrader } from "@/components/ward-error-grader";
 import type { ErrorCounts, ErrorGradingConfig } from "@/lib/error-grading";
@@ -267,14 +268,15 @@ export default function InboxPage() {
   }
 
   if (loading) {
-    return <Empty title="جارٍ تحميل الوارد…" />;
+    return <Empty title="جارٍ تحميل أوراد الطلاب…" />;
   }
 
   return (
     <div className="space-y-5">
+      <WardsTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">
-          الوارد{" "}
+          أوراد الطلاب{" "}
           {newCount > 0 && (
             <span className="tabular text-base font-normal text-accent-ink">({newCount} جديد)</span>
           )}

@@ -6,7 +6,7 @@ import { BookIcon, ClipboardIcon, ShuffleIcon } from "@/components/icons";
 import { useTeacherNav } from "@/components/teacher-nav-context";
 import { useSharedJson } from "@/components/use-shared-json";
 import type { AttendanceCounts } from "@/lib/attendance";
-import { profileFor, type HalaqahStage } from "@/lib/halaqah-stage";
+import { profileFor } from "@/lib/halaqah-stage";
 import { QUEUE_ROUTE_READY, wardsEntryHref, type TeacherNavCtx } from "@/lib/teacher-nav";
 import { summarizeToday } from "@/lib/today-progress";
 
@@ -74,14 +74,11 @@ function DailyAction({
 export function TeacherToday() {
   const nav = useTeacherNav();
   const me = useSharedJson<{ teacher?: { teacherName?: string } | null }>("/api/auth/me");
-  // مستوى الحلقة: قبل ربط TeacherNavProvider بهيكل المعلّم (T023) يُقرأ من الإعدادات القائمة؛
-  // وبعد ربطه يتّفق المصدران، فتُحذف هذه القراءة هناك.
-  const settings = useSharedJson<{ stage?: HalaqahStage | null }>("/api/teacher/settings");
   const wards = useSharedJson<{ newCount?: number }>("/api/wards?new=1", 30000);
   const attendance = useTodayAttendance();
 
   const ctx: TeacherNavCtx = {
-    stage: settings ? (settings.stage ?? null) : nav.stage,
+    stage: nav.stage,
     hasMosque: nav.hasMosque,
     queueReady: nav.queueReady || QUEUE_ROUTE_READY,
   };

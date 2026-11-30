@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Card, Empty } from "@/components/ui";
+import { WardsTabs } from "@/components/wards-tabs";
 import { RecitationPlayer, formatRecitationDate } from "@/components/recitation-card";
 import {
   RECITATION_NOTE_MAX,
@@ -144,6 +145,7 @@ export default function TeacherRecitationsPage() {
 
   return (
     <div className="space-y-5">
+      <WardsTabs />
       <h1 className="font-display text-2xl font-bold">التلاوات</h1>
 
       {items === null && !failed ? (
