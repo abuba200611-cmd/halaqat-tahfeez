@@ -103,7 +103,21 @@ export function RoleSidebar({
  * أخذ «المزيد» الخانة الخامسة وفتح ورقة سفلية بالعناصر المتبقية
  * (اختباراتي، زملائي…) فلا يضيع أي منفذ على الجوال.
  */
-export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; homeHref: string; sheetId: string }) {
+export function RoleBottomNav({
+  nav,
+  homeHref,
+  sheetId,
+  isActive: isActiveProp,
+  breakpoint = "md",
+}: {
+  nav: RoleNavItem[];
+  homeHref: string;
+  sheetId: string;
+  /** تمييز مخصّص للعنصر النشط (قائمة المعلّم)؛ غيابه = المطابقة بالمسار كما كانت */
+  isActive?: (item: RoleNavItem) => boolean;
+  /** العرض الذي يختفي عنده الشريط: md (افتراضي: طالب وولي أمر) أو lg (المعلّم) */
+  breakpoint?: "md" | "lg";
+}) {
   const pathname = usePathname();
   const { primary, overflow } = splitBottomNav(nav);
   // الورقة مرتبطة بالمسار الذي فُتحت عنده: تنقّل الصفحة يغلقها دون setState داخل effect
@@ -116,7 +130,11 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  const isActive = (item: RoleNavItem) => (item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href));
+  // كلاسات Tailwind حرفية ثابتة (لا تُبنى ديناميكياً) كي يلتقطها المسح
+  const hideAt = breakpoint === "lg" ? "lg:hidden" : "md:hidden";
+  const isActive =
+    isActiveProp ??
+    ((item: RoleNavItem) => (item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href)));
   const moreActive = overflow.some(isActive);
 
   // Escape يغلق ويعيد التركيز لزر «المزيد»؛ وعند الفتح ينتقل التركيز لأول رابط
@@ -143,7 +161,7 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
   return (
     <>
       {moreOpen && (
-        <div className="no-print fixed inset-0 z-40 md:hidden">
+        <div className={`no-print fixed inset-0 z-40 ${hideAt}`}>
           <div className="absolute inset-0 bg-black/50" onClick={() => setMoreOpen(false)} aria-hidden="true" />
           <div
             ref={sheetRef}
@@ -192,7 +210,7 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
 
       <nav
         aria-label="التنقّل الرئيسي"
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden"
+        className={`no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface ${hideAt}`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {primary.map((item) => {

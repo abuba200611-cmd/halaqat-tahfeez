@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
+import { TeacherToday } from "@/components/teacher-today";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -12,7 +13,6 @@ import {
   FlameIcon,
   PlayIcon,
   PlusIcon,
-  ShuffleIcon,
   SproutIcon,
   StarIcon,
   UsersIcon,
@@ -236,7 +236,15 @@ export default function DashboardPage() {
     };
   }, [wards, scheduleDays, active.length]);
 
-  if (loading) return <DashboardSkeleton />;
+  // «اليوم» تظهر فوراً بأزرارها الثلاثة حتى قبل اكتمال بقية اللوحة (key يثبّت المكوّن بين الحالتين)
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <TeacherToday key="today" />
+        <DashboardSkeleton />
+      </div>
+    );
+  }
 
   // الهيكل الكامل يبقى ظاهراً دائماً حتى بلا طلاب (STEP 42) — الأرقام
   // تصير ٠ أو "—" بدل استبدال اللوحة كلها برسالة فارغة؛ بطاقة onboarding
@@ -246,6 +254,8 @@ export default function DashboardPage() {
       {!hasStudents && (
         <OnboardingBanner />
       )}
+
+      <TeacherToday key="today" />
 
       <Hero
         teacherName={teacher?.teacherName}
@@ -411,9 +421,9 @@ export function Hero({
       <IslamicPattern />
       <div className="relative">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-2xl font-bold sm:text-3xl">
+          <h2 className="font-display text-2xl font-bold sm:text-3xl">
             السلام عليكم{teacherName ? `، أ. ${teacherName}` : ""}
-          </h1>
+          </h2>
           <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90">{gregorian}</span>
         </div>
         <p className="mt-1 text-sm text-white/85">{hijri}</p>
@@ -537,7 +547,6 @@ export function QuickActions() {
   // تدرّجات من رموز الهوية فقط — كلها بتباين AA للنص الأبيض في الوضعين
   const items = [
     { href: "/students", from: "var(--color-accent-ink)", to: "var(--color-primary-hover)", icon: <PlusIcon size={26} />, title: "إضافة طالب", desc: "أضف طالباً جديداً للحلقة" },
-    { href: "/pairing", from: "var(--color-success)", to: "var(--color-success-hover)", icon: <ShuffleIcon size={26} />, title: "مطابقة حلقة", desc: "ولّد ثنائيات تسميع هذا الأسبوع" },
     { href: "/reports", from: "var(--color-accent-hover)", to: "var(--color-accent-ink)", icon: <ChartIcon size={26} />, title: "تقرير الحلقة", desc: "أداء الحلقة الشهري" },
     { href: "/schedule", from: "var(--color-primary-hover)", to: "var(--color-primary)", icon: <CalendarIcon size={26} />, title: "جدول الشهر", desc: "اعتمد جدول التسميع الشهري" },
   ];
@@ -549,7 +558,7 @@ export function QuickActions() {
           إجراءات سريعة
         </h2>
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {items.map((item) => (
           <Link
             key={item.href}
