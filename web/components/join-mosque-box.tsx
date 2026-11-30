@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { parseMosqueJoinInput } from "@/lib/join-link";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 const INPUT =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
@@ -46,7 +47,7 @@ export function JoinMosqueBox() {
       <h2 className="text-sm font-semibold">الانضمام لجامع</h2>
       {current?.mosque && (
         <p className="text-sm">
-          حلقتك منضمّة حالياً إلى جامع <span className="font-semibold">{current.mosque.name}</span>
+          حلقتك منضمّة حالياً إلى <span className="font-semibold">{mosqueLabel(current.mosque.name)}</span>
           {current.mosque.city ? ` — ${current.mosque.city}` : ""}.
         </p>
       )}

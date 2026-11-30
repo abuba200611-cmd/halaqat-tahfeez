@@ -3,6 +3,7 @@
 import { BackButton } from "@/components/back-button";
 import { useEffect, useState } from "react";
 import { BrandLockup } from "@/components/brand";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
   صفحة التحقق العامة من شهادة — /verify/[code] بلا أي جلسة. تعرض أقل ما
@@ -78,7 +79,7 @@ export default function VerifyCertificatePage({ params }: { params: Promise<{ co
               <p className="text-xs text-stone-500">{data.kindLabel}</p>
               <p className="font-naskh text-lg font-bold text-stone-800">{data.holderName}</p>
               <p>{data.title}</p>
-              <p className="text-sm text-stone-600">جامع {data.mosqueName}</p>
+              <p className="text-sm text-stone-600">{mosqueLabel(data.mosqueName)}</p>
               <p className="tabular text-xs text-stone-500">صدرت بتاريخ {data.issuedAt}</p>
             </div>
           </div>

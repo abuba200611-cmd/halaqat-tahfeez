@@ -7,6 +7,7 @@ import { hijriMonthOfISO, monthLabel, shiftMonthKey } from "@/lib/hijri";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { sheetToCsv } from "@/lib/discipline";
 import type { MonthlySheetData } from "@/lib/discipline-db";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
   A2 — كشف المتابعة الشهري للحلقة: حضور/غياب/استئذان، صفحات الحفظ
@@ -231,7 +232,7 @@ function SheetTable({
         }
       `}</style>
       <div className="hidden p-4 text-center print:block">
-        <p className="font-naskh text-xl font-bold">جامع {mosqueName}</p>
+        <p className="font-naskh text-xl font-bold">{mosqueLabel(mosqueName)}</p>
         <p className="text-sm">
           كشف المتابعة الشهري — حلقة {halaqahName} — {label}
         </p>

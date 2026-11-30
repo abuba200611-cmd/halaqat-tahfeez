@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button, Card, Empty } from "@/components/ui";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
   يفتحه المعلّم من رابط يشاركه مدير الجامع. يقع تحت (teacher) فيمرّ بـAuthGate:
@@ -89,7 +90,7 @@ function JoinMosque() {
     return (
       <Card className="mx-auto max-w-lg p-5 text-center">
         <p className="font-semibold text-success">
-          {done.alreadyJoined ? `حلقتك مضافة سابقاً إلى جامع ${done.mosqueName}` : `تمت إضافة حلقتك إلى جامع ${done.mosqueName}`}
+          {done.alreadyJoined ? `حلقتك مضافة سابقاً إلى ${mosqueLabel(done.mosqueName)}` : `تمت إضافة حلقتك إلى ${mosqueLabel(done.mosqueName)}`}
         </p>
       </Card>
     );
@@ -98,7 +99,7 @@ function JoinMosque() {
   return (
     <Card className="mx-auto max-w-lg space-y-4 p-5">
       <h1 className="font-display text-xl font-bold">
-        انضمام حلقتك «{preview.halaqahName}» إلى جامع «{preview.mosqueName}»
+        انضمام حلقتك «{preview.halaqahName}» إلى «{mosqueLabel(preview.mosqueName)}»
         {preview.city ? ` — ${preview.city}` : ""}
       </h1>
       <p className="text-sm text-muted-foreground">

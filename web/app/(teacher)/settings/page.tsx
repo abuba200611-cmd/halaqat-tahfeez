@@ -47,7 +47,7 @@ function DangerZone() {
         ) : (
           <>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              يحذف هذا كل طلاب الحلقة، ولا يمكن استرجاع سجلاتهم من التطبيق.
+              يزيل هذا كل طلاب الحلقة من التطبيق. سجلاتهم تبقى محفوظة عندنا، لكن استرجاعها ما يتم من التطبيق ويحتاج التواصل مع إدارة المنصة.
             </p>
             {open ? (
               <div className="space-y-2">
@@ -62,7 +62,7 @@ function DangerZone() {
                 </label>
                 <div className="flex gap-2">
                   <Button variant="danger" onClick={confirmClear} disabled={!matches}>
-                    مسح كل الطلاب نهائياً
+                    تأكيد مسح كل الطلاب
                   </Button>
                   <Button variant="ghost" onClick={() => { setOpen(false); setText(""); }}>
                     تراجع

@@ -24,6 +24,7 @@ import {
   type ReviewTrackConfig,
 } from "@/lib/review-track-config";
 import type { AyahRange, PageRange, ReviewTrack, WardLog, WardStatus } from "@/lib/types";
+import { refreshNewWardBadge } from "@/components/new-ward-badge";
 
 const STATUS_LABEL: Record<WardStatus, string> = {
   new: "جديد",
@@ -160,6 +161,7 @@ export default function InboxPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
       });
+      refreshNewWardBadge();
     } catch {
       load();
     }
@@ -256,6 +258,7 @@ export default function InboxPage() {
         prev.map((w) => (w.id === id ? { ...w, status: "needs_revision", reviewNote: note } : w)),
       );
       closeRevisionForm();
+      refreshNewWardBadge();
     } catch {
       setRevisionError("تعذّر الاتصال بالخادم");
     } finally {

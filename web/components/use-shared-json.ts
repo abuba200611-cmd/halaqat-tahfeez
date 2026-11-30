@@ -86,3 +86,15 @@ export function useSharedJson<T>(url: string, pollMs = 0): T | null {
 
   return (entries.get(url)?.data as T | null) ?? null;
 }
+
+/**
+ * يعيد جلب عنوان مشترك فوراً (مثل وسم «الوارد» بعد اعتماد ورد) بدل انتظار
+ * دورة التحديث. لا شيء لو ما فيه مشترك مركّب. لو فيه جلب جارٍ بدأ قبل
+ * التعديل، نعيد الجلب بعده حتى لا تُعرض قيمته القديمة.
+ */
+export function refreshSharedJson(url: string): void {
+  const entry = entries.get(url);
+  if (!entry || entry.listeners.size === 0) return;
+  if (entry.inflight) void entry.inflight.then(() => load(url, entry));
+  else void load(url, entry);
+}

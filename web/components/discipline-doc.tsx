@@ -8,6 +8,7 @@
 
 import type { DisciplineDocKind } from "@/lib/discipline";
 import { BrandLogo } from "./brand";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 export type DisciplineDocData = {
   mosqueName: string;
@@ -52,7 +53,7 @@ export function buildDocBody(doc: DisciplineDocData): string[] {
       return [
         header,
         "السلام عليكم ورحمة الله وبركاته،",
-        `نستدعي سيادتكم للحضور إلى جامع (${doc.mosqueName}) للقاء معلّم الحلقة والإدارة، بسبب: ${doc.reason}.`,
+        `نستدعي سيادتكم للحضور إلى ${mosqueLabel(doc.mosqueName)} للقاء معلّم الحلقة والإدارة، بسبب: ${doc.reason}.`,
         "ويُرجى الحضور خلال ثلاثة أيام عمل من تاريخ هذا الخطاب لبحث الحالة وتوقيع التعهد اللازم.",
         "وتفضلوا بقبول فائق الاحترام والتقدير،",
       ];
@@ -85,7 +86,7 @@ export function DisciplineDoc({ doc }: { doc: DisciplineDocData }) {
           <BrandLogo size={40} />
         </div>
         <p className="font-naskh mt-2 text-xl font-bold">بسم الله الرحمن الرحيم</p>
-        <p className="mt-2 text-lg font-bold">جامع {doc.mosqueName}</p>
+        <p className="mt-2 text-lg font-bold">{mosqueLabel(doc.mosqueName)}</p>
         <p className="text-sm text-stone-600">السلام — MOS نظام تشغيل الجامع | الانضباط والمتابعة</p>
       </header>
 

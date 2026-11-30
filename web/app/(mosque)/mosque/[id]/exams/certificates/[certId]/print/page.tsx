@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CERTIFICATE_KIND_LABELS, hijriDateLabel, type CertificateKind } from "@/lib/mosque/exams";
 import { BrandLogo } from "@/components/brand";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
   شهادة قابلة للطباعة A4 — ورقة واحدة RTL بحدود وزخرفة بسيطة، ترويسة
@@ -91,7 +92,7 @@ export default function CertificatePrintPage() {
           <BrandLogo size={56} />
           <p className="mt-1 text-[10px] text-muted-foreground">السلام — MOS نظام تشغيل الجامع</p>
           <p className="text-lg font-bold text-foreground">المملكة العربية السعودية</p>
-          <h1 className="font-display text-2xl font-bold text-foreground">جامع {mosque?.name ?? ""}</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">{mosqueLabel(mosque?.name)}</h1>
           {mosque?.city && <p className="text-sm text-stone-600">{mosque.city}</p>}
         </header>
 
