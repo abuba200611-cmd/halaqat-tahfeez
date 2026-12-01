@@ -218,7 +218,7 @@ function ViolationForm({
       <div>
         <h2 className="font-display text-lg font-bold">تسجيل مخالفة</h2>
         <p className="text-xs text-muted-foreground">
-          الإجراء التالي يقترحه النظام تلقائياً بحسب سُلّم الجامع:{" "}
+          الإجراء التالي يقترحه النظام تلقائياً بحسب سُلّم الانضباط:{" "}
           {VIOLATION_STEPS.map((s) => s.labelAr).join(" ← ")}
         </p>
       </div>

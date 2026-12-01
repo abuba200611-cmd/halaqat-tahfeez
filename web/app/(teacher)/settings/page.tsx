@@ -11,6 +11,7 @@ import { PasswordChangeForm } from "@/components/password-change-form";
 import { JoinMosqueBox } from "@/components/join-mosque-box";
 import { DataDeletionCard } from "@/components/data-deletion-card";
 import { useStudents } from "@/lib/store";
+import { useTeacherNav } from "@/components/teacher-nav-context";
 
 type Me = { teacherName?: string; halaqahName?: string; role?: "supervisor" | "assistant"; email?: string | null };
 
@@ -83,6 +84,7 @@ function DangerZone() {
 
 /** الإعدادات — تجمع خيارات الحلقة والحساب الموجودة أصلاً؛ كل عنصر يربط بمسار/واجهة قائمة */
 export default function TeacherSettingsPage() {
+  const { hasMosque } = useTeacherNav();
   const [me, setMe] = useState<Me | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -115,10 +117,12 @@ export default function TeacherSettingsPage() {
         <ClassmatesVisibleSetting />
       </section>
 
-      <section className="space-y-3" aria-labelledby="set-mosque">
-        <h2 id="set-mosque" className="text-sm font-semibold text-muted-foreground">الجامع</h2>
-        <JoinMosqueBox />
-      </section>
+      {hasMosque && (
+        <section className="space-y-3" aria-labelledby="set-mosque">
+          <h2 id="set-mosque" className="text-sm font-semibold text-muted-foreground">الجامع</h2>
+          <JoinMosqueBox />
+        </section>
+      )}
 
       <section className="space-y-3" aria-labelledby="set-notify">
         <h2 id="set-notify" className="text-sm font-semibold text-muted-foreground">الإشعارات</h2>

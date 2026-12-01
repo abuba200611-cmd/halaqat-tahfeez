@@ -74,7 +74,7 @@ export function primaryItems(ctx: TeacherNavCtx): PrimaryItem[] {
       badge: "newWards",
     },
     { key: "students", href: "/students", label: "الطلاب", desc: "إدارة قائمة طلاب حلقتك", icon: "users" },
-    { key: "more", href: "/more", label: "المزيد", desc: "بقية أقسام الحلقة", icon: "menu", badge: "messages" },
+    { key: "more", href: "/more", label: "المزيد", desc: "بقية أقسام الحلقة", icon: "menu", badge: ctx.hasMosque ? "messages" : undefined },
   ];
 }
 
@@ -118,7 +118,7 @@ export type MoreGroup = {
 };
 
 /**
- * كل ما خرج من القائمة الرئيسية بمجموعات مفهومة. مجموعة «الجامع» تغيب كلياً
+ * كل ما خرج من القائمة الرئيسية بمجموعات مفهومة. مجموعتا «التواصل» (الرسائل) و«الجامع» تغيبان كلياً
  * عن المعلّم المستقل (حلقته بلا جامع) فلا يرى عنواناً فارغاً ولا دعوة للانضمام.
  */
 export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
@@ -154,7 +154,11 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
         },
       ],
     },
-    {
+  ];
+
+  if (ctx.hasMosque) {
+    // المراسلة مرتبطة بالجامع على الخادم (actorFeatureGate يعيد 404 للحلقة بلا جامع)
+    groups.push({
       id: "contact",
       title: "التواصل",
       items: [
@@ -166,10 +170,7 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
           badge: "messages",
         },
       ],
-    },
-  ];
-
-  if (ctx.hasMosque) {
+    });
     groups.push({
       id: "mosque",
       title: "الجامع",

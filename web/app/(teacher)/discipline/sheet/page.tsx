@@ -132,7 +132,7 @@ export default function TeacherSheetPage() {
   if (failed) {
     return (
       <Empty
-        title="تعذّر تحميل الكشف — الانضباط غير مفعّل لهذا الجامع؟"
+        title="تعذّر تحميل الكشف — الانضباط غير مفعّل لحلقتك؟"
         action={
           <Link href="/discipline" className="text-sm text-accent-ink hover:underline">
             العودة للانضباط

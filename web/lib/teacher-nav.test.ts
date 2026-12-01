@@ -144,8 +144,8 @@ describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
             ...MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href)),
           ]);
           for (const href of ALL_TEACHER_HREFS) {
-            // /visits للمستقل مخفي عمداً (قرار 2)، و/record لا يخصّ إلا حلقات الابتدائي (الدستور VII)
-            if (href === "/visits" && !hasMosque) continue;
+            // /visits و/messages للمستقل مخفيان عمداً (قرار 2؛ المراسلة مرتبطة بالجامع)، و/record لا يخصّ إلا حلقات الابتدائي (الدستور VII)
+            if ((href === "/visits" || href === "/messages") && !hasMosque) continue;
             if (href === "/record" && stage !== "primary") continue;
             expect(reachable.has(href), `${href} ضائع`).toBe(true);
           }
@@ -192,9 +192,22 @@ describe("teacher-nav — مجموعة الجامع", () => {
     expect(mosque?.items.map((i) => i.href)).toEqual(["/visits"]);
   });
 
+  it("الرسائل وشارتها للجامعي فقط (المراسلة مرتبطة بالجامع على الخادم)", () => {
+    const standalone = MORE_GROUPS(ctx(null, false));
+    expect(standalone.some((g) => g.id === "contact")).toBe(false);
+    expect(standalone.flatMap((g) => g.items.map((i) => i.href))).not.toContain("/messages");
+    expect(standalone.flatMap((g) => g.items).some((i) => i.badge === "messages")).toBe(false);
+    expect(primaryItems(ctx(null, false)).find((i) => i.key === "more")?.badge).toBeUndefined();
+
+    const joined = MORE_GROUPS(ctx(null, true));
+    expect(joined.find((g) => g.id === "contact")?.items.map((i) => i.href)).toEqual(["/messages"]);
+    expect(primaryItems(ctx(null, true)).find((i) => i.key === "more")?.badge).toBe("messages");
+  });
+
   it("ثلاث مجموعات ثابتة على الأقل بعناوين ومعرّفات فريدة", () => {
     const groups = MORE_GROUPS(ctx(null, true));
     expect(groups.map((g) => g.id)).toEqual(["tasmee", "followup", "halaqah", "contact", "mosque", "account"]);
+    expect(MORE_GROUPS(ctx(null, false)).map((g) => g.id)).toEqual(["tasmee", "followup", "halaqah", "account"]);
     expect(new Set(groups.map((g) => g.title)).size).toBe(groups.length);
   });
 });
