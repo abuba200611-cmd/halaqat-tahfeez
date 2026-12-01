@@ -317,7 +317,16 @@ export default function InboxPage() {
       {shown.length === 0 ? (
         <Empty
           title={
-            onlyNew ? "لا أوراد جديدة — كل شيء مطّلع عليه." : "لم يصل أي ورد من الطلاب بعد."
+            onlyNew
+              ? "لا توجد أوراد تنتظرك — كل شيء مطّلع عليه."
+              : "لا توجد أوراد تنتظرك. يصل الورد هنا حين يسجّله الطالب من حسابه."
+          }
+          action={
+            onlyNew ? undefined : (
+              <Link href="/students/invites">
+                <Button>روابط الدعوة</Button>
+              </Link>
+            )
           }
         />
       ) : (

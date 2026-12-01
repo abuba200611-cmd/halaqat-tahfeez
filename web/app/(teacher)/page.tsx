@@ -578,7 +578,7 @@ export function TodaySession({ today, next }: { today: SessionDay | null; next: 
       ) : (
         <div className="space-y-3">
           <p className="text-sm" style={{ color: C.textMuted }}>
-            {session.weekdayName} · {session.pairs.length} ثنائية
+            {session.weekdayName} · أزواج التسميع: {session.pairs.length}
             {session.unmatched.length > 0 ? ` · ${session.unmatched.length} بلا شريك` : ""}
           </p>
           <Link href="/pairing">
@@ -613,7 +613,7 @@ export function PendingReview({ count }: { count: number }) {
           أوراد جديدة أرسلها الطلاب، بحاجة اطّلاعك أو اعتمادك
         </div>
       </div>
-      <Button className="shrink-0">مراجعة الوارد</Button>
+      <Button className="shrink-0">مراجعة أوراد الطلاب</Button>
     </Link>
   );
 }

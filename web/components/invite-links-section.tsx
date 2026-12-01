@@ -172,7 +172,7 @@ export function InviteLinksSection() {
             {teacherLink && (
               <>
                 <p className="mb-2 text-xs text-muted-foreground">
-                  رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمساعد مشرف
+                  رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم مساعد
                   لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة.
                 </p>
                 <CopyLinkField link={teacherLink} />
@@ -183,7 +183,7 @@ export function InviteLinksSection() {
                 {team.map((t) => (
                   <li key={t.id} className="flex items-center gap-1.5">
                     <Badge tone={t.role === "supervisor" ? "good" : "neutral"}>
-                      {t.teacherName || t.username} — {t.role === "supervisor" ? "مشرف" : "مساعد"}
+                      {t.teacherName || t.username} — {t.role === "supervisor" ? "معلّم" : "معلّم مساعد"}
                     </Badge>
                     {t.deactivatedAt && <Badge tone="warn">موقوف</Badge>}
                     {isSupervisor && t.role === "assistant" && (

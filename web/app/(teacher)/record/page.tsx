@@ -64,7 +64,7 @@ export default function TeacherRecordPage() {
         title="تسجيل الورد عن الطالب متاح لحلقات الابتدائي فقط."
         action={
           <Link href="/settings" className="text-sm font-semibold text-accent-ink hover:underline">
-            الفئة العمرية من الإعدادات
+            مستوى الحلقة من الإعدادات
           </Link>
         }
       />

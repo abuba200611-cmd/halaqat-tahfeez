@@ -195,10 +195,10 @@ export default function StudentsPage() {
       <div className="space-y-4">
         <DeletedBanner deleted={deleted} onRestore={restoreStudent} />
         <Empty
-          title="القائمة فارغة."
+          title="لا طلاب في حلقتك بعد. أضف أول طالب لتبدأ."
           action={
             <div className="flex gap-2">
-              <Button onClick={() => setShowForm(true)}>إضافة طالب</Button>
+              <Button onClick={() => setShowForm(true)}>أضف أول طالب</Button>
               {importEnabled && (
                 <Link
                   href="/students/import"

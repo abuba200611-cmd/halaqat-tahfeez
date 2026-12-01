@@ -317,7 +317,7 @@ export default function SchedulePage() {
         <>
           {view?.source === "saved" && (
             <p className="no-print text-xs text-muted-foreground">
-              جدول محفوظ لِـ {schedule.monthName} {schedule.year} — الأسماء والثنائيات كما
+              جدول محفوظ لِـ {schedule.monthName} {schedule.year} — الأسماء وأزواج التسميع كما
               اعتُمدت، لا كما تغيّرت بيانات الطلاب بعدها.
             </p>
           )}
@@ -329,15 +329,15 @@ export default function SchedulePage() {
               hint={`${schedule.monthName} ${schedule.year}`}
             />
             <Stat
-              label="ثنائيات مختلفة"
+              label="أزواج مختلفة"
               value={schedule.uniquePairs.toLocaleString("en")}
-              hint={`أكثر تكرار لثنائية: ${schedule.maxRepeat}`}
+              hint={`أكثر تكرار لزوج: ${schedule.maxRepeat}`}
             />
             <Stat label="الطلاب النشطون" value={schedule.studentCount} />
             <Stat
               label="زمن التوليد"
               value={`${schedule.elapsedMs} م.ث`}
-              hint={`${schedule.candidateCount.toLocaleString("en")} ثنائية ممكنة`}
+              hint={`أزواج ممكنة: ${schedule.candidateCount.toLocaleString("en")}`}
             />
           </div>
 

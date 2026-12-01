@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Card, Empty } from "@/components/ui";
+import Link from "next/link";
+import { Button, Card, Empty } from "@/components/ui";
 import { QrCheckinPanel } from "@/components/qr-checkin-panel";
 import {
   ATTENDANCE_LABEL,
@@ -180,7 +181,14 @@ export default function AttendancePage() {
       ) : failed === date && day?.date !== date ? (
         <Empty title="تعذّر تحميل الحضور." />
       ) : rows.length === 0 ? (
-        <Empty title="لا طلاب فعّالون في الحلقة." />
+        <Empty
+          title="لا طلاب فعّالون في الحلقة. أضف طلابك لتسجيل حضورهم."
+          action={
+            <Link href="/students">
+              <Button>أضف أول طالب</Button>
+            </Link>
+          }
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

@@ -194,7 +194,7 @@ function Sidebar({
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-white">{teacher.teacherName || "معلّم"}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
-              {teacher.role === "assistant" ? "مساعد مشرف" : "مشرف"} — {teacher.halaqahName}
+              {teacher.role === "assistant" ? "معلّم مساعد" : "معلّم"} — {teacher.halaqahName}
             </div>
           </div>
           <button

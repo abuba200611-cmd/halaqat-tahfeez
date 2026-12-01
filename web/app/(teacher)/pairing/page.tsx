@@ -42,7 +42,7 @@ function ClassicPairing() {
   }
 
   if (students.length === 0) {
-    return <Empty title="أضف الطلاب أولاً، ثم عُد لتوليد الثنائيات." />;
+    return <Empty title="أضف الطلاب أولاً، ثم عُد لتوليد أزواج التسميع." />;
   }
 
   function run() {
@@ -54,9 +54,9 @@ function ClassicPairing() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">مطابقة التسميع</h1>
+        <h1 className="font-display text-2xl font-bold">من يسمّع مع من</h1>
         <div className="no-print flex gap-2">
-          <Button onClick={run}>توليد الثنائيات</Button>
+          <Button onClick={run}>توليد أزواج التسميع</Button>
           {result && (
             <Button variant="ghost" onClick={() => window.print()}>
               طباعة
@@ -66,7 +66,7 @@ function ClassicPairing() {
       </div>
 
       <Card className="no-print p-4">
-        <h2 className="mb-3 text-sm font-semibold">معايير المطابقة</h2>
+        <h2 className="mb-3 text-sm font-semibold">معايير من يسمّع مع من</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Slider
             label="أقل تقاطع مقبول"
@@ -99,11 +99,11 @@ function ClassicPairing() {
       </Card>
 
       {!result ? (
-        <Empty title={`جاهز — ${active.length} طالباً نشطاً. اضغط «توليد الثنائيات».`} />
+        <Empty title={`جاهز — ${active.length} طالباً نشطاً. اضغط «توليد أزواج التسميع».`} />
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="الثنائيات" value={result.pairs.length} />
+            <Stat label="أزواج التسميع" value={result.pairs.length} />
             <Stat
               label="نسبة التغطية"
               value={`${Math.round(matchRate * 100)}٪`}
@@ -152,7 +152,7 @@ function ClassicPairing() {
             <Card className="p-4">
               <h2 className="mb-1 font-display text-lg font-bold">بلا شريك</h2>
               <p className="mb-3 text-xs text-muted-foreground">
-                لا يوجد من يشاركهم مقرراً كافياً بإتقان متقارب. يسمّعون للمعلّم، أو يُضمّون لثنائية قائمة.
+                لا يوجد من يشاركهم مقرراً كافياً بإتقان متقارب. يسمّعون للمعلّم، أو يُضمّون لزوج قائم.
               </p>
               <ul className="divide-y divide-border">
                 {result.unmatched.map((student) => (
@@ -358,21 +358,21 @@ function TodayPairing() {
 
   if (loading || !ctx || !result) return <Empty title="جارٍ ترتيب التسميع…" />;
 
-  const addStudent = (
+  const addStudent = (label: string) => (
     <Link href="/students">
-      <Button>أضف طالباً</Button>
+      <Button>{label}</Button>
     </Link>
   );
 
   if (students.length === 0) {
-    return <Empty title="لا طلاب في حلقتك بعد، أضف طلابك ثم عُد لترتيب التسميع." action={addStudent} />;
+    return <Empty title="لا طلاب في حلقتك بعد، أضف طلابك ثم عُد لترتيب التسميع." action={addStudent("أضف أول طالب")} />;
   }
 
   if (result.reason === "too_few") {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-2xl font-bold">من يسمّع الآن</h1>
-        <Empty title="تحتاج طالبين حاضرين على الأقل لترتيب التسميع." action={addStudent} />
+        <Empty title="تحتاج طالبين حاضرين على الأقل لترتيب التسميع." action={addStudent("أضف طالباً")} />
       </div>
     );
   }

@@ -123,7 +123,7 @@ export default function TeacherSettingsPage() {
       <section className="space-y-3" aria-labelledby="set-notify">
         <h2 id="set-notify" className="text-sm font-semibold text-muted-foreground">الإشعارات</h2>
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <span className="text-sm">إشعارات الوارد على هذا الجهاز</span>
+          <span className="text-sm">إشعارات أوراد الطلاب على هذا الجهاز</span>
           <PushToggle />
         </Card>
       </section>
@@ -133,7 +133,7 @@ export default function TeacherSettingsPage() {
         <Card className="space-y-3 p-4 text-sm">
           {me && (
             <p>
-              {me.teacherName || "معلّم"} — {me.role === "assistant" ? "مساعد مشرف" : "مشرف"} · {me.halaqahName}
+              {me.teacherName || "معلّم"} — {me.role === "assistant" ? "معلّم مساعد" : "معلّم"} · {me.halaqahName}
             </p>
           )}
           <ul className="space-y-2">

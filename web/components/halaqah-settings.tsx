@@ -196,7 +196,7 @@ export function StageSetting() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "تعذّر حفظ الفئة");
+        setError(data.error ?? "تعذّر حفظ مستوى الحلقة");
         setStage(previous);
       }
     } catch {
@@ -228,17 +228,17 @@ export function StageSetting() {
   return (
     <Card className="no-print p-4">
       <div className="space-y-1">
-        <h3 className="text-sm font-medium">الفئة العمرية للحلقة</h3>
+        <h3 className="text-sm font-medium">مستوى الحلقة</h3>
         <p className="text-xs text-muted-foreground">
           تحدّد طريقة تسجيل الورد لكل طلاب الحلقة (الوحدة ومن يسجّل).
-          {stage === null ? " الفئة الافتراضية مطبّقة — النمط الحالي نفسه." : ""}
+          {stage === null ? " المستوى الافتراضي مطبّق — النمط الحالي نفسه." : ""}
         </p>
       </div>
       <fieldset
         disabled={!supervisor || busy}
         className="mt-3 grid grid-cols-2 gap-2 disabled:opacity-60 sm:grid-cols-3"
       >
-        <legend className="sr-only">اختر الفئة العمرية</legend>
+        <legend className="sr-only">اختر مستوى الحلقة</legend>
         {options.map((opt) => {
           const selected = stage === opt.value;
           return (

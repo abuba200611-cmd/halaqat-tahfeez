@@ -177,7 +177,7 @@ export function TeacherAuthScreen({
           <p className="mb-4 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-center text-sm text-white/80">
             {joinHalaqah ? (
               <>
-                ستنضم كمساعد مشرف لحلقة <span className="font-semibold text-white">{joinHalaqah}</span>
+                ستنضم كمعلّم مساعد لحلقة <span className="font-semibold text-white">{joinHalaqah}</span>
               </>
             ) : (
               "التحقق من رابط الدعوة…"
