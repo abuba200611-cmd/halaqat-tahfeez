@@ -199,8 +199,9 @@ function Sidebar({
           </div>
           <button
             onClick={onLogout}
-            className="shrink-0 cursor-pointer rounded-md p-1.5 text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             title="خروج"
+            aria-label="خروج"
           >
             <LogoutIcon size={17} />
           </button>
@@ -218,7 +219,8 @@ function Sidebar({
       </aside>
 
       {/* جوال — Drawer */}
-      <div className={`no-print fixed inset-0 z-40 lg:hidden ${drawerOpen ? "" : "pointer-events-none"}`}>
+      {/* مغلق ⇒ inert: لا يستقبل تركيز لوحة المفاتيح ولا قارئ الشاشة وهو خارج الشاشة (003 T053) */}
+      <div className={`no-print fixed inset-0 z-40 lg:hidden ${drawerOpen ? "" : "pointer-events-none"}`} inert={!drawerOpen}>
         <div
           className="absolute inset-0 bg-black/40 transition-opacity duration-200"
           style={{ opacity: drawerOpen ? 1 : 0 }}
@@ -270,6 +272,7 @@ function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teach
         <div className="mr-auto flex shrink-0 items-center gap-2 md:mr-0">
           <Link
             href="/inbox"
+            aria-label="أوراد الطلاب الجديدة"
             className="relative flex items-center justify-center rounded-full p-2 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
           >
             <BellIcon size={19} />
