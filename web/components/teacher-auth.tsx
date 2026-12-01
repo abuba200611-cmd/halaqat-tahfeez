@@ -23,6 +23,8 @@ export type TeacherAuthUser = {
   halaqahName: string;
   role: "supervisor" | "assistant";
   emailVerified: boolean;
+  /** صورة حساب جوجل (https، نطاق googleusercontent) أو null */
+  avatarUrl?: string | null;
 };
 
 /*

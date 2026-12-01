@@ -3,6 +3,7 @@ import { findTeacherIdByGoogleEmail } from "@/lib/db";
 import { setSessionCookie } from "@/lib/auth";
 import { recordLogin } from "@/lib/activity";
 import { exchangeGoogleCode } from "@/lib/google-auth";
+import { saveTeacherAvatar } from "@/lib/teacher-avatar-db";
 import { setGoogleHandoffCookie } from "@/lib/google-handoff";
 import { INTRO_COOKIE } from "@/lib/landing";
 import { safeEqual } from "@/lib/safe-equal";
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
     if (teacherId === null) {
       // لا حساب بهذا البريد: لا نُنشئ حساباً ناقصاً — نحمل هوية جوجل لتسجيل
       // جديد بتسليم موقّع، ونعتبر الترحيب مجتازاً حتى لا تردّه بوابته
-      await setGoogleHandoffCookie({ email: profile.email, name: profile.name });
+      await setGoogleHandoffCookie({ email: profile.email, name: profile.name, picture: profile.picture });
       store.set(INTRO_COOKIE, "1", {
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
       });
       return Response.redirect(`${origin}/signup?google=1`);
     }
+    await saveTeacherAvatar(teacherId, profile.picture);
     await setSessionCookie(teacherId);
     await recordLogin({ role: "teacher", teacherId });
     return Response.redirect(origin);

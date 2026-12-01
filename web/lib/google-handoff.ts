@@ -3,6 +3,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { sessionSecret } from "./db";
+import { safeGoogleAvatar } from "./google-avatar";
 import { GOOGLE_HANDOFF_COOKIE } from "./landing";
 
 /*
@@ -16,7 +17,8 @@ import { GOOGLE_HANDOFF_COOKIE } from "./landing";
 export const GOOGLE_HANDOFF_TTL_SECONDS = 10 * 60;
 const DOMAIN = "google-handoff-v1:";
 
-export type GoogleHandoff = { email: string; name: string };
+/** picture اختياري (توافق عكسي: رموز قديمة بلا صورة تعمل كما هي) */
+export type GoogleHandoff = { email: string; name: string; picture?: string | null };
 
 function mac(secret: string, body: string): string {
   return createHmac("sha256", secret).update(DOMAIN + body).digest("base64url");
@@ -25,7 +27,12 @@ function mac(secret: string, body: string): string {
 /** يبني الرمز الموقّع — دالة نقية (السرّ والوقت مُمرَّران) لسهولة الاختبار */
 export function signGoogleHandoff(handoff: GoogleHandoff, secret: string, now = Date.now()): string {
   const body = Buffer.from(
-    JSON.stringify({ e: handoff.email, n: handoff.name, x: now + GOOGLE_HANDOFF_TTL_SECONDS * 1000 }),
+    JSON.stringify({
+      e: handoff.email,
+      n: handoff.name,
+      ...(handoff.picture ? { p: handoff.picture } : {}),
+      x: now + GOOGLE_HANDOFF_TTL_SECONDS * 1000,
+    }),
   ).toString("base64url");
   return `${body}.${mac(secret, body)}`;
 }
@@ -39,10 +46,11 @@ export function verifyGoogleHandoff(token: string, secret: string, now = Date.no
   if (signature.length !== expected.length) return null;
   if (!timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
   try {
-    const data = JSON.parse(Buffer.from(body, "base64url").toString()) as { e?: unknown; n?: unknown; x?: unknown };
+    const data = JSON.parse(Buffer.from(body, "base64url").toString()) as { e?: unknown; n?: unknown; p?: unknown; x?: unknown };
     if (typeof data.e !== "string" || typeof data.n !== "string" || typeof data.x !== "number") return null;
     if (!data.e || now > data.x) return null;
-    return { email: data.e, name: data.n };
+    const picture = safeGoogleAvatar(data.p);
+    return picture ? { email: data.e, name: data.n, picture } : { email: data.e, name: data.n };
   } catch {
     return null;
   }

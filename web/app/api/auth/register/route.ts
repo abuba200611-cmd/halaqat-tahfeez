@@ -9,6 +9,7 @@ import {
 import { randomBytes } from "node:crypto";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { clearGoogleHandoffCookie, readGoogleHandoff } from "@/lib/google-handoff";
+import { saveTeacherAvatar } from "@/lib/teacher-avatar-db";
 import { recordLogin } from "@/lib/activity";
 import { sendMail } from "@/lib/mail";
 import { hasPrivacyConsent, privacyConsentRequired } from "@/lib/privacy-consent-shared";
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
   if (!hasPrivacyConsent(body)) return privacyConsentRequired();
   // نخزّن البريد بعمود "username" القديم نفسه لتفادي ترحيل مخطط قاعدة البيانات —
   // هو فعلياً بريد إلكتروني الآن من واجهة المستخدم وطبقة التحقق فقط.
+  let googlePicture: string | null = null;
   let username = String(body.username ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
   let teacherName = String(body.teacherName ?? "").trim();
@@ -64,6 +66,7 @@ export async function POST(request: Request) {
     }
     username = handoff.email;
     teacherName = teacherName || handoff.name;
+    googlePicture = handoff.picture ?? null;
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) {
@@ -93,6 +96,7 @@ export async function POST(request: Request) {
   } else {
     id = await createHalaqahWithSupervisor(username, passwordHash, halaqahName, emailVerified, teacherName);
   }
+  await saveTeacherAvatar(id, googlePicture);
   await recordPrivacyConsent("teacher", id, clientIp(request));
   await setSessionCookie(id);
   await recordLogin({ role: "teacher", teacherId: id });

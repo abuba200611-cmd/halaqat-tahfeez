@@ -8,6 +8,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { RoleSwitcher } from "./role-switcher";
 import { BrandLockup } from "./brand";
 import { BackButton } from "./back-button";
+import { AccountMenu } from "./account-menu";
+import { TeacherAvatar } from "./teacher-avatar";
 import { markAccountKnown, type TeacherAuthUser } from "./teacher-auth";
 import { BellIcon, CloseIcon, LogoutIcon, MailIcon, MenuIcon, SearchIcon } from "./icons";
 import { resetStore } from "@/lib/store";
@@ -144,7 +146,6 @@ function Sidebar({
   onLogout: () => void;
 }) {
   const pathname = usePathname();
-  const initial = (teacher.teacherName || teacher.halaqahName || "م").trim().charAt(0);
 
   const activeKey = primaryKeyForPath(pathname);
   const renderItem = (item: TeacherNavItem) => {
@@ -185,12 +186,7 @@ function Sidebar({
       {/* بطاقة المستخدم — أسفل القائمة الجانبية دائماً */}
       <div className="border-t border-white/10 p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
-          <span
-            className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-on-secondary"
-            style={{ backgroundColor: "var(--color-secondary)" }}
-          >
-            {initial}
-          </span>
+          <TeacherAvatar src={teacher.avatarUrl} size={36} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-white">{teacher.teacherName || "معلّم"}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
@@ -245,7 +241,6 @@ function Sidebar({
 function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teacher: Teacher; onOpenDrawer: () => void }) {
   const pathname = usePathname();
   const active = titleForPath(pathname);
-  const initial = (teacher.teacherName || teacher.halaqahName || "م").trim().charAt(0);
 
   return (
     <header className="no-print border-b border-border bg-surface">
@@ -278,12 +273,7 @@ function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teach
             <BellIcon size={19} />
             {bell && <span className="absolute -left-0.5 -top-0.5">{bell}</span>}
           </Link>
-          <span
-            className="tabular flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-on-secondary"
-            style={{ backgroundColor: "var(--color-secondary)" }}
-          >
-            {initial}
-          </span>
+          <AccountMenu teacherName={teacher.teacherName} halaqahName={teacher.halaqahName} role={teacher.role} avatarUrl={teacher.avatarUrl} />
         </div>
       </div>
     </header>

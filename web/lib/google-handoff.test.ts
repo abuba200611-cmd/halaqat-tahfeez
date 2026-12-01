@@ -32,4 +32,13 @@ describe("تسليم جوجل الموقّع", () => {
     expect(verifyGoogleHandoff("a.b.c", SECRET)).toBeNull();
     expect(verifyGoogleHandoff("", SECRET)).toBeNull();
   });
+
+  it("الصورة: تُحمل في الرمز، والرمز القديم بلا صورة يعمل، وغير جوجل تُهمل", () => {
+    const pic = "https://lh3.googleusercontent.com/a/x=s96-c";
+    const withPic = signGoogleHandoff({ ...HANDOFF, picture: pic }, SECRET, 1_000);
+    expect(verifyGoogleHandoff(withPic, SECRET, 2_000)).toEqual({ ...HANDOFF, picture: pic });
+    expect(verifyGoogleHandoff(signGoogleHandoff(HANDOFF, SECRET, 1_000), SECRET, 2_000)).toEqual(HANDOFF);
+    const evil = signGoogleHandoff({ ...HANDOFF, picture: "https://evil.com/a.png" }, SECRET, 1_000);
+    expect(verifyGoogleHandoff(evil, SECRET, 2_000)).toEqual(HANDOFF);
+  });
 });
