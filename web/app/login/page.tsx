@@ -171,6 +171,12 @@ function UnifiedLoginForm() {
 
         <div className="mt-4 space-y-1.5 text-center text-xs leading-relaxed text-white/60">
           <p>
+            معلّم جديد؟{" "}
+            <Link href="/signup" className="font-semibold text-white hover:underline">
+              أنشئ حساباً
+            </Link>
+          </p>
+          <p>
             مدير جامع؟{" "}
             <Link href="/mosque-login" className="font-semibold text-white hover:underline">
               دخول مدير الجامع
@@ -178,12 +184,6 @@ function UnifiedLoginForm() {
             {" · "}
             <Link href="/register-mosque" className="font-semibold text-white hover:underline">
               سجّل جامعك
-            </Link>
-          </p>
-          <p>
-            معلّم جديد؟{" "}
-            <Link href="/signup" className="font-semibold text-white hover:underline">
-              أنشئ حساباً
             </Link>
           </p>
           <p>

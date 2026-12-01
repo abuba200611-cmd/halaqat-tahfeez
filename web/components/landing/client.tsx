@@ -249,8 +249,14 @@ export function LandingNav() {
           <SignupCta
             label="تسجيل جامع"
             arrow={false}
-            className="inline-flex items-center rounded-full bg-[#AD7D56] px-5 py-2 text-sm font-bold text-black transition-colors hover:bg-[#c08d66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CDB49E]"
+            className="hidden rounded-full px-4 py-2 text-sm font-semibold text-[#CDB49E] transition-colors hover:bg-white/10 hover:text-white lg:inline-block"
           />
+          <Link
+            href="/signup"
+            className="inline-flex items-center rounded-full bg-[#AD7D56] px-5 py-2 text-sm font-bold text-black transition-colors hover:bg-[#c08d66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CDB49E]"
+          >
+            ابدأ كمعلّم
+          </Link>
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10 md:hidden"
@@ -286,6 +292,11 @@ export function LandingNav() {
             <Link href="/login" onClick={() => setOpen(false)} className="py-4 text-lg font-semibold text-[#CDB49E]">
               دخول المنصة
             </Link>
+            <SignupCta
+              label="تسجيل جامع"
+              arrow={false}
+              className="py-4 text-lg font-semibold text-[#CDB49E]"
+            />
           </nav>
         </motion.div>
       )}

@@ -32,9 +32,9 @@ import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 
 /* الصفحة الترحيبية العامة — ثابتة (SSG): next/كوكي mos_intro تتولاها مكوّنات العميل. */
 
-const TITLE = "السلام — نظام تشغيل الجامع (MOS)";
+const TITLE = "السلام — منصة المعلّم لحلقات الجامع";
 const DESCRIPTION =
-  "منصة السلام تجمع الحلقات والحضور والحفظ والمراجعة وأولياء الأمور وإدارة الجامع في مكان واحد، بوضوح وسهولة.";
+  "منصة السلام للمعلّم: سجّل حضور طلاب حلقتك وحفظهم ومراجعتهم، وتابع أولياء الأمور من مكان واحد. وفيها نظام لإدارة الجامع وحلقاته.";
 
 const SITE =
   process.env.URL ??
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: TITLE, description: DESCRIPTION, images: ["/brand/icons/icon-512.png"] },
 };
 
-const HERO_WORDS = ["جامعك", "كلّه…", "على", "منصة", "واحدة"];
+const HERO_WORDS = ["حلقتك", "كلّها…", "في", "مكان", "واحد"];
 const KEYWORDS = ["الحلقات", "الحضور والغياب", "الحفظ", "المراجعة", "أولياء الأمور", "الاختبارات", "الشهادات", "لوحة الشرف", "التقارير"];
 
 // الجمعية موقوفة مؤقتاً (lib/features.ts): بغيابها يتّسع الصف الثاني لبطاقتين
@@ -72,8 +72,8 @@ const ROLES = ASSOCIATIONS_ENABLED
   : ROLES_ALL.filter((r) => r.title !== "الجمعية").map((r) => (r.span === "md:col-span-2" ? { ...r, span: "md:col-span-3" } : r));
 
 const STEPS = [
-  { n: "١", title: "سجّل جامعك", text: "أرسل طلب تسجيل جامعك، وبعد الموافقة تدخل بحساب مدير الجامع. وإن كنت معلّماً فأنشئ حسابك مباشرة." },
-  { n: "٢", title: "أضف الحلقات وشارك الرابط", text: "أنشئ الحلقات وأرسل رابط الانضمام لمعلّميك." },
+  { n: "١", title: "أنشئ حسابك معلّماً", text: "أنشئ حسابك مباشرة وأضف طلابك. وإن كنت تدير جامعاً فسجّل جامعك، وبعد الموافقة تدخل بحساب مدير الجامع." },
+  { n: "٢", title: "سجّل الحضور والأوراد", text: "سجّل حضور طلابك وأورادهم كل يوم، وشارك رابط الانضمام مع طلابك ومعلّميك." },
   { n: "٣", title: "تابع كل شيء من لوحة واحدة", text: "الحفظ والحضور والتقارير أمامك، محدّثة لحظة بلحظة." },
 ];
 
@@ -110,7 +110,7 @@ export default function WelcomePage() {
               <Reveal y={12}>
                 <p className="inline-flex items-center gap-2.5 rounded-full border border-[#AD7D56]/40 bg-[#AD7D56]/10 px-4 py-1.5 text-sm font-semibold text-[#CDB49E]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#AD7D56]" aria-hidden />
-                  MOS — نظام تشغيل الجامع
+                  للمعلّم — حلقتك أوضح وأسهل
                 </p>
               </Reveal>
 
@@ -120,15 +120,14 @@ export default function WelcomePage() {
 
               <Reveal delay={0.7} y={20}>
                 <p className="mt-7 max-w-xl text-lg leading-[1.9] text-[#CDB49E] sm:text-xl">
-                  السلام نظام تشغيل الجامع: الحلقات والحضور والحفظ والمراجعة وأولياء الأمور والإدارة — بوضوح وسهولة.
+                  السلام منصة تنظّم حلقتك: الحضور والحفظ والمراجعة وأولياء الأمور — بوضوح وسهولة. وللجوامع نظام إدارة كامل.
                 </p>
               </Reveal>
 
               <Reveal delay={0.85} y={20}>
                 <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                  <SignupCta label="ابدأ تسجيل جامعك" className={`${CTA_PRIMARY} w-full sm:w-auto`} />
-                  <Link href="/signup" className={`${CTA_GHOST} w-full sm:w-auto`}>
-                    أنا معلّم — أنشئ حسابك
+                  <Link href="/signup" className={`${CTA_PRIMARY} w-full sm:w-auto`}>
+                    أنا معلّم — ابدأ مجاناً
                   </Link>
                   <Link href="/login" className={`${CTA_GHOST} w-full sm:w-auto`}>
                     دخول المنصة
@@ -144,6 +143,14 @@ export default function WelcomePage() {
                   <Link href="/parent/login#how-to" className="font-semibold text-white underline decoration-[#AD7D56] decoration-2 underline-offset-[6px] hover:text-[#CDB49E]">
                     أنا ولي أمر
                   </Link>
+                  <span aria-hidden className="text-[#AD7D56]">
+                    •
+                  </span>
+                  <SignupCta
+                    label="سجّل جامعك"
+                    arrow={false}
+                    className="font-semibold text-white underline decoration-[#AD7D56] decoration-2 underline-offset-[6px] hover:text-[#CDB49E]"
+                  />
                 </p>
               </Reveal>
             </div>
@@ -462,20 +469,16 @@ export default function WelcomePage() {
         <section className="bg-[#AD7D56] py-20 sm:py-28">
           <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
             <Reveal>
-              <h2 className="font-display text-4xl leading-[1.35] text-black sm:text-6xl">ابدأ اليوم، وانظر جامعك في مكان واحد</h2>
+              <h2 className="font-display text-4xl leading-[1.35] text-black sm:text-6xl">ابدأ اليوم، وانظر حلقتك في مكان واحد</h2>
               <p className="mx-auto mt-5 max-w-xl text-lg leading-[1.9] text-black/80">
-                التسجيل سريع، وبعده تضيف حلقاتك وتشارك الرابط مع معلّميك.
+                التسجيل سريع، وبعده تضيف طلابك وتسجّل أول حضور.
               </p>
               <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <SignupCta
-                  label="ابدأ تسجيل جامعك"
-                  className="relative inline-flex items-center justify-center gap-2.5 rounded-full bg-black px-8 py-4 text-base font-bold text-white transition-colors hover:bg-[#241b12] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
-                />
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center rounded-full border-2 border-black px-8 py-4 text-base font-bold text-black transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                  className="relative inline-flex items-center justify-center gap-2.5 rounded-full bg-black px-8 py-4 text-base font-bold text-white transition-colors hover:bg-[#241b12] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
                 >
-                  أنا معلّم — أنشئ حسابك
+                  أنا معلّم — ابدأ مجاناً
                 </Link>
                 <Link
                   href="/login"
@@ -484,6 +487,17 @@ export default function WelcomePage() {
                   دخول المنصة
                 </Link>
               </div>
+              <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-black/80">
+                <Link href="/student-join" className="font-semibold text-black underline decoration-black/60 decoration-2 underline-offset-[6px] hover:text-black/70">
+                  أنا طالب
+                </Link>
+                <span aria-hidden>•</span>
+                <Link href="/parent/login#how-to" className="font-semibold text-black underline decoration-black/60 decoration-2 underline-offset-[6px] hover:text-black/70">
+                  أنا ولي أمر
+                </Link>
+                <span aria-hidden>•</span>
+                <SignupCta label="سجّل جامعك" arrow={false} className="font-semibold text-black underline decoration-black/60 decoration-2 underline-offset-[6px] hover:text-black/70" />
+              </p>
             </Reveal>
           </div>
         </section>
@@ -496,7 +510,7 @@ export default function WelcomePage() {
             <Image src="/brand/logo-light.png" alt="شعار السلام" width={44} height={47} />
             <div>
               <p className="font-display text-2xl leading-none text-white">السلام</p>
-              <p className="mt-1.5 text-xs text-[#CDB49E]">MOS — نظام تشغيل الجامع</p>
+              <p className="mt-1.5 text-xs text-[#CDB49E]">منصة المعلّم لحلقات الجامع</p>
             </div>
           </div>
           <nav aria-label="روابط التذييل" className="flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold text-[#CDB49E]">

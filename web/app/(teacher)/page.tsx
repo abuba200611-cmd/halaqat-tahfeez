@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
+import { TeacherOnboarding } from "@/components/teacher-onboarding";
 import { TeacherToday } from "@/components/teacher-today";
 import {
   ArrowDownIcon,
@@ -13,7 +14,6 @@ import {
   FlameIcon,
   PlayIcon,
   PlusIcon,
-  SproutIcon,
   StarIcon,
   UsersIcon,
 } from "@/components/icons";
@@ -169,7 +169,6 @@ export default function DashboardPage() {
   const { students, loading: studentsLoading } = useStudents();
   const { teacher, wards, newCount, scheduleDays, loading: dataLoading } = useDashboardData();
   const active = students.filter((s) => s.active);
-  const hasStudents = students.length > 0;
 
   const loading = studentsLoading || dataLoading;
 
@@ -240,6 +239,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="space-y-6">
+        <TeacherOnboarding />
         <TeacherToday key="today" />
         <DashboardSkeleton />
       </div>
@@ -247,13 +247,11 @@ export default function DashboardPage() {
   }
 
   // الهيكل الكامل يبقى ظاهراً دائماً حتى بلا طلاب (STEP 42) — الأرقام
-  // تصير ٠ أو "—" بدل استبدال اللوحة كلها برسالة فارغة؛ بطاقة onboarding
-  // تظهر بدلاً من ذلك أعلى الصفحة تحديداً.
+  // تصير ٠ أو "—" بدل استبدال اللوحة كلها برسالة فارغة؛ البداية الموجّهة
+  // (003 US3) تظهر أعلى «اليوم» حين تلزم، وتحسب ظهورها من بيانات الحلقة.
   return (
     <div className="space-y-6">
-      {!hasStudents && (
-        <OnboardingBanner />
-      )}
+      <TeacherOnboarding />
 
       <TeacherToday key="today" />
 
@@ -302,83 +300,6 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-/* ————— بطاقة onboarding — تظهر أعلى اللوحة بدل استبدالها بالكامل، طالما لا طلاب بعد ————— */
-
-/**
- * أزرار الخطوة التالية فعلية لا كلامية: الاستيراد يظهر إن فعّله جامع الحلقة،
- * والانضمام للجامع يظهر فقط لمن حلقته ما زالت مستقلة (بلا جامع).
- */
-export function OnboardingBanner() {
-  const [importEnabled, setImportEnabled] = useState(false);
-  const [mosqueJoined, setMosqueJoined] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/teacher/import")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { enabled?: boolean } | null) => {
-        if (!cancelled && data?.enabled) setImportEnabled(true);
-      })
-      .catch(() => {});
-    fetch("/api/teacher/mosque")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { mosque?: { name: string } | null } | null) => {
-        if (!cancelled) setMosqueJoined(Boolean(data?.mosque));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <div
-      className="flex flex-col items-center gap-4 rounded-2xl bg-white p-6 text-center shadow-sm sm:flex-row sm:text-right"
-      style={{ border: `1px solid ${C.cardBorder}` }}
-    >
-      <span className="shrink-0" style={{ color: C.heroTo }}>
-        <SproutIcon size={44} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-display text-lg font-bold" style={{ color: C.text }}>
-          ابدأ رحلة حلقتك 🌱
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: C.textMuted }}>
-          لا يوجد طلاب بعد — اللوحة أدناه تعرض الهيكل الكامل بأصفار حتى تضيف طلابك.
-        </p>
-        {mosqueJoined === false && (
-          <p className="mt-1 text-xs" style={{ color: C.textMuted }}>
-            حلقتك ما زالت مستقلة — انضم لجامعك لتظهر في إدارته وتُفعَّل مزاياه.
-          </p>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
-        <Link href="/students">
-          <Button>إضافة طالب</Button>
-        </Link>
-        {importEnabled && (
-          <Link
-            href="/students/import"
-            className="flex items-center rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            استورد من Excel
-          </Link>
-        )}
-        {mosqueJoined === false && (
-          <Link
-            href="/settings"
-            className="flex items-center rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            انضم لجامع
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ————— بطاقة الترحيب (Hero) ————— */
 
 export function Hero({
   teacherName,
