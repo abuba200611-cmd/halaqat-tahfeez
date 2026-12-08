@@ -362,7 +362,7 @@ export default function StudentLogPage() {
             type="submit"
             disabled={submitDisabled}
             className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-sm transition-shadow duration-200 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ background: "linear-gradient(90deg, #241B12, #000000)" }}
+            style={{ background: "linear-gradient(90deg, #0A6A9E, #0E2433)" }}
           >
             {busy ? "يُحفظ…" : editingId !== null ? "حفظ التعديل" : "أرسل وردي"}
           </button>

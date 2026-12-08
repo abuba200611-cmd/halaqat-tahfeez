@@ -12,9 +12,9 @@ export type RoleNavItem = { href: string; label: string; desc?: string; icon: Re
 
 /* نفس لوحة ألوان هيكل المعلّم بالضبط (components/auth-gate.tsx) — يتشاركها هيكلا الطالب وولي الأمر */
 export const SIDEBAR_COLORS = {
-  sidebar: "#000000",
-  sidebarActive: "#AD7D56",
-  sidebarText: "#CDB49E",
+  sidebar: "var(--color-sidebar)",
+  sidebarActive: "var(--color-secondary)",
+  sidebarText: "#BCCBD6",
 };
 const B = SIDEBAR_COLORS;
 
@@ -57,7 +57,7 @@ export function RoleSidebar({
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               style={{
                 backgroundColor: active ? B.sidebarActive : "transparent",
-                color: active ? "#000000" : B.sidebarText,
+                color: active ? "var(--color-on-secondary)" : B.sidebarText,
                 fontWeight: active ? 600 : 400,
               }}
             >

@@ -23,10 +23,10 @@ import type { SavedScheduleInfo, SavedScheduleRecord } from "@/lib/schedule";
 import type { WardLog } from "@/lib/types";
 
 /* ————— لوحة ألوان الصفحة — كل القيم من رموز الهوية في globals.css ما عدا
-   الهيرو الأسود: سطح أسود دائم بنص أبيض في الوضعين (كالقوائم الجانبية) ————— */
+   الهيرو: تدرّج ليلي→حبر دائم بنص أبيض في الوضعين (كالقوائم الجانبية) ————— */
 const C = {
-  heroFrom: "#000000",
-  heroTo: "#241B12",
+  heroFrom: "#0E2433",
+  heroTo: "#0A6A9E",
   secondary: "var(--color-secondary)",
   success: "var(--color-success)",
   accentInk: "var(--color-accent-ink)",

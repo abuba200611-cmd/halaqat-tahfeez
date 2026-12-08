@@ -21,11 +21,11 @@ import { primaryKeyForPath, titleForPath } from "@/lib/teacher-nav";
 type Teacher = TeacherAuthUser;
 export type { TeacherNavItem };
 
-/* ————— لوحة ألوان الهيكل — هوية «السلام»: سايدبار أسود، تفعيل بيج فرنسي، نص ثانوي راودو دست ————— */
+/* ————— لوحة ألوان الهيكل — هوية «أثر»: سايدبار ليلي من token، تفعيل سماوي، نص ثانوي فاتح (تباين ≥7.7:1) ————— */
 const B = {
-  sidebar: "#000000",
-  sidebarActive: "#AD7D56",
-  sidebarText: "#CDB49E",
+  sidebar: "var(--color-sidebar)",
+  sidebarActive: "var(--color-secondary)",
+  sidebarText: "#BCCBD6",
 };
 
 /**
@@ -159,7 +159,7 @@ function Sidebar({
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         style={{
           backgroundColor: active ? B.sidebarActive : "transparent",
-          color: active ? "#000000" : B.sidebarText,
+          color: active ? "var(--color-on-secondary)" : B.sidebarText,
           fontWeight: active ? 600 : 400,
         }}
       >

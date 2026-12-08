@@ -230,7 +230,7 @@ export default function StudentDashboardPage() {
     <div className="space-y-5">
       <div
         className="relative overflow-hidden rounded-2xl p-5 text-white"
-        style={{ background: "linear-gradient(135deg, #000000, #241B12)" }}
+        style={{ background: "linear-gradient(135deg, #0E2433, #0A6A9E)" }}
       >
         <IslamicPattern />
         <div className="relative">
@@ -251,7 +251,7 @@ export default function StudentDashboardPage() {
           <Link
             href="/student/log"
             className="inline-block cursor-pointer rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm"
-            style={{ background: "linear-gradient(90deg, #241B12, #000000)" }}
+            style={{ background: "linear-gradient(90deg, #0A6A9E, #0E2433)" }}
           >
             سجّل أول وردي
           </Link>
@@ -320,7 +320,7 @@ export default function StudentDashboardPage() {
             <Link
               href="/student/log"
               className="cursor-pointer rounded-xl px-3 py-3 text-center text-sm font-bold text-white shadow-sm transition-shadow duration-200 hover:shadow-lg sm:col-span-1"
-              style={{ background: "linear-gradient(90deg, #241B12, #000000)" }}
+              style={{ background: "linear-gradient(90deg, #0A6A9E, #0E2433)" }}
             >
               سجّل وردي اليوم
             </Link>

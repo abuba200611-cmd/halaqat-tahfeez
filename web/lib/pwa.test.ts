@@ -39,8 +39,8 @@ describe("manifest", () => {
     expect(m.start_url).toBe("/");
     expect(m.scope).toBe("/");
     expect(m.display).toBe("standalone");
-    expect(m.background_color).toBe("#000000");
-    expect(m.theme_color).toBe("#000000");
+    expect(m.background_color).toBe("#0A6A9E");
+    expect(m.theme_color).toBe("#0A6A9E");
   });
   it("أيقونات 192 و512 وmaskable", () => {
     const icons = m.icons ?? [];
@@ -65,8 +65,8 @@ describe("المانيفست حسب المستضيف", () => {
     expect(d.start_url).toBe("/dev");
     expect(d.scope).toBe("/");
     expect(d.display).toBe("standalone");
-    expect(d.theme_color).toBe("#000000");
-    expect(d.background_color).toBe("#000000");
+    expect(d.theme_color).toBe("#0A6A9E");
+    expect(d.background_color).toBe("#0A6A9E");
     const icons = d.icons ?? [];
     expect(icons.every((i) => i.src.startsWith("/brand/icons/dev-"))).toBe(true);
     expect(icons.some((i) => i.purpose === "maskable")).toBe(true);

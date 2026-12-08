@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Naskh_Arabic, Noto_Sans_Arabic } from "next/font/google";
+import { Noto_Naskh_Arabic, Readex_Pro } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -7,19 +7,19 @@ import { NavHistoryTracker } from "@/components/nav-history-tracker";
 import { SwRegister } from "@/components/sw-register";
 import { APP_SHORT_NAME, THEME_COLOR } from "@/lib/pwa";
 
-/* خط العلامة — KOMission Black (900): اسم «السلام» والعناوين فقط */
+/* خط العلامة — KOMission Black (900): اسم «أثر» والعناوين فقط (Kotype، تصميم أحمد حافظ) */
 const display = localFont({
   src: "../public/brand/KOMission-Black.otf",
   weight: "900",
   display: "swap",
   variable: "--font-display",
-  fallback: ["Noto Sans Arabic"],
+  fallback: ["Readex Pro"],
 });
 
-/* خط المتن — Noto Sans Arabic مقروء على كل الأحجام */
-const body = Noto_Sans_Arabic({
+/* خط المتن — Readex Pro (OFL): عربي ولاتيني، يتماشى مع نعومة شعار «أثر» (مواصفة 004) */
+const body = Readex_Pro({
   variable: "--font-body",
-  subsets: ["arabic"],
+  subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700"],
 });
 

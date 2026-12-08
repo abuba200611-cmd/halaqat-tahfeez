@@ -10,7 +10,7 @@ import { isDevConsoleHost } from "@/lib/hosts";
 export const APP_NAME = "السلام — نظام تشغيل الجامع";
 export const APP_SHORT_NAME = "السلام";
 export const APP_DESCRIPTION = "منصة السلام (MOS): الحلقات والحضور والحفظ والمراجعة وأولياء الأمور وإدارة الجامع في مكان واحد.";
-export const THEME_COLOR = "#000000";
+export const THEME_COLOR = "#0A6A9E";
 
 /* تطبيق لوحة المطوّر — يُثبَّت منفصلاً عن «السلام» من مستضيف اللوحة (lib/hosts.ts) */
 export const DEV_APP_NAME = "لوحة المطوّر — MOS";
