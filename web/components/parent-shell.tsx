@@ -124,7 +124,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
           onLogout={logout}
         />
 
-        <div className="min-w-0 flex-1 pb-20 md:pb-0 md:mr-64">
+        <div className="min-w-0 flex-1 pb-28 md:pb-0 md:mr-64">
           <TopBar nav={nav} parent={parent} onLogout={logout} />
           <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 md:px-8">
             <InstallBanner />

@@ -12,9 +12,9 @@ export type RoleNavItem = { href: string; label: string; desc?: string; icon: Re
 
 /* نفس لوحة ألوان هيكل المعلّم بالضبط (components/auth-gate.tsx) — يتشاركها هيكلا الطالب وولي الأمر */
 export const SIDEBAR_COLORS = {
-  sidebar: "var(--color-sidebar)",
-  sidebarActive: "var(--color-secondary)",
-  sidebarText: "#BCCBD6",
+  sidebar: "var(--color-surface)",
+  sidebarActive: "var(--color-accent-soft)",
+  sidebarText: "var(--color-muted-foreground)",
 };
 const B = SIDEBAR_COLORS;
 
@@ -42,9 +42,9 @@ export function RoleSidebar({
   const initial = (user.name || fallbackInitial).trim().charAt(0);
 
   return (
-    <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col md:flex" style={{ backgroundColor: B.sidebar }}>
+    <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border md:flex" style={{ backgroundColor: B.sidebar }}>
       <div className="px-5 py-5">
-        <BrandLockup tone="onDark" context={brandContext} href={homeHref} />
+        <BrandLockup tone="onLight" context={brandContext} href={homeHref} />
       </div>
 
       <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
@@ -57,7 +57,7 @@ export function RoleSidebar({
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               style={{
                 backgroundColor: active ? B.sidebarActive : "transparent",
-                color: active ? "var(--color-on-secondary)" : B.sidebarText,
+                color: active ? "var(--color-accent-ink)" : B.sidebarText,
                 fontWeight: active ? 600 : 400,
               }}
             >
@@ -69,7 +69,7 @@ export function RoleSidebar({
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-border p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
           <span
             className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-on-secondary"
@@ -78,20 +78,20 @@ export function RoleSidebar({
             {initial}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-white">{user.name}</div>
+            <div className="truncate text-sm font-semibold text-foreground">{user.name}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
               {user.sub}
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="shrink-0 cursor-pointer rounded-md p-1.5 text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
             title="خروج"
           >
             <LogoutIcon size={17} />
           </button>
         </div>
-        <RoleSwitcher />
+        <RoleSwitcher tone="light" />
       </div>
     </aside>
   );
@@ -153,10 +153,12 @@ export function RoleBottomNav({
   }, [moreOpen]);
 
   const itemClass = (active: boolean) =>
-    `flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 py-2 text-[11px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+    `flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
       active ? "font-semibold" : "text-muted-foreground"
     }`;
-  const activeStyle = (active: boolean) => (active ? { color: "var(--color-accent-ink)" } : undefined);
+  // العنصر النشط: حبّة سماوية خفيفة بنص الحبر (نفس تفعيل القائمة الجانبية)
+  const activeStyle = (active: boolean) =>
+    active ? { color: "var(--color-accent-ink)", backgroundColor: "var(--color-accent-soft)" } : undefined;
 
   return (
     <>
@@ -210,8 +212,9 @@ export function RoleBottomNav({
 
       <nav
         aria-label="التنقّل الرئيسي"
-        className={`no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface ${hideAt}`}
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        // شريط زجاجي عائم (نموذج shells.html المعتمد): يبعد 10px عن الأطراف وفوق المنطقة الآمنة
+        className={`no-print fixed inset-x-2.5 z-30 flex items-center gap-1 rounded-3xl border border-secondary/35 bg-surface/80 px-1.5 py-1.5 shadow-[0_10px_30px_-12px_rgb(14_36_51/0.25)] backdrop-blur-xl backdrop-saturate-150 ${hideAt}`}
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
       >
         {primary.map((item) => {
           const active = isActive(item);

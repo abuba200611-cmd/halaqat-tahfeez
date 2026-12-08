@@ -21,11 +21,11 @@ import { primaryKeyForPath, titleForPath } from "@/lib/teacher-nav";
 type Teacher = TeacherAuthUser;
 export type { TeacherNavItem };
 
-/* ————— لوحة ألوان الهيكل — هوية «أثر»: سايدبار ليلي من token، تفعيل سماوي، نص ثانوي فاتح (تباين ≥7.7:1) ————— */
+/* ————— لوحة ألوان الهيكل — هوية «أثر» (نموذج shells.html المعتمد): سايدبار فاتح من tokens، تفعيل سماوي خفيف بنص الحبر ————— */
 const B = {
-  sidebar: "var(--color-sidebar)",
-  sidebarActive: "var(--color-secondary)",
-  sidebarText: "#BCCBD6",
+  sidebar: "var(--color-surface)",
+  sidebarActive: "var(--color-accent-soft)",
+  sidebarText: "var(--color-muted-foreground)",
 };
 
 /**
@@ -111,7 +111,7 @@ export function AuthGate({
     <div className="flex min-h-full flex-1">
       <Sidebar items={items} teacher={teacher} drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} onLogout={logout} />
 
-      <div className="min-w-0 flex-1 pb-20 lg:mr-64 lg:pb-0">
+      <div className="min-w-0 flex-1 pb-28 lg:mr-64 lg:pb-0">
         <TopBar bell={bell} teacher={teacher} onOpenDrawer={() => setDrawerOpen(true)} />
         {!teacher.emailVerified && <VerifyEmailBanner />}
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
@@ -159,7 +159,7 @@ function Sidebar({
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         style={{
           backgroundColor: active ? B.sidebarActive : "transparent",
-          color: active ? "var(--color-on-secondary)" : B.sidebarText,
+          color: active ? "var(--color-accent-ink)" : B.sidebarText,
           fontWeight: active ? 600 : 400,
         }}
       >
@@ -173,8 +173,8 @@ function Sidebar({
   const body = (
     <>
       <div className="flex items-center justify-between px-5 py-5">
-        <BrandLockup tone="onDark" context="المعلم" />
-        <button onClick={onCloseDrawer} className="cursor-pointer rounded-md p-1 text-white/70 hover:text-white lg:hidden" aria-label="إغلاق القائمة">
+        <BrandLockup tone="onLight" context="المعلم" />
+        <button onClick={onCloseDrawer} className="cursor-pointer rounded-md p-1 text-muted-foreground hover:text-foreground lg:hidden" aria-label="إغلاق القائمة">
           <CloseIcon size={20} />
         </button>
       </div>
@@ -184,25 +184,25 @@ function Sidebar({
       </nav>
 
       {/* بطاقة المستخدم — أسفل القائمة الجانبية دائماً */}
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-border p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
           <TeacherAvatar src={teacher.avatarUrl} size={36} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-white">{teacher.teacherName || "معلّم"}</div>
+            <div className="truncate text-sm font-semibold text-foreground">{teacher.teacherName || "معلّم"}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
               {teacher.role === "assistant" ? "معلّم مساعد" : "معلّم"} — {teacher.halaqahName}
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="shrink-0 cursor-pointer rounded-md p-1.5 text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             title="خروج"
             aria-label="خروج"
           >
             <LogoutIcon size={17} />
           </button>
         </div>
-        <RoleSwitcher />
+        <RoleSwitcher tone="light" />
       </div>
     </>
   );
@@ -210,7 +210,7 @@ function Sidebar({
   return (
     <>
       {/* ديسكتوب — ثابتة دائماً */}
-      <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col lg:flex" style={{ backgroundColor: B.sidebar }}>
+      <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border lg:flex" style={{ backgroundColor: B.sidebar }}>
         {body}
       </aside>
 
