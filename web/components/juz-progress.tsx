@@ -25,10 +25,10 @@ export function JuzProgressCard({ progress, footer }: { progress: JuzProgress; f
   const pct = Math.min(100, (progress.pagesMemorized / TOTAL_PAGES) * 100);
 
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
+    <div className="rounded-[20px] border border-border bg-surface p-4">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">تقدّم الأجزاء</h2>
-        <span className="tabular text-xs text-muted-foreground">
+        <h2 className="text-[15px] font-semibold text-foreground">تقدّم الأجزاء</h2>
+        <span className="tabular text-[13px] text-muted-foreground">
           {formatJuzFraction(progress.juzFraction)} من {TOTAL_JUZ} جزء · {progress.pagesMemorized} من {TOTAL_PAGES}{" "}
           صفحة
         </span>
@@ -51,7 +51,7 @@ export function JuzProgressCard({ progress, footer }: { progress: JuzProgress; f
         ))}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
         {(Object.keys(JUZ_CELL_LABEL) as (keyof typeof JUZ_CELL_LABEL)[]).map((status) => (
           <span key={status} className="flex items-center gap-1">
             <span className={`inline-block size-2.5 rounded-sm ${LEGEND_DOT[status]}`} aria-hidden />

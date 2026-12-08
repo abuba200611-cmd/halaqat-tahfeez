@@ -4,7 +4,7 @@ import { useState } from "react";
 
 /*
   صورة المعلّم الدائرية: صورة حساب جوجل إن وُجدت، وإلا (أو عند فشل تحميلها)
-  الصورة الرمادية الافتراضية (رأس وكتفان) — SVG مضمّن بألوان ثابتة محايدة تُقرأ
+  الصورة الرمادية الافتراضية (رأس وكتفان) — SVG مضمّن بألوان الهوية (muted) تُقرأ
   جيداً في الوضعين الفاتح والداكن. الاسم يظهر بجانبها دائماً فالصورة زخرفية.
 */
 
@@ -46,9 +46,9 @@ export function TeacherAvatar({
       className={`shrink-0 rounded-full ${className}`}
       style={{ width: size, height: size }}
     >
-      <rect width="40" height="40" fill="#e3e6eb" />
-      <circle cx="20" cy="16" r="7" fill="#808794" />
-      <path d="M5 40c0-9 6.7-14 15-14s15 5 15 14z" fill="#808794" />
+      <rect width="40" height="40" className="fill-muted" />
+      <circle cx="20" cy="16" r="7" className="fill-muted-foreground" opacity="0.6" />
+      <path d="M5 40c0-9 6.7-14 15-14s15 5 15 14z" className="fill-muted-foreground" opacity="0.6" />
     </svg>
   );
 }

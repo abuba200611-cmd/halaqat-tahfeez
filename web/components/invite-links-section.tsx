@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
+import { SectionTitle, SurfaceCard, Switch } from "@/components/ds";
 
 /**
  * رابط دعوة ثابت لهذه الحلقة — يشاركه المعلّم مع طلابه (قروب واتساب
@@ -34,11 +35,13 @@ function CopyLinkField({ link }: { link: string }) {
     <div className="flex gap-2">
       <input
         readOnly
+        dir="ltr"
         value={link}
+        aria-label="رابط الدعوة"
         onFocus={(e) => e.currentTarget.select()}
-        className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-muted-foreground"
+        className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-left text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
-      <Button onClick={copy} className="shrink-0">
+      <Button onClick={copy} className="min-h-11 shrink-0 px-4">
         {copied ? "نُسخ ✓" : "نسخ"}
       </Button>
     </div>
@@ -68,7 +71,7 @@ function RotateInviteButton({ onRotated }: { onRotated: (link: string) => void }
   }
 
   return (
-    <Button variant="ghost" onClick={rotate} disabled={busy} className="shrink-0">
+    <Button variant="ghost" onClick={rotate} disabled={busy} className="min-h-11 shrink-0 px-4">
       {busy ? "…" : "تجديد رابط الدعوة"}
     </Button>
   );
@@ -142,36 +145,36 @@ export function InviteLinksSection() {
   if (!studentLink && !teacherLink && team.length === 0) return null;
 
   return (
-    <Card className="no-print p-4">
-      <h2 className="mb-3 text-sm font-semibold">روابط الدعوة</h2>
-
-      <div className="space-y-4 divide-y divide-border [&>*+*]:pt-4">
-        {studentLink && (
-          <div>
-            <p className="mb-1 flex items-center gap-1.5 text-sm font-medium">
-              <span aria-hidden>🎓</span> للطلاب
-            </p>
-            <p className="mb-2 text-xs text-muted-foreground">
+    <div className="no-print space-y-5 lg:space-y-6">
+      {studentLink && (
+        <section aria-labelledby="invite-students-title">
+          <SectionTitle id="invite-students-title">
+            <span aria-hidden>🎓</span> للطلاب
+          </SectionTitle>
+          <SurfaceCard padding="md" className="space-y-3">
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
               شاركه مع طلابك (بقروب واتساب مثلاً) — كل من يفتحه ويسجّل بحساب جوجل ويكتب اسمه
               ينضم لحلقتك تلقائياً، بلا ما تحتاج تضيفه أو تربطه يدوياً.
             </p>
-            <div className="flex gap-2">
-              <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap gap-2">
+              <div className="min-w-0 flex-1 basis-60">
                 <CopyLinkField link={studentLink} />
               </div>
               <RotateInviteButton onRotated={setStudentLink} />
             </div>
-          </div>
-        )}
+          </SurfaceCard>
+        </section>
+      )}
 
-        {(teacherLink || team.length > 0) && (
-          <div>
-            <p className="mb-1 flex items-center gap-1.5 text-sm font-medium">
-              <span aria-hidden>👥</span> {teacherLink ? "لمعلّم مساعد" : "فريق الحلقة"}
-            </p>
+      {(teacherLink || team.length > 0) && (
+        <section aria-labelledby="invite-team-title">
+          <SectionTitle id="invite-team-title">
+            <span aria-hidden>👥</span> {teacherLink ? "لمعلّم مساعد" : "فريق الحلقة"}
+          </SectionTitle>
+          <SurfaceCard padding="md" className="space-y-3">
             {teacherLink && (
               <>
-                <p className="mb-2 text-xs text-muted-foreground">
+                <p className="text-[13px] leading-relaxed text-muted-foreground">
                   رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم مساعد
                   لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة.
                 </p>
@@ -179,32 +182,36 @@ export function InviteLinksSection() {
               </>
             )}
             {team.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-x-2 gap-y-1.5">
-                {team.map((t) => (
-                  <li key={t.id} className="flex items-center gap-1.5">
-                    <Badge tone={t.role === "supervisor" ? "good" : "neutral"}>
-                      {t.teacherName || t.username} — {t.role === "supervisor" ? "معلّم" : "معلّم مساعد"}
-                    </Badge>
-                    {t.deactivatedAt && <Badge tone="warn">موقوف</Badge>}
-                    {isSupervisor && t.role === "assistant" && (
-                      <button
-                        type="button"
-                        onClick={() => toggleAssistant(t, t.deactivatedAt === null)}
-                        disabled={busyAssistantId === t.id}
-                        className={`cursor-pointer rounded px-2 py-1 text-xs transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${
-                          t.deactivatedAt ? "text-primary" : "text-destructive"
-                        }`}
-                      >
-                        {busyAssistantId === t.id ? "…" : t.deactivatedAt ? "إعادة تفعيل" : "إيقاف"}
-                      </button>
-                    )}
-                  </li>
-                ))}
+              <ul className="divide-y divide-border">
+                {team.map((t) => {
+                  const name = t.teacherName || t.username;
+                  return (
+                    <li key={t.id} className="flex min-h-14 items-center gap-3 py-1.5">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{name}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <Badge tone={t.role === "supervisor" ? "good" : "neutral"}>
+                            {t.role === "supervisor" ? "معلّم" : "معلّم مساعد"}
+                          </Badge>
+                          {t.deactivatedAt && <Badge tone="warn">موقوف</Badge>}
+                        </span>
+                      </span>
+                      {isSupervisor && t.role === "assistant" && (
+                        <Switch
+                          checked={t.deactivatedAt === null}
+                          disabled={busyAssistantId === t.id}
+                          onCheckedChange={(next) => toggleAssistant(t, next)}
+                          aria-label={`تفعيل حساب ${name}`}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
-          </div>
-        )}
-      </div>
-    </Card>
+          </SurfaceCard>
+        </section>
+      )}
+    </div>
   );
 }

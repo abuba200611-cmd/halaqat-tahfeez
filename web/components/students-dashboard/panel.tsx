@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 
-/** بطاقة عائمة ناعمة — ظل واسع التمويه (انظر .fx-card في globals.css) ورفع خفيف عند المرور */
-export const softCardClass =
-  "fx-card fx-card-lift rounded-2xl border border-border bg-surface";
+/** بطاقة «أثر»: نفس سطح SurfaceCard (زوايا 20px + حدّ + سطح الهوية) بلا ظل عائم */
+export const softCardClass = "rounded-[20px] border border-border bg-surface";
 
 /** لون سلسلة في الرسوم: صنف نصي من رموز الهوية + شفافية (تدرّج البيج للسلاسل المحايدة) */
 export type Tone = { className: string; opacity: number };
@@ -42,7 +41,7 @@ export function Panel({
   return (
     <section className={`${softCardClass} flex flex-col p-4 sm:p-5 ${className}`}>
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
         {action}
       </div>
       {children}
@@ -52,7 +51,7 @@ export function Panel({
 
 /** زر/رابط pill صغير في ترويسة اللوحة */
 export const pillClass =
-  "shrink-0 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-[13px] font-medium text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** شريحة حالة صغيرة بجانب الأرقام الكبيرة (سهم اختياري + نص) */
 export function Chip({

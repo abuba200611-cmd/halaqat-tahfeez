@@ -3,16 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Button, Empty } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { EmptyState, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
 import { resetStore } from "@/lib/store";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { WardListItem } from "@/components/ward-list";
 import { JuzProgressCard } from "@/components/juz-progress";
+import { TOTAL_JUZ, TOTAL_PAGES } from "@/lib/quran";
 import { ReviewTrackCountsCard } from "@/components/review-track-bits";
-import type { JuzProgress } from "@/lib/juz-progress";
+import { formatJuzFraction, type JuzProgress } from "@/lib/juz-progress";
 import type { ReviewTrackCounts } from "@/lib/review-tracks";
 import { reviewTrackLabels, DEFAULT_REVIEW_TRACK_CONFIG, type ReviewTrackConfig } from "@/lib/review-track-config";
 import type { WardLog } from "@/lib/types";
+
+/** رابط ثانوي بشكل زر — ≥44px */
+const secondaryLinkClass =
+  "ink-press inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 type StudentDetail = {
   student: { id: string; name: string; group: string };
@@ -71,73 +77,135 @@ export default function TeacherStudentPage() {
     };
   }, [params.id]);
 
-  if (detail === null) return <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>;
+  if (detail === null) {
+    return (
+      <div className="space-y-5" role="status" aria-busy="true">
+        <span className="sr-only">جارٍ التحميل…</span>
+        <Skeleton className="h-28" />
+        <div className="grid grid-cols-3 gap-3" aria-hidden="true">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+        <Skeleton className="h-56" />
+      </div>
+    );
+  }
   if (detail === "error") {
-    return <Empty title="لم نجد هذا الطالب في حلقتك." />;
+    return (
+      <EmptyState
+        title="لم نجد هذا الطالب في حلقتك."
+        action={
+          <Link href="/students" className={secondaryLinkClass}>
+            → كل الطلاب
+          </Link>
+        }
+      />
+    );
   }
 
+  const { student, progress } = detail;
+  const pagePct = Math.min(100, (progress.pagesMemorized / TOTAL_PAGES) * 100);
+  const juzPct = Math.min(100, (progress.juzFraction / TOTAL_JUZ) * 100);
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-display text-2xl font-bold">{detail.student.name}</h1>
-          <p className="text-xs text-muted-foreground">{detail.student.group}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-5 lg:space-y-6">
+      <Link href="/students" className="-mb-2 inline-flex min-h-11 items-center text-[13px] font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        → كل الطلاب
+      </Link>
+
+      <header>
+        <SurfaceCard padding="md" className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span
+            aria-hidden="true"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-display text-2xl font-bold text-accent-ink"
+          >
+            {Array.from(student.name.trim())[0] ?? "؟"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[28px] font-bold leading-[1.15] sm:text-[34px]">{student.name}</h1>
+            <p className="mt-1 text-[13px] text-muted-foreground">{student.group}</p>
+          </div>
           {/* الابتدائي فقط: افتح شاشة التسجيل على هذا الطالب مباشرة (سيناريو 4) */}
           {teacherRecords && (
             <Link
-              href={`/record?student=${encodeURIComponent(detail.student.id)}`}
-              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              href={`/record?student=${encodeURIComponent(student.id)}`}
+              className="ink-press inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
             >
               تسجيل ورد
             </Link>
           )}
-          <Link href="/students" className="text-xs font-semibold text-accent-ink hover:underline">
-            → كل الطلاب
-          </Link>
+        </SurfaceCard>
+      </header>
+
+      <section aria-labelledby="student-stats-title">
+        <SectionTitle id="student-stats-title">ملخّص الحفظ</SectionTitle>
+        <div className="grid grid-cols-3 gap-3">
+          <StatCard
+            label="الأجزاء"
+            value={formatJuzFraction(progress.juzFraction)}
+            meter={juzPct}
+            foot={<span>من {TOTAL_JUZ.toLocaleString("en")} جزء</span>}
+          />
+          <StatCard
+            label="الصفحات"
+            value={progress.pagesMemorized.toLocaleString("en")}
+            meter={pagePct}
+            foot={<span>من {TOTAL_PAGES.toLocaleString("en")}</span>}
+          />
+          <StatCard
+            label="الأوراد"
+            value={detail.wards.length.toLocaleString("en")}
+            foot={<span>آخر المسجّلة</span>}
+          />
+        </div>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+        <div className="space-y-5 lg:space-y-6">
+          <JuzProgressCard progress={progress} />
+
+          {detail.reviewTrackConfig?.enabled !== false && (
+            <ReviewTrackCountsCard
+              days7={detail.trackCounts.days7}
+              days30={detail.trackCounts.days30}
+              labels={reviewTrackLabels((detail.reviewTrackConfig ?? DEFAULT_REVIEW_TRACK_CONFIG).naming)}
+            />
+          )}
+
+          <section aria-labelledby="student-wards-title">
+            <SectionTitle id="student-wards-title">آخر الأوراد</SectionTitle>
+            {detail.wards.length === 0 ? (
+              <EmptyState title="لا أوراد مسجّلة بعد." />
+            ) : (
+              <ul className="space-y-2">
+                {detail.wards.map((log) => (
+                  <WardListItem key={log.id} log={log} trackConfig={detail.reviewTrackConfig} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-5 lg:space-y-6">
+          {/* دعوة ولي الأمر — نفس آلية رابط الدعوة بصفحة الطلاب (لا آلية جديدة) */}
+          <section aria-labelledby="student-parent-title">
+            <SectionTitle id="student-parent-title">دعوة ولي الأمر</SectionTitle>
+            <SurfaceCard padding="md" className="space-y-3">
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                أنشئ رابط دعوة وأرسله لولي أمر {student.name} عبر واتساب — يفتحه، ينشئ حسابه، ويدخل رمز الربط فيُربط بابنه تلقائياً.
+              </p>
+              <ParentInviteLink
+                endpoint="/api/students/parent-link"
+                studentId={student.id}
+                shareText={`دعوة لمتابعة ابنك ${student.name} في حلقة التحفيظ:\n١) افتح الرابط أدناه\n٢) أنشئ حسابك كولي أمر\n٣) أدخل رمز الربط (مضمن في الرابط) ليُربط حسابك بابنك تلقائياً`}
+              />
+            </SurfaceCard>
+          </section>
+
+          {isSupervisor && <DangerZone studentId={student.id} name={student.name} />}
         </div>
       </div>
-
-      <JuzProgressCard progress={detail.progress} />
-
-      {detail.reviewTrackConfig?.enabled !== false && (
-        <ReviewTrackCountsCard
-          days7={detail.trackCounts.days7}
-          days30={detail.trackCounts.days30}
-          labels={reviewTrackLabels((detail.reviewTrackConfig ?? DEFAULT_REVIEW_TRACK_CONFIG).naming)}
-        />
-      )}
-
-      {/* دعوة ولي الأمر — نفس آلية رابط الدعوة بصفحة الطلاب (لا آلية جديدة) */}
-      <section className="space-y-2 rounded-2xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold text-foreground">دعوة ولي الأمر</h2>
-        <p className="text-xs text-muted-foreground">
-          أنشئ رابط دعوة وأرسله لولي أمر {detail.student.name} عبر واتساب — يفتحه، ينشئ حسابه، ويدخل رمز الربط فيُربط بابنه تلقائياً.
-        </p>
-        <ParentInviteLink
-          endpoint="/api/students/parent-link"
-          studentId={detail.student.id}
-          shareText={`دعوة لمتابعة ابنك ${detail.student.name} في حلقة التحفيظ:\n١) افتح الرابط أدناه\n٢) أنشئ حسابك كولي أمر\n٣) أدخل رمز الربط (مضمن في الرابط) ليُربط حسابك بابنك تلقائياً`}
-        />
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">آخر الأوراد</h2>
-        {detail.wards.length === 0 ? (
-          <p className="rounded-2xl border border-border bg-surface p-4 text-sm text-muted-foreground">
-            لا أوراد مسجّلة بعد.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {detail.wards.map((log) => (
-              <WardListItem key={log.id} log={log} trackConfig={detail.reviewTrackConfig} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {isSupervisor && <DangerZone studentId={detail.student.id} name={detail.student.name} />}
     </div>
   );
 }
@@ -176,18 +244,23 @@ function DangerZone({ studentId, name }: { studentId: string; name: string }) {
   }
 
   return (
-    <section className="no-print space-y-2 rounded-2xl border border-destructive/40 bg-surface p-4">
-      <h2 className="text-sm font-semibold text-destructive">منطقة الخطر</h2>
-      <p className="text-xs text-muted-foreground">
+    <section
+      aria-labelledby="danger-zone-title"
+      className="no-print space-y-3 rounded-[20px] border border-destructive/40 bg-surface p-4"
+    >
+      <h2 id="danger-zone-title" className="text-[15px] font-semibold text-destructive">
+        منطقة الخطر
+      </h2>
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
         حذف {name} يخفيه من حلقتك. يمكنك التراجع واسترجاعه خلال ٢٤ ساعة من صفحة الطلاب.
       </p>
-      <Button variant="danger" onClick={() => setOpen(true)}>
+      <Button variant="danger" onClick={() => setOpen(true)} className="min-h-11 px-4">
         حذف الطالب
       </Button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
           onKeyDown={(e) => {
             if (e.key === "Escape" && !busy) setOpen(false);
           }}
@@ -196,7 +269,7 @@ function DangerZone({ studentId, name }: { studentId: string; name: string }) {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-student-title"
-            className="w-full max-w-sm space-y-3 rounded-2xl border border-border bg-surface p-5 shadow-xl"
+            className="w-full max-w-sm space-y-3 rounded-[20px] border border-border bg-surface p-5 shadow-xl"
           >
             <h3 id="delete-student-title" className="text-base font-semibold text-foreground">
               حذف {name}؟
@@ -206,14 +279,14 @@ function DangerZone({ studentId, name }: { studentId: string; name: string }) {
             </p>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy} autoFocus>
+              <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy} autoFocus className="min-h-11 px-4">
                 إلغاء
               </Button>
               <button
                 type="button"
                 onClick={confirmDelete}
                 disabled={busy}
-                className="cursor-pointer rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-destructive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="ink-press min-h-11 cursor-pointer rounded-md bg-destructive px-4 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-destructive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy ? "جارٍ الحذف…" : "نعم، احذف"}
               </button>

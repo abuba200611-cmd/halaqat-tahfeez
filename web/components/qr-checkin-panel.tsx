@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { create as createQr } from "qrcode";
-import { Card } from "@/components/ui";
+import { INK_PRESS, SectionTitle, SurfaceCard } from "@/components/ds";
 import type { AttendanceRow } from "@/lib/attendance";
 
 /*
@@ -99,13 +99,15 @@ export function QrCheckinPanel({ rows, onClose }: { rows: AttendanceRow[]; onClo
   const present = rows.filter((r) => r.status === "present" || r.status === "late").length;
 
   return (
-    <Card className="space-y-4 p-4">
+    <SurfaceCard padding="md" className="space-y-4" aria-labelledby="qr-panel-title" role="region">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-bold">حضور بالرمز</h2>
+        <h2 id="qr-panel-title" className="font-display text-xl font-bold">
+          حضور بالرمز
+        </h2>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 cursor-pointer rounded-md border border-border bg-surface px-3 text-sm font-medium transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={`${INK_PRESS} min-h-11 cursor-pointer rounded-xl border border-border bg-surface px-4 text-sm font-semibold transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
         >
           إغلاق
         </button>
@@ -119,7 +121,7 @@ export function QrCheckinPanel({ rows, onClose }: { rows: AttendanceRow[]; onClo
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-md bg-destructive-soft px-3 py-1.5 text-sm text-destructive">
+          <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -129,19 +131,22 @@ export function QrCheckinPanel({ rows, onClose }: { rows: AttendanceRow[]; onClo
       </div>
 
       <div>
-        <div className="mb-2 flex items-baseline justify-between">
-          <h3 className="text-sm font-semibold">سجّلوا الآن</h3>
-          <span className="tabular text-xs text-muted-foreground">
+        <div className="flex items-baseline justify-between gap-2">
+          <SectionTitle id="qr-checked-title">سجّلوا الآن</SectionTitle>
+          <span className="tabular mb-2.5 text-xs text-muted-foreground">
             {checkedIn.length} بالرمز · {present} حاضر إجمالاً
           </span>
         </div>
         {checkedIn.length === 0 ? (
           <p className="text-sm text-muted-foreground">لم يمسح أحد الرمز بعد.</p>
         ) : (
-          <ul className="space-y-1" aria-live="polite">
+          <ul className="space-y-1.5" aria-live="polite" aria-labelledby="qr-checked-title">
             {checkedIn.map((r) => (
-              <li key={r.studentId} className="flex items-center justify-between rounded-md bg-success-soft px-3 py-1.5 text-sm">
-                <span className="font-medium">{r.name}</span>
+              <li
+                key={r.studentId}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-success-soft px-3 py-2 text-sm"
+              >
+                <span className="min-w-0 truncate font-semibold">{r.name}</span>
                 {r.at && (
                   <span className="tabular text-xs text-muted-foreground">
                     {new Date(r.at).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })}
@@ -152,6 +157,6 @@ export function QrCheckinPanel({ rows, onClose }: { rows: AttendanceRow[]; onClo
           </ul>
         )}
       </div>
-    </Card>
+    </SurfaceCard>
   );
 }

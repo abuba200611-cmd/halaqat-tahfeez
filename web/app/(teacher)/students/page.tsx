@@ -2,15 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, Empty } from "@/components/ui";
-import {
-  BookIcon,
-  CalendarIcon,
-  ClipboardIcon,
-  PlusIcon,
-  SearchIcon,
-  UsersIcon,
-} from "@/components/icons";
+import { Badge, Button } from "@/components/ui";
+import { EmptyState, Pill, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
+import { ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { LinkPanel } from "@/components/link-button";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
@@ -18,7 +12,7 @@ import { pageCount, studentJuzes } from "@/lib/pairing";
 import { juzLabel, juzToPages } from "@/lib/quran";
 import { avgMastery, computeStudentStats, masteredCount } from "@/lib/students-stats";
 import { StudentsPanels } from "@/components/students-dashboard/panels";
-import { Chip, softCardClass } from "@/components/students-dashboard/panel";
+import { Chip } from "@/components/students-dashboard/panel";
 import { useStudents } from "@/lib/store";
 import type { AttendanceSummary } from "@/lib/attendance";
 import { STATUS_LABELS, type FeeStatus } from "@/lib/fees";
@@ -27,13 +21,21 @@ import type { Student } from "@/lib/types";
 type DeletedStudent = { id: string; name: string; deletedAt: string };
 type ParentEntry = { parentId: number; name: string; email: string };
 
-/** زر صغير ثانوي لأفعال الجدول — بأسلوب زر ghost لكن بمقاس مضغوط للصفوف */
+/** زر ثانوي لأفعال الصف — منطقة ضغط ≥44px */
 const rowActionClass =
-  "cursor-pointer rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "ink-press inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-surface px-3 text-[13px] font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** رابط ثانوي (زر بشكل رابط) لشريط الأدوات */
+/** رابط ثانوي (زر بشكل رابط) لشريط الأدوات — ≥44px */
 const toolbarLinkClass =
-  "flex items-center rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "ink-press inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** حقل إدخال نصّي موحّد (≥44px) */
+const inputClass =
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** زر إغلاق نصّي صغير داخل بطاقات الأدوات */
+const closeClass =
+  "min-h-11 cursor-pointer rounded-xl px-3 text-[13px] font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function StudentsPage() {
   const { students, loading, upsert } = useStudents();
@@ -187,23 +189,37 @@ export default function StudentsPage() {
   );
 
   if (loading) {
-    return <Empty title="جارٍ تحميل الطلاب…" />;
+    return (
+      <div className="space-y-5" role="status" aria-busy="true">
+        <span className="sr-only">جارٍ تحميل الطلاب…</span>
+        <Skeleton className="h-14 w-2/3" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-hidden="true">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+        <Skeleton className="h-72" />
+      </div>
+    );
   }
 
   if (students.length === 0 && !showForm) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <DeletedBanner deleted={deleted} onRestore={restoreStudent} />
-        <Empty
+        <header>
+          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الطلاب</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">أضف طلاب حلقتك وتابع حفظهم وحضورهم من مكان واحد.</p>
+        </header>
+        <EmptyState
           title="لا طلاب في حلقتك بعد. أضف أول طالب لتبدأ."
           action={
-            <div className="flex gap-2">
-              <Button onClick={() => setShowForm(true)}>أضف أول طالب</Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setShowForm(true)} className="min-h-11 px-4">
+                أضف أول طالب
+              </Button>
               {importEnabled && (
-                <Link
-                  href="/students/import"
-                  className="flex items-center rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium hover:bg-muted"
-                >
+                <Link href="/students/import" className={toolbarLinkClass}>
                   استيراد Excel
                 </Link>
               )}
@@ -215,68 +231,39 @@ export default function StudentsPage() {
   }
 
   return (
-    <div className="fx-wash -mx-1 space-y-4 px-1 sm:space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       <DeletedBanner deleted={deleted} onRestore={restoreStudent} />
 
-      <h1 className="font-display text-2xl font-bold">
-        الطلاب <span className="tabular text-base font-normal text-muted-foreground">({students.length})</span>
-      </h1>
-
-      <div
-        className={`grid grid-cols-2 gap-3 sm:gap-4 ${
-          stats.feesOutstanding === null ? "lg:grid-cols-3" : "lg:grid-cols-4"
-        }`}
-      >
-        <StatCard icon={<UsersIcon size={20} />} label="عدد الطلاب" value={stats.total} />
-        <StatCard
-          icon={<CalendarIcon size={20} />}
-          label="متوسط الحضور (٣٠ يوماً)"
-          value={stats.avgAttendance === null ? "—" : `${stats.avgAttendance}٪`}
-          chip={absentTotal > 0 ? <Chip tone="destructive">غياب {absentTotal}</Chip> : undefined}
-        />
-        <StatCard
-          icon={<BookIcon size={20} />}
-          label="متوسط الإتقان"
-          value={stats.avgMastery === null ? "—" : `${stats.avgMastery}٪`}
-          chip={mastered > 0 ? <Chip tone="success" arrow="up">{mastered} متقن</Chip> : undefined}
-        />
-        {stats.feesOutstanding !== null && (
-          <StatCard icon={<ClipboardIcon size={20} />} label="رسوم مستحقة" value={stats.feesOutstanding} />
-        )}
-      </div>
-
-      <StudentsPanels students={students} attendance={attendance} fees={fees} avgAttendance={stats.avgAttendance} />
-
-      <div className={`no-print flex flex-wrap items-center gap-2 p-3 ${softCardClass}`}>
-        <div className="relative min-w-40 flex-1 sm:max-w-xs">
-          <SearchIcon
-            size={16}
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث بالاسم أو المجموعة"
-            className="w-full rounded-md border border-border bg-surface py-1.5 pl-3 pr-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          />
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الطلاب</h1>
+          <p className="tabular mt-1 text-[13px] text-muted-foreground">
+            {students.length.toLocaleString("en")} طالب في حلقتك
+          </p>
         </div>
-        <Button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5">
-          {showForm ? "إغلاق" : <><PlusIcon size={14} /> إضافة طالب</>}
+        <Button
+          onClick={() => setShowForm((v) => !v)}
+          aria-expanded={showForm}
+          className="no-print flex min-h-11 shrink-0 items-center gap-1.5 px-4"
+        >
+          {showForm ? (
+            "إغلاق"
+          ) : (
+            <>
+              <PlusIcon size={14} /> إضافة طالب
+            </>
+          )}
         </Button>
-        <Link href="/students/invites" className={toolbarLinkClass}>
-          روابط الدعوة
-        </Link>
-        <a href="/api/students/export" className={toolbarLinkClass}>
-          تصدير CSV
-        </a>
-        {importEnabled && (
-          <Link href="/students/import" className={toolbarLinkClass}>
-            استيراد Excel
-          </Link>
-        )}
-      </div>
+      </header>
 
-      {showForm && <AddStudentForm onAdd={(s) => { upsert(s); setShowForm(false); }} />}
+      {showForm && (
+        <AddStudentForm
+          onAdd={(s) => {
+            upsert(s);
+            setShowForm(false);
+          }}
+        />
+      )}
 
       {credentialFor && (
         <StudentCredentialsForm
@@ -306,15 +293,12 @@ export default function StudentsPage() {
       )}
 
       {parentsFor && (
-        <Card className="no-print space-y-3 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">
+        <SurfaceCard padding="md" className="no-print space-y-3" role="group" aria-labelledby="parents-panel-title">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="parents-panel-title" className="text-[15px] font-semibold">
               أولياء الأمور: <span className="font-naskh">{parentsFor.name}</span>
             </h2>
-            <button
-              onClick={() => setParentsFor(null)}
-              className="cursor-pointer text-xs text-muted-foreground hover:underline"
-            >
+            <button onClick={() => setParentsFor(null)} className={closeClass}>
               إغلاق
             </button>
           </div>
@@ -324,18 +308,18 @@ export default function StudentsPage() {
             shareText={`دعوة لمتابعة ابنك ${parentsFor.name} في حلقة التحفيظ:\n١) افتح الرابط أدناه\n٢) أنشئ حسابك كولي أمر\n٣) أدخل رمز الربط (مضمن في الرابط) ليُربط حسابك بابنك تلقائياً`}
           />
           {(parents[parentsFor.id] ?? []).length === 0 ? (
-            <p className="text-xs text-muted-foreground">لا أولياء أمور مرتبطون بعد.</p>
+            <p className="text-[13px] text-muted-foreground">لا أولياء أمور مرتبطون بعد.</p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="divide-y divide-border">
               {parents[parentsFor.id].map((p) => (
-                <li key={p.parentId} className="flex items-center justify-between gap-2 text-sm">
-                  <span>
+                <li key={p.parentId} className="flex min-h-12 items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0">
                     {p.name} <span dir="ltr" className="text-xs text-muted-foreground">{p.email}</span>
                   </span>
                   {canUnlinkParents && (
                     <button
                       onClick={() => unlinkParent(parentsFor.id, p)}
-                      className="cursor-pointer rounded px-2 py-1 text-xs text-destructive hover:bg-muted"
+                      className="min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-[13px] font-medium text-destructive hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       فكّ الربط
                     </button>
@@ -344,135 +328,155 @@ export default function StudentsPage() {
               ))}
             </ul>
           )}
-        </Card>
+        </SurfaceCard>
       )}
 
-      <div id="students-table" className={`scroll-mt-4 overflow-hidden ${softCardClass}`}>
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
-          <h2 className="text-sm font-semibold text-foreground">قائمة الطلاب</h2>
-          <span className="tabular rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">
-            {filtered.length}
-          </span>
+      <section aria-labelledby="students-overview-title">
+        <SectionTitle id="students-overview-title">نظرة عامة</SectionTitle>
+        <div className="space-y-3 sm:space-y-4">
+          <div
+            className={`grid grid-cols-2 gap-3 sm:gap-4 ${
+              stats.feesOutstanding === null ? "lg:grid-cols-3" : "lg:grid-cols-4"
+            }`}
+          >
+            <StatCard label="عدد الطلاب" value={stats.total.toLocaleString("en")} />
+            <StatCard
+              label="متوسط الحضور (٣٠ يوماً)"
+              value={stats.avgAttendance === null ? "—" : `${stats.avgAttendance}٪`}
+              meter={stats.avgAttendance ?? undefined}
+              foot={absentTotal > 0 ? <Chip tone="destructive">غياب {absentTotal}</Chip> : undefined}
+            />
+            <StatCard
+              label="متوسط الإتقان"
+              value={stats.avgMastery === null ? "—" : `${stats.avgMastery}٪`}
+              meter={stats.avgMastery ?? undefined}
+              foot={mastered > 0 ? <Chip tone="success" arrow="up">{mastered} متقن</Chip> : undefined}
+            />
+            {stats.feesOutstanding !== null && (
+              <StatCard label="رسوم مستحقة" value={stats.feesOutstanding.toLocaleString("en")} />
+            )}
+          </div>
+
+          <StudentsPanels students={students} attendance={attendance} fees={fees} avgAttendance={stats.avgAttendance} />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] whitespace-nowrap text-right text-sm">
-            <thead className="border-b border-border">
-              <tr>
-                <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">الاسم</th>
-                <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">المجموعة</th>
-                <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">المحفوظ</th>
-                <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">النطاق</th>
-                <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">الإتقان</th>
-                <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">الحضور (٣٠ يوماً)</th>
-                {fees && (
-                  <th className="sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">الرسوم</th>
-                )}
-                <th className="no-print sticky top-0 bg-surface px-3 py-2.5 text-xs font-medium text-muted-foreground">تقييمك</th>
-                <th className="no-print sticky top-0 bg-surface px-3 py-2.5" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+      </section>
+
+      <section id="students-table" className="scroll-mt-4" aria-labelledby="students-list-title">
+        <SectionTitle id="students-list-title">قائمة الطلاب</SectionTitle>
+
+        <div className="no-print mb-3 space-y-2.5">
+          <div className="relative">
+            <SearchIcon
+              size={16}
+              className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث بالاسم أو المجموعة"
+              aria-label="ابحث بالاسم أو المجموعة"
+              className={`${inputClass} ps-10`}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/students/invites" className={toolbarLinkClass}>
+              روابط الدعوة
+            </Link>
+            <a href="/api/students/export" className={toolbarLinkClass}>
+              تصدير CSV
+            </a>
+            {importEnabled && (
+              <Link href="/students/import" className={toolbarLinkClass}>
+                استيراد Excel
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <EmptyState title="لا نتائج مطابقة للبحث." />
+        ) : (
+          <SurfaceCard padding="xs">
+            <ul className="divide-y divide-border">
               {filtered.map((student) => {
                 const mastery = avgMastery(student);
+                const att = attendance[student.id];
+                const fee = fees?.[student.id];
+                const parentCount = parents[student.id]?.length ?? 0;
+                const subParts = [
+                  student.group,
+                  `${pageCount(student).toLocaleString("en")} ص`,
+                  juzLabel(studentJuzes(student)),
+                ].filter(Boolean);
                 return (
-                  <tr key={student.id} className="transition-colors duration-200 hover:bg-accent-soft/40">
-                    <td className="px-3 py-2.5">
-                      <Link href={`/students/${encodeURIComponent(student.id)}`} className="font-medium hover:underline">
-                        {student.name}
-                      </Link>
-                      {usernames[student.id] && (
-                        <span className="mr-2">
-                          <Badge>حساب</Badge>
+                  <li key={student.id} className="px-1.5 py-1.5">
+                    <Link
+                      href={`/students/${encodeURIComponent(student.id)}`}
+                      className="ink-row flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-base font-semibold text-accent-ink"
+                      >
+                        {Array.from(student.name.trim())[0] ?? "؟"}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="text-base font-semibold leading-tight">{student.name}</span>
+                          {usernames[student.id] && <Badge>حساب</Badge>}
+                          {parentCount > 0 && (
+                            <span className="text-xs text-muted-foreground" title="أولياء أمور مرتبطون">
+                              👪 {parentCount}
+                            </span>
+                          )}
                         </span>
-                      )}
-                      {(parents[student.id]?.length ?? 0) > 0 && (
-                        <span className="mr-2 text-xs text-muted-foreground" title="أولياء أمور مرتبطون">
-                          👪 {parents[student.id].length}
+                        <span className="tabular mt-0.5 block truncate text-[13px] text-muted-foreground">
+                          {subParts.join(" · ")}
                         </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{student.group}</td>
-                    <td className="tabular px-3 py-2.5">{pageCount(student)} ص</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{juzLabel(studentJuzes(student))}</td>
-                    <td className="px-3 py-2.5">
-                      <Badge tone={mastery >= 75 ? "good" : mastery >= 55 ? "neutral" : "warn"}>
-                        {mastery}٪
-                      </Badge>
-                    </td>
-                    <td className="tabular px-3 py-2.5 text-muted-foreground">
-                      {attendance[student.id]?.presentPct != null
-                        ? `${attendance[student.id].presentPct}٪ · غياب ${attendance[student.id].absent}`
-                        : "—"}
-                    </td>
-                    {fees && (
-                      <td className="px-3 py-2.5">
-                        {fees[student.id] ? (
-                          <span title={`الفترة ${fees[student.id].periodLabel}`}>
-                            <Badge tone={fees[student.id].status === "paid" ? "good" : fees[student.id].status === "waived" ? "neutral" : "warn"}>
-                              {STATUS_LABELS[fees[student.id].status]}
-                            </Badge>
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                    )}
-                    <td className="no-print px-3 py-2.5">
+                        <span className="tabular block truncate text-[13px] text-muted-foreground">
+                          {att?.presentPct != null ? `حضور ${att.presentPct}٪ · غياب ${att.absent}` : "حضور —"}
+                          {fees && (
+                            <>
+                              {" · "}
+                              {fee ? (
+                                <span title={`الفترة ${fee.periodLabel}`}>
+                                  {`الرسوم: ${STATUS_LABELS[fee.status]}`}
+                                </span>
+                              ) : (
+                                "الرسوم: —"
+                              )}
+                            </>
+                          )}
+                        </span>
+                      </span>
+                      <Pill tone={mastery >= 75 ? "ok" : "default"}>إتقان {mastery}٪</Pill>
+                      <span className="shrink-0 text-muted-foreground">
+                        <ChevronLeftIcon size={18} />
+                      </span>
+                    </Link>
+                    <div className="no-print flex flex-wrap items-center gap-2 px-2 pb-1.5 pt-1 sm:ps-[4.75rem]">
                       <StarRating value={student.rating} onChange={(rating) => upsert({ ...student, rating })} />
-                    </td>
-                    <td className="no-print px-3 py-2.5 text-left">
-                      <div className="flex items-center justify-end gap-1">
-                        {isSupervisor && usernames[student.id] && (
-                          <button onClick={() => setCredentialFor(student)} className={rowActionClass}>
-                            الحساب
-                          </button>
-                        )}
-                        <button onClick={() => setParentsFor(student)} className={rowActionClass}>
-                          دعوة ولي الأمر
+                      {isSupervisor && usernames[student.id] && (
+                        <button onClick={() => setCredentialFor(student)} className={rowActionClass}>
+                          الحساب
                         </button>
-                        {links[student.id] && <Badge tone="good">مرتبط</Badge>}
-                        <button onClick={() => setLinkFor(student)} className={rowActionClass}>
-                          {links[student.id] ? "تحديث" : "حالة الربط"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      )}
+                      <button onClick={() => setParentsFor(student)} className={rowActionClass}>
+                        دعوة ولي الأمر
+                      </button>
+                      {links[student.id] && <Badge tone="good">مرتبط</Badge>}
+                      <button onClick={() => setLinkFor(student)} className={rowActionClass}>
+                        {links[student.id] ? "تحديث" : "حالة الربط"}
+                      </button>
+                    </div>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {filtered.length === 0 && (
-        <p className="py-6 text-center text-sm text-muted-foreground">لا نتائج مطابقة للبحث.</p>
-      )}
-    </div>
-  );
-}
-
-/** بطاقة إحصائية علوية — أيقونة بدائرة بيج فاتح، رقم كبير، ووصف صغير */
-function StatCard({
-  icon,
-  label,
-  value,
-  chip,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  chip?: React.ReactNode;
-}) {
-  return (
-    <div className={`${softCardClass} p-4 sm:p-5`}>
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
-        {icon}
-      </span>
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="tabular text-2xl font-semibold text-foreground sm:text-3xl">{value}</span>
-        {chip}
-      </div>
-      <div className="mt-1 text-xs text-muted-foreground">{label}</div>
+            </ul>
+          </SurfaceCard>
+        )}
+      </section>
     </div>
   );
 }
@@ -507,21 +511,24 @@ function AddStudentForm({ onAdd }: { onAdd: (student: Student) => void }) {
   }
 
   return (
-    <Card className="no-print p-4">
+    <SurfaceCard padding="md" className="no-print" role="group" aria-labelledby="add-student-title">
+      <h2 id="add-student-title" className="mb-3 text-[15px] font-semibold">
+        إضافة طالب
+      </h2>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="الاسم">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className={inputClass}
           />
         </Field>
         <Field label="المجموعة">
           <input
             value={group}
             onChange={(e) => setGroup(e.target.value)}
-            className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className={inputClass}
           />
         </Field>
         <Field label="من جزء">
@@ -537,14 +544,16 @@ function AddStudentForm({ onAdd }: { onAdd: (student: Student) => void }) {
             max={98}
             value={mastery}
             onChange={(e) => setMastery(Number(e.target.value))}
-            className="w-full cursor-pointer accent-primary"
+            className="h-11 w-full cursor-pointer accent-primary"
           />
         </Field>
         <div className="lg:col-span-5">
-          <Button type="submit">حفظ الطالب</Button>
+          <Button type="submit" className="min-h-11 px-5">
+            حفظ الطالب
+          </Button>
         </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }
 
@@ -554,16 +563,16 @@ function AddStudentForm({ onAdd }: { onAdd: (student: Student) => void }) {
  */
 function StarRating({ value, onChange }: { value: number; onChange: (rating: number) => void }) {
   return (
-    <div className="flex gap-0.5" title="تقييمك الخاص لهذا الطالب — لا يراه الطالب">
+    <div className="flex" title="تقييمك الخاص لهذا الطالب — لا يراه الطالب" role="group" aria-label="تقييمك الخاص">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
           type="button"
           onClick={() => onChange(n === value ? 0 : n)}
           aria-label={`تقييم ${n} من ٥`}
-          className="cursor-pointer text-base leading-none transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-lg leading-none transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span className={n <= value ? "text-accent-ink" : "text-border"}>★</span>
+          <span className={n <= value ? "text-accent-ink" : "text-border-strong"}>★</span>
         </button>
       ))}
     </div>
@@ -580,25 +589,25 @@ function DeletedBanner({
 }) {
   if (deleted.length === 0) return null;
   return (
-    <Card className="no-print flex flex-wrap items-center gap-2 border-accent/30 bg-accent/5 p-3">
-      <span className="text-sm text-muted-foreground">
+    <SurfaceCard padding="md" className="no-print flex flex-wrap items-center gap-2 bg-accent-soft!" role="status">
+      <span className="text-sm text-foreground">
         حُذف مؤخراً: {deleted.map((d) => d.name).join("، ")}
       </span>
       <div className="flex flex-wrap gap-1.5">
         {deleted.map((d) => (
-          <Button key={d.id} variant="ghost" onClick={() => onRestore(d.id)} className="px-2 py-0.5 text-xs">
+          <Button key={d.id} variant="ghost" onClick={() => onRestore(d.id)} className="min-h-11 px-3 text-[13px]">
             استرجاع {d.name}
           </Button>
         ))}
       </div>
-    </Card>
+    </SurfaceCard>
   );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
+      <span className="mb-1 block text-[13px] text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -645,19 +654,18 @@ function StudentCredentialsForm({
     }
   }
 
-  const field =
-    "w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const field = inputClass;
 
   return (
-    <Card className="no-print p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">
+    <SurfaceCard padding="md" className="no-print" role="group" aria-labelledby="credentials-title">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="credentials-title" className="text-[15px] font-semibold">
           حساب دخول الطالب: <span className="font-naskh">{student.name}</span>
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={closeClass}
         >
           إغلاق
         </button>
@@ -690,16 +698,16 @@ function StudentCredentialsForm({
         </Field>
         <div className="sm:col-span-2">
           {error && <p className="mb-2 text-sm text-destructive">{error}</p>}
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy} className="min-h-11 px-5">
             {busy ? "لحظة…" : "حفظ الحساب"}
           </Button>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-[13px] text-muted-foreground">
             يفتح الطالب صفحة <span className="tabular">/student</span> ويسجّل الدخول بهذا الحساب
             ليرسل ورده.
           </p>
         </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }
 
@@ -721,7 +729,7 @@ function NumberInput({
       min={min}
       max={max}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="tabular w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className={`tabular ${inputClass}`}
     />
   );
 }

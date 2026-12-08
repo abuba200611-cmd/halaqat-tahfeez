@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card } from "./ui";
+import { Button } from "./ui";
+import { SurfaceCard } from "./ds";
 import type { Student } from "@/lib/types";
 
 /**
@@ -54,15 +55,15 @@ export function LinkPanel({
   }
 
   return (
-    <Card className="no-print p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">
+    <SurfaceCard padding="md" className="no-print" role="group" aria-labelledby="link-panel-title">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="link-panel-title" className="text-[15px] font-semibold">
           الربط بتسجيل الورد: <span className="font-naskh">{student.name}</span>
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="min-h-11 cursor-pointer rounded-xl px-3 text-[13px] font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           إغلاق
         </button>
@@ -75,7 +76,7 @@ export function LinkPanel({
           </p>
           {summaryLabel && <p className="text-muted-foreground">آخر سحب: {summaryLabel}</p>}
           {error && <p className="text-destructive">{error}</p>}
-          <Button onClick={() => pull()} disabled={busy}>
+          <Button onClick={() => pull()} disabled={busy} className="min-h-11 px-4">
             {busy ? "يُسحب…" : "تحديث من تسجيل الطالب"}
           </Button>
         </div>
@@ -84,6 +85,6 @@ export function LinkPanel({
           لم يُربط بعد بنظام تسجيل الورد — الربط يُنشأ تلقائياً حين ينضم الطالب عبر رابط الدعوة (بأعلى صفحة الطلاب).
         </p>
       )}
-    </Card>
+    </SurfaceCard>
   );
 }
