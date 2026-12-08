@@ -38,11 +38,6 @@ export default function ParentHelpPage() {
           cta: { label: "لوحتي", href: "/parent" },
         },
         {
-          title: "تابع نتائج اختباراته",
-          hint: "درجات الاختبارات الرسمية وشهاداته فور اعتمادها.",
-          cta: { label: "الاختبارات", href: "/parent/exams" },
-        },
-        {
           title: "فعّل الإشعارات وواتساب",
           hint: "تصلك تنبيهات اعتماد الأوراد والرسائل — من الإعدادات.",
           cta: { label: "الإعدادات", href: "/parent/settings" },
