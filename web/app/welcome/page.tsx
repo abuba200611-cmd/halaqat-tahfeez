@@ -75,9 +75,9 @@ const HERO_TILES = [
 ];
 
 const GALLERY = [
-  { src: "/landing/mosque-arches.jpg", alt: "ضوء يدخل من نوافذ مقوّسة في جامع", title: "الجامع", text: "حلقات ومعلّمون وجداول في لوحة واحدة" },
-  { src: "/landing/mushaf-stand.jpg", alt: "مصحف على حامل خشبي عند نافذة", title: "الحفظ", text: "الجديد والمراجعة لكل طالب" },
-  { src: "/landing/mihrab.jpg", alt: "سجادة صلاة أمام محراب خشبي", title: "الحضور", text: "بنقرة، وملخّص أسبوعي" },
+  { src: "/landing/mosque-arches.jpg", alt: "ضوء يدخل من نوافذ مقوّسة في جامع", title: "الجامع", text: "حلقات ومعلّمون وجداول في لوحة واحدة", pos: "object-center" },
+  { src: "/landing/mushaf-bookmark.jpg", alt: "مصحف مفتوح وفيه علامة عند موضع الوقوف", title: "الحفظ", text: "الجديد والمراجعة لكل طالب", pos: "object-center" },
+  { src: "/landing/halaqa-attendance.jpg", alt: "طالب جالس مع معلّمه في الحلقة أمام صف من حوامل المصاحف", title: "الحضور", text: "بنقرة، وملخّص أسبوعي", pos: "object-[72%_50%]" },
 ];
 
 const ROLES = [
@@ -214,7 +214,7 @@ export default function WelcomePage() {
                         alt={g.alt}
                         fill
                         sizes="(min-width: 1024px) 33vw, calc(100vw - 32px)"
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none"
+                        className={`object-cover ${g.pos} transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none`}
                       />
                       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-sidebar/90 to-transparent to-55%" />
                       <div className="absolute inset-x-5 bottom-[18px] z-10 text-white">
