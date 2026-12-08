@@ -30,6 +30,7 @@ export function RoleSidebar({
   user,
   fallbackInitial,
   onLogout,
+  isActive: isActiveProp,
 }: {
   nav: RoleNavItem[];
   homeHref: string;
@@ -37,6 +38,8 @@ export function RoleSidebar({
   user: { name: string; sub: string };
   fallbackInitial: string;
   onLogout: () => void;
+  /** تمييز مخصّص للعنصر النشط (قائمة الطالب)؛ غيابه = المطابقة بالمسار كما كانت */
+  isActive?: (item: RoleNavItem) => boolean;
 }) {
   const pathname = usePathname();
   const initial = (user.name || fallbackInitial).trim().charAt(0);
@@ -49,7 +52,8 @@ export function RoleSidebar({
 
       <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
         {nav.map((item) => {
-          const active = item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href);
+          const matchesPath = item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href);
+          const active = isActiveProp ? isActiveProp(item) : matchesPath;
           return (
             <Link
               key={item.href}
@@ -109,6 +113,7 @@ export function RoleBottomNav({
   sheetId,
   isActive: isActiveProp,
   breakpoint = "md",
+  size = "md",
 }: {
   nav: RoleNavItem[];
   homeHref: string;
@@ -117,6 +122,8 @@ export function RoleBottomNav({
   isActive?: (item: RoleNavItem) => boolean;
   /** العرض الذي يختفي عنده الشريط: md (افتراضي: طالب وولي أمر) أو lg (المعلّم) */
   breakpoint?: "md" | "lg";
+  /** lg = واجهة الطفل: خط أكبر وهدف لمس لا يقل عن 48px؛ md = الشكل المعتاد */
+  size?: "md" | "lg";
 }) {
   const pathname = usePathname();
   const { primary, overflow } = splitBottomNav(nav);
@@ -152,8 +159,9 @@ export function RoleBottomNav({
     };
   }, [moreOpen]);
 
+  const sizeClass = size === "lg" ? "min-h-12 text-[13px]" : "text-[11px]";
   const itemClass = (active: boolean) =>
-    `flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
+    `flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1.5 ${sizeClass} transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
       active ? "font-semibold" : "text-muted-foreground"
     }`;
   // العنصر النشط: حبّة سماوية خفيفة بنص الحبر (نفس تفعيل القائمة الجانبية)

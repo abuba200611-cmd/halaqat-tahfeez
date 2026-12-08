@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Empty } from "@/components/ui";
+import { StudentWardsTabs } from "@/components/student-wards-tabs";
 import { WardInputByUnit, EMPTY_WARD_HIFZ, describeWardHifz, isWardHifzTouched, wardHifzBody, type WardHifzFormValue } from "@/components/ward-input-by-unit";
 import { ReviewSegmentsField } from "@/components/review-segments-field";
 import { WardListItem } from "@/components/ward-list";
@@ -267,6 +268,7 @@ export default function StudentLogPage() {
 
   return (
     <div className="space-y-5">
+      <StudentWardsTabs />
       <div ref={formRef} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
         {editingId !== null && (
           <div className="mb-3 flex items-center justify-between rounded-xl bg-accent-soft px-3 py-1.5 text-xs text-accent-ink">

@@ -3,7 +3,7 @@
 import { InstallBanner } from "@/components/install-banner";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AuthCard, AuthShell } from "./auth-shell";
@@ -12,9 +12,21 @@ import { RoleSwitcherList } from "./role-switcher";
 import { BackButton } from "./back-button";
 import { BellIcon, EyeIcon, EyeOffIcon, UserIcon } from "./icons";
 import { RoleBottomNav, RoleSidebar, type RoleNavItem } from "./role-shell-nav";
+import { StudentNavProvider } from "./student-nav-context";
+import { studentBadge, studentIcon } from "./student-nav-ui";
+import {
+  isChildStudent,
+  primaryItems,
+  primaryKeyForPath,
+  titleForPath,
+  type PrimaryKey,
+  type StudentNavCtx,
+} from "@/lib/student-nav";
 
 export type StudentSession = { id: string; name: string; halaqahName: string };
 export type StudentNavItem = RoleNavItem;
+
+const DEFAULT_NAV_CTX: StudentNavCtx = { stage: null, classmatesEnabled: false };
 
 type StudentContextValue = { student: StudentSession; logout: () => Promise<void> };
 const StudentContext = createContext<StudentContextValue | null>(null);
@@ -35,19 +47,13 @@ export function useStudentLogout(): () => Promise<void> {
  * إن لم يكن مسجّلاً — وإلا الهيكل الكامل (قائمة جانبية + شريط علوي على
  * الكمبيوتر، شريط تنقّل سفلي على الجوال) بنفس هوية هيكل المعلّم (STEP 58).
  */
-export function StudentGate({
-  nav: baseNav,
-  classmatesItem,
-  children,
-}: {
-  nav: StudentNavItem[];
-  /** يظهر في القائمة فقط حين يفعّل معلّم الحلقة ميزة الزملاء */
-  classmatesItem?: StudentNavItem;
-  children: React.ReactNode;
-}) {
+export function StudentGate({ children }: { children: React.ReactNode }) {
   const [student, setStudent] = useState<StudentSession | null>(null);
-  const [classmatesEnabled, setClassmatesEnabled] = useState(false);
+  // سياق التنقّل مربوط بالطالب الذي جُلب له: قبل وصوله لا تُرسم عناصر القائمة
+  // (فلا يرى الطفل قائمة الكبير لحظةً)، وتبدّل الطالب يعيده تلقائياً لـ«لم يصل بعد»
+  const [loadedNav, setLoadedNav] = useState<{ forId: string; ctx: StudentNavCtx } | null>(null);
   const [checking, setChecking] = useState(true);
+  const pathname = usePathname();
 
   useEffect(() => {
     let cancelled = false;
@@ -71,24 +77,39 @@ export function StudentGate({
   useEffect(() => {
     if (studentId === null) return;
     let cancelled = false;
-    fetch("/api/student/classmates/status")
-      .then((res) => (res.ok ? res.json() : { enabled: false }))
-      .then((data: { enabled?: boolean }) => {
-        if (!cancelled) setClassmatesEnabled(data.enabled === true);
+    fetch("/api/student/nav-context")
+      .then((res) => (res.ok ? res.json() : DEFAULT_NAV_CTX))
+      .then((data: Partial<StudentNavCtx>) => {
+        if (!cancelled) {
+          setLoadedNav({ forId: studentId, ctx: { stage: data.stage ?? null, classmatesEnabled: data.classmatesEnabled === true } });
+        }
       })
       .catch(() => {
-        if (!cancelled) setClassmatesEnabled(false);
+        // فشل الجلب: نرجع للافتراضي (طالب كبير) بدل قائمة فارغة
+        if (!cancelled) setLoadedNav({ forId: studentId, ctx: DEFAULT_NAV_CTX });
       });
     return () => {
       cancelled = true;
     };
   }, [studentId]);
 
-  // قبل «الإعدادات» (آخر عنصر)؛ ما زاد على خانات الشريط السفلي يصل عبر «المزيد»
-  const nav =
-    classmatesEnabled && classmatesItem
-      ? [...baseNav.slice(0, -1), classmatesItem, ...baseNav.slice(-1)]
-      : baseNav;
+  const navReady = loadedNav !== null && loadedNav.forId === studentId;
+  const navCtx = navReady ? loadedNav.ctx : DEFAULT_NAV_CTX;
+
+  // القائمة الأساسية من سجل lib/student-nav.ts (حدّ أقصى 5 عناصر: لا ورقة «مزيد» سفلية أبداً،
+  // و«المزيد» رابط عادي لصفحته)
+  const items = useMemo<(RoleNavItem & { key: PrimaryKey })[]>(
+    () =>
+      (navReady ? primaryItems(navCtx) : []).map((item) => ({
+        key: item.key,
+        href: item.href,
+        label: item.label,
+        desc: item.desc,
+        icon: studentIcon(item.icon),
+        badge: studentBadge(item.badge),
+      })),
+    [navReady, navCtx],
+  );
 
   const logout = useCallback(async () => {
     await fetch("/api/student-auth/logout", { method: "POST" });
@@ -107,44 +128,58 @@ export function StudentGate({
     return <StudentLogin onAuthenticated={setStudent} />;
   }
 
+  const activeKey = primaryKeyForPath(pathname, navCtx);
+  const isActive = (item: RoleNavItem) => (item as RoleNavItem & { key: PrimaryKey }).key === activeKey;
+
   return (
     <StudentContext.Provider value={{ student, logout }}>
-      <div className="flex min-h-full flex-1">
-        <RoleSidebar
-          nav={nav}
-          homeHref="/student"
-          brandContext="وردي"
-          user={{ name: student.name, sub: student.halaqahName || "وردي" }}
-          fallbackInitial="ط"
-          onLogout={logout}
-        />
+      <StudentNavProvider value={navReady ? navCtx : null}>
+        <div className="flex min-h-full flex-1">
+          <RoleSidebar
+            nav={items}
+            isActive={isActive}
+            homeHref="/student"
+            brandContext="وردي"
+            user={{ name: student.name, sub: student.halaqahName || "وردي" }}
+            fallbackInitial="ط"
+            onLogout={logout}
+          />
 
-        <div className="min-w-0 flex-1 pb-28 md:pb-0 md:mr-64">
-          <TopBar nav={nav} student={student} onLogout={logout} />
-          <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 md:px-8">
-            <InstallBanner />
-            {children}
-          </main>
+          <div className="min-w-0 flex-1 pb-28 md:pb-0 md:mr-64">
+            <TopBar student={student} onLogout={logout} />
+            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 md:px-8">
+              <InstallBanner />
+              {children}
+            </main>
+          </div>
+
+          {navReady && (
+            <RoleBottomNav
+              nav={items}
+              homeHref="/student"
+              sheetId="student-more-sheet"
+              isActive={isActive}
+              size={isChildStudent(navCtx) ? "lg" : "md"}
+            />
+          )}
         </div>
-
-        <RoleBottomNav nav={nav} homeHref="/student" sheetId="student-more-sheet" />
-      </div>
+      </StudentNavProvider>
     </StudentContext.Provider>
   );
 }
 
 /**
  * الشريط العلوي (على كل الأحجام — تحت md وحده BottomNav يغطي التنقّل
- * الأساسي أيضاً): عنوان الصفحة الحالية (من nav حسب المسار)، اسم الطالب
+ * الأساسي أيضاً): عنوان الصفحة الحالية (من titleForPath حسب المسار)، اسم الطالب
  * وحلقته، جرس الإشعارات → الإعدادات، وأفاتار قابل للنقر يفتح قائمة
  * صغيرة "الإعدادات"/"تسجيل خروج" — هذا الأفاتار هو منفذ الجوال الوحيد
  * الصريح للإعدادات وتسجيل الخروج (بدل استبدال أحد الروابط الخمسة
  * بالشريط السفلي، فتبقى كلها بمكانها ويُضاف منفذ واضح بدلاً من تحميل
  * جرس الإشعارات معنى مزدوجاً STEP 58).
  */
-function TopBar({ nav, student, onLogout }: { nav: StudentNavItem[]; student: StudentSession; onLogout: () => void }) {
+function TopBar({ student, onLogout }: { student: StudentSession; onLogout: () => void }) {
   const pathname = usePathname();
-  const active = nav.find((item) => (item.href === "/student" ? pathname === "/student" : pathname.startsWith(item.href))) ?? nav[0];
+  const active = titleForPath(pathname);
   const initial = (student.name || "ط").trim().charAt(0);
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -164,7 +199,7 @@ function TopBar({ nav, student, onLogout }: { nav: StudentNavItem[]; student: St
       <div className="flex items-center gap-3 px-4 py-3 md:px-8">
         <BackButton />
         <div className="min-w-0">
-          <h1 className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.label}</h1>
+          <h1 className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.title}</h1>
           {active.desc && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.desc}</p>}
         </div>
 

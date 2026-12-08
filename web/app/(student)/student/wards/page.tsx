@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Empty } from "@/components/ui";
+import { StudentWardsTabs } from "@/components/student-wards-tabs";
 import { WardListItem } from "@/components/ward-list";
 import { useStudentWards } from "@/components/use-student-wards";
 import type { WardLog } from "@/lib/types";
@@ -36,6 +37,7 @@ export default function StudentWardsPage() {
 
   return (
     <div className="space-y-3">
+      <StudentWardsTabs />
       <h1 className="font-display text-xl font-bold text-stone-800">أورادي</h1>
       {loadingLogs ? (
         <p className="text-sm text-stone-400">جارٍ التحميل…</p>
