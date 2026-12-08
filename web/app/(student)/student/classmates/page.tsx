@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EmptyState, Skeleton, SurfaceCard } from "@/components/ds";
+import { useStudentNav } from "@/components/student-nav-context";
+import { isChildStudent } from "@/lib/student-nav";
 
 /*
   "زملائي في الحلقة" — أسماء طلاب حلقتي فقط، بلا أي بيانات أخرى. إن عطّل
@@ -11,6 +14,8 @@ type State = { status: "loading" } | { status: "disabled" } | { status: "error" 
 
 export default function StudentClassmatesPage() {
   const [state, setState] = useState<State>({ status: "loading" });
+  const nav = useStudentNav();
+  const child = nav ? isChildStudent(nav) : false;
 
   useEffect(() => {
     let cancelled = false;
@@ -31,34 +36,53 @@ export default function StudentClassmatesPage() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-xl font-bold text-foreground">زملائي في الحلقة</h1>
-      <p className="text-sm text-muted-foreground">أسماء طلاب حلقتك.</p>
+    <div className="space-y-5">
+      <header>
+        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[38px]" : "text-[34px]"}`}>زملائي في الحلقة</h1>
+        <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>أسماء طلاب حلقتك.</p>
+      </header>
 
-      {state.status === "loading" && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
-      {state.status === "error" && <p className="text-sm text-destructive">تعذّر تحميل القائمة.</p>}
-      {state.status === "disabled" && (
-        <div className="rounded-2xl border border-border bg-surface p-6 text-center">
-          <p className="text-sm text-muted-foreground">عرض زملاء الحلقة غير مفعّل من معلّمك.</p>
+      {state.status === "loading" && (
+        <div role="status" className="space-y-2">
+          <span className="sr-only">جارٍ التحميل…</span>
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
         </div>
       )}
+      {state.status === "error" && (
+        <SurfaceCard padding="md" className="border-destructive">
+          <p role="alert" className={`text-destructive ${child ? "text-base" : "text-sm"}`}>تعذّر تحميل القائمة.</p>
+        </SurfaceCard>
+      )}
+      {state.status === "disabled" && <EmptyState title="عرض زملاء الحلقة غير مفعّل من معلّمك." />}
       {state.status === "ok" &&
         (state.names.length === 0 ? (
-          <p className="text-sm text-muted-foreground">لا يوجد طلاب بعد.</p>
+          <EmptyState title="لا يوجد طلاب بعد." />
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {state.names.map((name, index) => (
-              <li
-                key={`${index}-${name}`}
-                className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3"
-              >
-                <span className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-ink">
-                  {(name || "ط").trim().charAt(0)}
-                </span>
-                <span className="min-w-0 truncate text-sm font-medium text-foreground">{name}</span>
-              </li>
-            ))}
-          </ul>
+          <SurfaceCard padding="xs">
+            <ul className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0">
+              {state.names.map((name, index) => (
+                <li
+                  key={`${index}-${name}`}
+                  className={`flex items-center gap-3.5 px-3 sm:border-b sm:border-border sm:last:border-b-0 ${
+                    child ? "min-h-[72px] py-3" : "min-h-16 py-2.5"
+                  }`}
+                >
+                  <span
+                    className={`tabular flex shrink-0 items-center justify-center bg-accent-soft font-bold text-accent-ink ${
+                      child ? "h-14 w-14 rounded-[18px] text-xl" : "h-11 w-11 rounded-[14px] text-base"
+                    }`}
+                  >
+                    {(name || "ط").trim().charAt(0)}
+                  </span>
+                  <span className={`min-w-0 flex-1 truncate font-semibold text-foreground ${child ? "text-[19px]" : "text-base"}`}>
+                    {name}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </SurfaceCard>
         ))}
     </div>
   );

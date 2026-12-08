@@ -1,5 +1,6 @@
 "use client";
 
+import { SurfaceCard } from "@/components/ds";
 import { REVIEW_TRACK_LABEL, type ReviewTrackCounts } from "@/lib/review-tracks";
 import type { ReviewTrack } from "@/lib/types";
 
@@ -23,8 +24,8 @@ export function ReviewTrackCountsCard({
   if (total === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
-      <h2 className="mb-2 text-sm font-semibold text-foreground">مراجعاتي بالمسار</h2>
+    <SurfaceCard padding="md">
+      <h2 className="mb-3 text-[15px] font-semibold text-foreground">مراجعاتي بالمسار</h2>
       <div className="grid grid-cols-2 gap-2.5">
         {(
           [
@@ -33,8 +34,8 @@ export function ReviewTrackCountsCard({
           ] as const
         ).map(([label, counts]) => (
           <div key={label} className="rounded-xl bg-accent-soft/60 p-3">
-            <p className="mb-1.5 text-[11px] font-semibold text-accent-ink">{label}</p>
-            <ul className="space-y-1 text-xs">
+            <p className="mb-1.5 text-xs font-semibold text-accent-ink">{label}</p>
+            <ul className="space-y-1 text-[13px]">
               <li className="flex items-center justify-between">
                 <span className="text-muted-foreground">{labels.sabqi}</span>
                 <span className="tabular font-semibold text-foreground">{counts.sabqi} ص</span>
@@ -53,7 +54,7 @@ export function ReviewTrackCountsCard({
           </div>
         ))}
       </div>
-    </div>
+    </SurfaceCard>
   );
 }
 
@@ -81,7 +82,7 @@ export function ReviewTrackSelect({
       value={value ?? ""}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value === "sabqi" || e.target.value === "manzil" ? e.target.value : null)}
-      className="tabular cursor-pointer rounded-lg border border-border bg-surface px-2 py-1 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+      className="tabular min-h-11 cursor-pointer rounded-lg border border-border bg-surface px-2 py-1 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
       aria-label="مسار المراجعة"
     >
       <option value="">بلا تصنيف</option>

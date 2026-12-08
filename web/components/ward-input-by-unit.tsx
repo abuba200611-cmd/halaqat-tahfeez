@@ -94,7 +94,7 @@ export function wardHifzBody(
 }
 
 const FIELD =
-  "tabular mt-1 w-full rounded-xl border border-border bg-surface px-3 py-3 text-base text-foreground outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tabular mt-1 min-h-12 w-full rounded-xl border border-border bg-surface px-3 py-3 text-base text-foreground outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
  * قسم الحفظ كاملاً بحسب وحدة الفئة — بديل مباشر لـAyahRangeField بنموذج
@@ -172,7 +172,7 @@ export function WardInputByUnit({
               const juz = juzToPages(juzNumber, juzNumber);
               onChange({ ...value, pages: { from: String(juz.from), to: String(juz.to) } });
             }}
-            className="tabular min-h-9 min-w-11 cursor-pointer rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground transition-colors duration-200 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="tabular min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground transition-colors duration-200 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             جزء {juzNumber}
           </button>

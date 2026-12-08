@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AyahRangeInputs } from "@/components/ayah-range-field";
+import { EmptyState, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { useIsChildStudent } from "@/components/use-is-child-student";
+import { Button } from "@/components/ui";
 import { RecitationCard } from "@/components/recitation-card";
 import {
   RECITATION_MAX_BYTES,
@@ -61,6 +64,7 @@ function extensionOf(mime: string): string {
 }
 
 export default function StudentRecitationsPage() {
+  const child = useIsChildStudent();
   const [range, setRange] = useState<AyahRangeInput>(EMPTY_RANGE);
   const [clip, setClip] = useState<Clip | null>(null);
   const [recording, setRecording] = useState(false);
@@ -249,84 +253,89 @@ export default function StudentRecitationsPage() {
     }
   }
 
+  const btn = child ? "min-h-14 text-base" : "min-h-11 text-sm";
+
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-xl font-bold text-stone-800">تلاواتي</h1>
-
-      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-stone-700">تلاوة جديدة</h2>
-        <AyahRangeInputs idPrefix="recitation" value={range} onChange={setRange} error={rangeError} pageLabel={null} />
-
-        <div className="space-y-2">
-          {recording ? (
-            <div className="flex items-center gap-3">
-              <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" aria-hidden="true" />
-              <span className="tabular text-sm font-semibold text-stone-700" aria-live="off">
-                {formatDuration(elapsed)} / {formatDuration(RECITATION_MAX_SECONDS)}
-              </span>
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="cursor-pointer rounded-xl bg-destructive px-4 py-2 text-sm font-bold text-white hover:bg-destructive"
-              >
-                إيقاف
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={startRecording}
-                disabled={sending}
-                className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {clip ? "إعادة التسجيل" : "ابدأ التسجيل"}
-              </button>
-              <label className="cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">
-                رفع ملف صوتي
-                <input type="file" accept="audio/*" onChange={onPickFile} disabled={sending} className="sr-only" />
-              </label>
-            </div>
-          )}
-
-          {clip && !recording && (
-            <div className="space-y-1.5">
-              <audio controls src={clip.url} className="h-10 w-full" />
-              <p className="tabular text-xs text-stone-500">المدة {formatDuration(clip.durationSec)}</p>
-            </div>
-          )}
-        </div>
-
-        {error && (
-          <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        {notice && <p className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">{notice}</p>}
-
-        <button
-          type="button"
-          onClick={send}
-          disabled={!canSend}
-          className="w-full cursor-pointer rounded-xl bg-success px-4 py-2.5 text-sm font-bold text-white hover:bg-success disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {sending ? "جارٍ الإرسال…" : "إرسال للمعلّم"}
-        </button>
-        <p className="text-[11px] text-stone-400">
-          أقصى مدة 3 دقائق، وحتى {RECITATIONS_PER_DAY} تلاوات في اليوم.
+    <div className={child ? "space-y-7" : "space-y-6"}>
+      <header>
+        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[40px]" : "text-[34px]"}`}>تلاواتي</h1>
+        <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
+          سجّل تلاوتك أو ارفعها، ثم أرسلها لمعلّمك.
         </p>
+      </header>
+
+      <section aria-labelledby="recitation-new-title">
+        <SectionTitle id="recitation-new-title">تلاوة جديدة</SectionTitle>
+        <SurfaceCard padding="md" className="space-y-4">
+          <AyahRangeInputs idPrefix="recitation" value={range} onChange={setRange} error={rangeError} pageLabel={null} />
+
+          <div className="space-y-3">
+            {recording ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" aria-hidden="true" />
+                <span className={`tabular font-semibold text-foreground ${child ? "text-lg" : "text-sm"}`} aria-live="off">
+                  {formatDuration(elapsed)} / {formatDuration(RECITATION_MAX_SECONDS)}
+                </span>
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className={`ink-press cursor-pointer rounded-md bg-destructive px-5 font-semibold text-on-primary transition-colors hover:bg-destructive-hover duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${btn}`}
+                >
+                  إيقاف
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button onClick={startRecording} disabled={sending} className={`px-5 ${btn}`}>
+                  {clip ? "إعادة التسجيل" : "ابدأ التسجيل"}
+                </Button>
+                <label
+                  className={`ink-press inline-flex cursor-pointer items-center rounded-md border border-border bg-surface px-5 font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${btn}`}
+                >
+                  رفع ملف صوتي
+                  <input type="file" accept="audio/*" onChange={onPickFile} disabled={sending} className="sr-only" />
+                </label>
+              </div>
+            )}
+
+            {clip && !recording && (
+              <div className="space-y-1.5">
+                <audio controls src={clip.url} className="h-11 w-full" />
+                <p className="tabular text-xs text-muted-foreground">المدة {formatDuration(clip.durationSec)}</p>
+              </div>
+            )}
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {notice && <p className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">{notice}</p>}
+
+          <Button onClick={send} disabled={!canSend} className={`w-full ${child ? "min-h-14 text-base" : "min-h-12 text-base"}`}>
+            {sending ? "جارٍ الإرسال…" : "إرسال للمعلّم"}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            أقصى مدة 3 دقائق، وحتى {RECITATIONS_PER_DAY} تلاوات في اليوم.
+          </p>
+        </SurfaceCard>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-stone-700">تلاواتي السابقة</h2>
+      <section aria-labelledby="recitation-prev-title">
+        <SectionTitle id="recitation-prev-title">تلاواتي السابقة</SectionTitle>
         {items === null && !loadFailed ? (
-          <p className="text-sm text-stone-500">جارٍ التحميل…</p>
+          <div className="space-y-2" role="status" aria-label="جارٍ التحميل">
+            {[0, 1].map((i) => (
+              <Skeleton key={i} className="h-24" />
+            ))}
+          </div>
         ) : loadFailed && items === null ? (
-          <p className="text-sm text-destructive">تعذّر تحميل التلاوات.</p>
-        ) : items && items.length === 0 ? (
-          <p className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-500">
-            لم ترسل أي تلاوة بعد.
+          <p role="alert" className="text-sm text-destructive">
+            تعذّر تحميل التلاوات.
           </p>
+        ) : items && items.length === 0 ? (
+          <EmptyState title="لم ترسل أي تلاوة بعد." />
         ) : (
           <ul className="space-y-2">
             {items?.map((r) => (

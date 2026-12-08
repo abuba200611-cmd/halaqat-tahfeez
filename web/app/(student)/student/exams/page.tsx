@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EmptyState, Pill, Skeleton, SurfaceCard } from "@/components/ds";
 import { useStudentSession } from "@/components/student-gate";
+import { useStudentNav } from "@/components/student-nav-context";
+import { isChildStudent } from "@/lib/student-nav";
 import { ERROR_KINDS, ERROR_LABELS, juzRangeLabel, type ErrorKind } from "@/lib/mosque/exams";
 
 /*
@@ -25,6 +28,8 @@ type ExamResult = {
 
 export default function StudentExamsPage() {
   const student = useStudentSession();
+  const nav = useStudentNav();
+  const child = nav ? isChildStudent(nav) : false;
   const studentId = student?.id ?? null;
   const [results, setResults] = useState<ExamResult[] | null>(null);
 
@@ -45,65 +50,72 @@ export default function StudentExamsPage() {
   }, [studentId]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-xl font-bold text-stone-800">اختباراتي</h1>
-      <p className="text-sm text-stone-500">نتائج اختبارات الحفظ التي تُعلنها لجنة الاختبار.</p>
+    <div className="space-y-5">
+      <header>
+        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[38px]" : "text-[34px]"}`}>اختباراتي</h1>
+        <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
+          نتائج اختبارات الحفظ التي تُعلنها لجنة الاختبار.
+        </p>
+      </header>
 
       {results === null ? (
-        <p className="text-sm text-stone-500">جارٍ التحميل…</p>
-      ) : results.length === 0 ? (
-        <div className="space-y-2 rounded-2xl border border-stone-200 bg-white p-6 text-center">
-          <p className="font-naskh text-lg font-bold text-stone-700">لا نتائج بعد</p>
-          <p className="text-sm text-stone-500">حين ترشّحك حلقتك لاختبار وتُعلن نتيجته ستجدها هنا.</p>
+        <div role="status" className="space-y-3">
+          <span className="sr-only">جارٍ التحميل…</span>
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
         </div>
+      ) : results.length === 0 ? (
+        <EmptyState title="لا نتائج بعد" text="حين ترشّحك حلقتك لاختبار وتُعلن نتيجته ستجدها هنا." />
       ) : (
-        results.map((result) => <ResultCard key={result.id} result={result} />)
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          {results.map((result) => (
+            <ResultCard key={result.id} result={result} child={child} />
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
-function ResultCard({ result }: { result: ExamResult }) {
+function ResultCard({ result, child }: { result: ExamResult; child: boolean }) {
+  const percent = Math.min(100, Math.round((result.score / result.maxScore) * 100));
   return (
-    <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="font-display text-lg font-bold text-stone-800">
+    <SurfaceCard padding="md" className="space-y-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className={`font-display font-bold leading-tight ${child ? "text-xl" : "text-lg"}`}>
             {result.typeName} — {juzRangeLabel(result.juzFrom, result.juzTo)}
           </h2>
-          <p className="text-xs text-stone-500">
+          <p className={`mt-1 text-muted-foreground ${child ? "text-sm" : "text-[13px]"}`}>
             بتاريخ {result.sessionDate}
             {result.examinerName ? ` • الممتحن: ${result.examinerName}` : ""}
           </p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-sm font-bold ${
-            result.passed ? "bg-success-soft text-success" : "bg-destructive-soft text-destructive"
-          }`}
-        >
-          {result.passed ? "ناجح 🎉" : "لم يُجتز"}
-        </span>
+        {result.passed ? (
+          <Pill tone="ok">ناجح 🎉</Pill>
+        ) : (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-destructive-soft px-2.5 py-1 text-xs font-semibold text-destructive">
+            لم يُجتز
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-stone-100">
-          <div
-            className={`h-full ${result.passed ? "bg-success" : "bg-destructive"}`}
-            style={{ width: `${Math.min(100, Math.round((result.score / result.maxScore) * 100))}%` }}
-          />
+        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full ${result.passed ? "bg-success" : "bg-destructive"}`} style={{ width: `${percent}%` }} />
         </div>
-        <span className="tabular text-sm font-bold text-stone-700">
+        <span className={`tabular font-bold text-foreground ${child ? "text-base" : "text-sm"}`}>
           {result.score} من {result.maxScore}
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-2 text-xs text-stone-600">
+      <div className={`flex flex-wrap gap-2 text-muted-foreground ${child ? "text-sm" : "text-xs"}`}>
         {ERROR_KINDS.map((kind) => (
-          <span key={kind} className="rounded-lg bg-stone-50 px-2 py-1">
-            {ERROR_LABELS[kind]}: <span className="tabular font-bold">{result.errors[kind] ?? 0}</span>
+          <span key={kind} className="rounded-lg bg-muted px-2.5 py-1.5">
+            {ERROR_LABELS[kind]}: <span className="tabular font-bold text-foreground">{result.errors[kind] ?? 0}</span>
           </span>
         ))}
       </div>
-    </section>
+    </SurfaceCard>
   );
 }
