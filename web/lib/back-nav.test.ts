@@ -3,7 +3,7 @@ import { canGoBackInApp, pushPath, resolveBack } from "./back-nav";
 
 describe("resolveBack", () => {
   it("hides on every role home and /welcome", () => {
-    for (const p of ["/", "/student", "/parent", "/mosque", "/association", "/dev", "/welcome"]) {
+    for (const p of ["/", "/student", "/parent", "/mosque", "/dev", "/welcome"]) {
       expect(resolveBack(p).show, p).toBe(false);
     }
   });
@@ -36,17 +36,11 @@ describe("resolveBack", () => {
     expect(resolveBack("/mosque/5/halaqah/8").fallback).toBe("/mosque/5");
     expect(resolveBack("/mosque/5/evaluation/criteria").fallback).toBe("/mosque/5/evaluation");
   });
-  it("association", () => {
-    expect(resolveBack("/association/visits").fallback).toBe("/association");
-    expect(resolveBack("/association/visits/3").fallback).toBe("/association/visits");
-    expect(resolveBack("/association/visits/3/print").fallback).toBe("/association/visits/3");
-    expect(resolveBack("/association/mosques/2").fallback).toBe("/association");
-  });
   it("dev", () => {
     expect(resolveBack("/dev/users").fallback).toBe("/dev");
   });
   it("public", () => {
-    for (const p of ["/login", "/signup", "/register-mosque", "/forgot-password", "/mosque-login", "/association-login", "/j/4", "/verify/abc"]) {
+    for (const p of ["/login", "/signup", "/register-mosque", "/forgot-password", "/mosque-login", "/j/4", "/verify/abc"]) {
       expect(resolveBack(p), p).toEqual({ show: true, fallback: "/welcome" });
     }
     expect(resolveBack("/j/4/schedule").fallback).toBe("/j/4");

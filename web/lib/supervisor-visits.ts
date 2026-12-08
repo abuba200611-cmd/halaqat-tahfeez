@@ -93,9 +93,16 @@ export function isVisitStatus(value: unknown): value is VisitStatus {
   return value === "scheduled" || value === "done" || value === "cancelled";
 }
 
-export function isVisitorKind(value: unknown): value is "association_admin" | "mosque_admin" {
-  return value === "association_admin" || value === "mosque_admin";
-}
+/**
+ * نوع الزائر: الجدولة الجديدة مدير الجامع دائماً. «association_admin» يبقى للقراءة
+ * فقط (صفوف قديمة بالقاعدة) ليظهر عنوانها «مشرف الجمعية» ولا يُكتب أبداً.
+ */
+export type VisitorKind = "association_admin" | "mosque_admin";
+
+export const VISITOR_KIND_LABELS: Record<VisitorKind, string> = {
+  association_admin: "مشرف الجمعية",
+  mosque_admin: "إدارة الجامع",
+};
 
 // ————— تواريخ —————
 
@@ -193,23 +200,11 @@ export function computeOverallScore(criteria: VisitCriterion[], scores: VisitSco
 // ————— جسم جدولة زيارة —————
 
 export type ParsedScheduleVisitBody =
-  | { ok: true; mosqueId?: number; halaqahId: number; scheduledFor: string }
+  | { ok: true; halaqahId: number; scheduledFor: string }
   | { ok: false; error: string };
 
-/**
- * جسم جدولة زيارة: { halaqahId, scheduledFor, mosqueId? } — mosqueId لازم
- * فقط لجدولة الجمعية (يتحقَّق انتماؤه لها خادمياً)، ومدير الجامع لا يرسله
- * (جامعه من مسار الطلب نفسه).
- */
-export function parseScheduleVisitBody(
-  body: unknown,
-  opts: { requireMosqueId: true },
-): { ok: true; mosqueId: number; halaqahId: number; scheduledFor: string } | { ok: false; error: string };
-export function parseScheduleVisitBody(
-  body: unknown,
-  opts?: { requireMosqueId?: false },
-): { ok: true; mosqueId?: undefined; halaqahId: number; scheduledFor: string } | { ok: false; error: string };
-export function parseScheduleVisitBody(body: unknown, opts: { requireMosqueId?: boolean } = {}): ParsedScheduleVisitBody {
+/** جسم جدولة زيارة: { halaqahId, scheduledFor } — جامع الزيارة من مسار الطلب نفسه لا من الجسم */
+export function parseScheduleVisitBody(body: unknown): ParsedScheduleVisitBody {
   const raw = asObject(body);
   const halaqahId = typeof raw.halaqahId === "number" && Number.isInteger(raw.halaqahId) && raw.halaqahId > 0
     ? raw.halaqahId
@@ -217,14 +212,7 @@ export function parseScheduleVisitBody(body: unknown, opts: { requireMosqueId?: 
   if (halaqahId === null) return { ok: false, error: "معرّف الحلقة غير صالح" };
   const scheduledFor = parseScheduledFor(raw.scheduledFor);
   if (scheduledFor === null) return { ok: false, error: "موعد الزيارة لازم يكون تاريخاً حقيقياً ضمن سنة من اليوم" };
-
-  if (opts.requireMosqueId) {
-    const mosqueId =
-      typeof raw.mosqueId === "number" && Number.isInteger(raw.mosqueId) && raw.mosqueId > 0 ? raw.mosqueId : null;
-    if (mosqueId === null) return { ok: false, error: "معرّف الجامع غير صالح" };
-    return { ok: true, mosqueId, halaqahId, scheduledFor };
-  }
-  return { ok: true, mosqueId: undefined, halaqahId, scheduledFor };
+  return { ok: true, halaqahId, scheduledFor };
 }
 
 /** إجراء على زيارة قائمة: حفظ مسوّدة، إنهاء، إلغاء، أو إعادة فتح */

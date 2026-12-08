@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AuthCard, AuthShell } from "./auth-shell";
 import { BrandLockup } from "./brand";
@@ -8,7 +8,6 @@ import { CheckCircleIcon } from "./icons";
 import { parseMosqueRegistrationBody } from "@/lib/mosque-registration";
 import { PrivacyConsentField } from "./privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
-import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "./latin-hint";
 
 /*
@@ -30,8 +29,6 @@ type Form = {
   username: string;
   password: string;
   confirmPassword: string;
-  associationName: string;
-  associationId: string;
 };
 
 const EMPTY: Form = {
@@ -43,8 +40,6 @@ const EMPTY: Form = {
   username: "",
   password: "",
   confirmPassword: "",
-  associationName: "",
-  associationId: "",
 };
 
 export function RegisterMosqueForm() {
@@ -56,16 +51,6 @@ export function RegisterMosqueForm() {
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const usernameHint = useLatinUsername();
   const emailHint = useLatinUsername();
-  const [associations, setAssociations] = useState<{ id: number; name: string }[]>([]);
-
-  useEffect(() => {
-    // الجمعيات موقوفة مؤقتاً (lib/features.ts): القائمة فارغة فيختفي حقل الجمعية
-    if (!ASSOCIATIONS_ENABLED) return;
-    fetch("/api/associations/public")
-      .then((res) => (res.ok ? res.json() : { associations: [] }))
-      .then((d: { associations?: { id: number; name: string }[] }) => setAssociations(d.associations ?? []))
-      .catch(() => {});
-  }, []);
 
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -181,19 +166,6 @@ export function RegisterMosqueForm() {
             <input value={form.confirmPassword} onChange={set("confirmPassword")} required type="password" autoComplete="new-password" {...latinInputProps} className={`${cls("confirmPassword")} text-left`} />
             <PasswordHint value={form.confirmPassword} />
           </Field>
-          {associations.length > 0 && (
-            <Field label="جمعيتك (اختياري) — يبقى الربط بانتظار موافقة الجمعية">
-              <select value={form.associationId} onChange={set("associationId")} className={cls("associationId")}>
-                <option value="" className="text-black">بلا جمعية</option>
-                {associations.map((a) => (
-                  <option key={a.id} value={a.id} className="text-black">
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-
           <PrivacyConsentField checked={privacyConsent} onChange={setPrivacyConsent} invalid={badField === "privacyConsent"} />
 
           {error && (

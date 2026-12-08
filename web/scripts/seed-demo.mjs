@@ -66,7 +66,6 @@ async function introspect(c) {
 
 /** الأقسام ومتطلبات جداولها — الناقص يُتخطى ويُبلَّغ عنه */
 const SECTIONS = {
-  association: ["associations"],
   mosque_features: ["mosque_features"],
   teachers: ["teachers"],
   students: ["students"],
@@ -168,7 +167,7 @@ async function dryRun() {
     log("-- المتطلبات --");
     for (const t of REQUIRED_CORE) log(`  ${schema.tables.has(t) ? "OK     " : "ناقص  "} جدول ${t}`);
     const coreOk = REQUIRED_CORE.every((t) => schema.tables.has(t));
-    for (const [table, column] of [["halaqahs", "mosque_id"], ["halaqahs", "capacity"], ["mosques", "association_id"], ["ward_review_segments", "track"], ["ward_logs", "error_counts"], ["attendance", "checkin_source"]]) {
+    for (const [table, column] of [["halaqahs", "mosque_id"], ["halaqahs", "capacity"], ["ward_review_segments", "track"], ["ward_logs", "error_counts"], ["attendance", "checkin_source"]]) {
       if (schema.tables.has(table)) log(`  ${hasCol(schema, table, column) ? "OK     " : "ناقص  "} عمود ${table}.${column}`);
     }
     log(`  جدول التتبّع demo_seed_rows: ${schema.tables.has("demo_seed_rows") ? "موجود" : "سيُنشأ عند --apply (CREATE TABLE IF NOT EXISTS)"}`);
@@ -188,12 +187,9 @@ async function dryRun() {
 
     // تصادم أسماء
     if (coreOk) {
-      const names = plan.mosques.map((m) => m.name).concat([plan.association.name]);
+      const names = plan.mosques.map((m) => m.name);
       const clashM = await c.query("SELECT name FROM mosques WHERE name = ANY($1)", [names]);
-      const clashA = schema.tables.has("associations")
-        ? await c.query("SELECT name FROM associations WHERE name = ANY($1)", [names])
-        : { rowCount: 0, rows: [] };
-      const clash = { rowCount: clashM.rowCount + clashA.rowCount, rows: [...clashM.rows.map(() => ({ t: "mosques" })), ...clashA.rows.map(() => ({ t: "associations" }))] };
+      const clash = { rowCount: clashM.rowCount, rows: clashM.rows.map(() => ({ t: "mosques" })) };
       const marked = schema.tables.has("demo_seed_rows")
         ? (await c.query(`SELECT 1 FROM demo_seed_rows WHERE table_name = $1`, [MARKER_TABLE])).rowCount > 0
         : false;
@@ -233,9 +229,8 @@ async function dryRun() {
 
     log("");
     log("-- الأسماء --");
-    log(`  الجمعية: ${plan.association.name}`);
     for (const m of plan.mosques) {
-      log(`  ${m.name}${m.linkedToAssociation ? "  [مرتبط بالجمعية]" : ""}`);
+      log(`  ${m.name}`);
       log(`    مزايا مفعّلة: ${m.featuresOn.join(", ")}`);
       log(`    مزايا مطفأة: ${m.featuresOff.join(", ")}`);
       for (const h of plan.halaqat.filter((x) => x.mosque === m.key)) {
@@ -287,26 +282,13 @@ async function apply() {
     // لا نتبنّى صفوفاً قائمة بنفس الأسماء
     const clashM = await c.query(`SELECT id FROM mosques WHERE name = ANY($1)`, [plan.mosques.map((m) => m.name)]);
     if (clashM.rowCount) throw new Error("يوجد جامع قائم بنفس اسم جامع تجريبي لم يُنشأ بهذا السكربت — رفض.");
-    if (enabled.association) {
-      const clashA = await c.query(`SELECT id FROM associations WHERE name = $1`, [plan.association.name]);
-      if (clashA.rowCount) throw new Error("توجد جمعية قائمة بنفس اسم الجمعية التجريبية — رفض.");
-    }
     const clashT = await c.query(`SELECT 1 FROM teachers WHERE username LIKE 'demo-teacher-%@example.invalid'`);
     if (clashT.rowCount) throw new Error("توجد حسابات معلّمين تجريبية سابقة غير مسجّلة — رفض.");
 
-    // — الجمعية والجوامع —
-    let associationId = null;
-    if (enabled.association) {
-      const a = await c.query(`INSERT INTO associations (name) VALUES ($1) RETURNING id`, [plan.association.name]);
-      associationId = a.rows[0].id;
-      await track(c, "associations", [{ id: associationId }]);
-    }
+    // — الجوامع (بلا ربط بأي جهة) —
     const mosqueId = {};
     for (const m of plan.mosques) {
-      const withAssoc = associationId !== null && m.linkedToAssociation && hasCol(schema, "mosques", "association_id");
-      const r = withAssoc
-        ? await c.query(`INSERT INTO mosques (name, association_id) VALUES ($1, $2) RETURNING id`, [m.name, associationId])
-        : await c.query(`INSERT INTO mosques (name) VALUES ($1) RETURNING id`, [m.name]);
+      const r = await c.query(`INSERT INTO mosques (name) VALUES ($1) RETURNING id`, [m.name]);
       mosqueId[m.key] = r.rows[0].id;
     }
     await track(c, "mosques", Object.values(mosqueId).map((id) => ({ id })));
@@ -497,9 +479,9 @@ async function apply() {
     if (enabled.visits) {
       for (const v of plan.visits) {
         const r = await c.query(
-          `INSERT INTO supervisor_visits (association_id, mosque_id, halaqah_id, visitor_kind, visitor_id, visitor_name, scheduled_for, visited_at, status, overall_score, notes, recommendations)
-           VALUES ($1,$2,$3,$4,NULL,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-          [v.association ? associationId : null, mosqueId[v.mosque], halaqahId[v.halaqah], v.visitorKind, v.visitorName, v.scheduledFor, v.visitedAt, v.status, v.overallScore, v.notes, v.recommendations],
+          `INSERT INTO supervisor_visits (mosque_id, halaqah_id, visitor_kind, visitor_id, visitor_name, scheduled_for, visited_at, status, overall_score, notes, recommendations)
+           VALUES ($1,$2,'mosque_admin',NULL,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+          [mosqueId[v.mosque], halaqahId[v.halaqah], v.visitorName, v.scheduledFor, v.visitedAt, v.status, v.overallScore, v.notes, v.recommendations],
         );
         const visitId = r.rows[0].id;
         await track(c, "supervisor_visits", [{ id: visitId }]);
@@ -582,7 +564,6 @@ async function remove() {
     // ١) التحقق من الوسم قبل أي حذف
     const nameChecks = [
       ["mosques", "name", ids("mosques")],
-      ["associations", "name", ids("associations")],
       ["halaqahs", "name", ids("halaqahs")],
       ["teachers", "teacher_name", ids("teachers")],
       ["mosque_registrations", "name", ids("mosque_registrations")],
@@ -643,8 +624,6 @@ async function remove() {
       }
       bump("mosques", (await c.query(`DELETE FROM mosques WHERE id = ANY($1::int[])`, [mosqueIds])).rowCount);
     }
-    const assocIds = ids("associations");
-    if (assocIds.length && schema.tables.has("associations")) bump("associations", (await c.query(`DELETE FROM associations WHERE id = ANY($1::int[])`, [assocIds])).rowCount);
 
     // ٥) المقارنة: أي جدول تغيّر عدّه بما لا يطابق المتوقّع = حذف متتالٍ غير موسوم
     const after = await countAll();

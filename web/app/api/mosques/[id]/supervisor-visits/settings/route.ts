@@ -6,7 +6,7 @@ import { getVisitCriteria, setVisitCriteria } from "@/lib/supervisor-visits-db";
 /*
   B4 — معايير تقييم الزيارات لهذا الجامع: الافتراضيات بالكود، وهنا تُقرأ
   الإعدادات الحالية وتُحفظ تجاوزاتها (mosque_settings مفتاح "visit_criteria").
-  تسري على زيارات الجامع كلها — مسجَّلة من إدارته أو من جمعيته.
+  تسري على زيارات الجامع كلها.
 */
 
 type RouteContext = { params: Promise<{ id: string }> };

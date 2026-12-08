@@ -8,7 +8,7 @@ import type { MosqueRegistrationInput, RegistrationRequestStatus } from "@/lib/m
 /*
   طبقة بيانات طلبات تسجيل الجوامع. الموافقة ترانزاكشن واحدة: قفل الطلب
   (FOR UPDATE) ← إنشاء الجامع ← مديره (+ هويته الموحّدة عبر ensureMosqueAdminIdentity
-  نفسها التي يستخدمها upsertMosqueAdmin) ← ربط الجمعية ← حالة الطلب ← سجل التدقيق.
+  نفسها التي يستخدمها upsertMosqueAdmin) ← حالة الطلب ← سجل التدقيق.
   القفل + فحص الحالة يجعلانها idempotent: الموافقة الثانية لا تنشئ شيئاً.
 */
 
@@ -20,11 +20,9 @@ export type RegistrationRequest = {
   phone: string;
   email: string;
   username: string;
-  associationName: string;
   status: RegistrationRequestStatus;
   rejectReason: string | null;
   mosqueId: number | null;
-  associationId: number | null;
   createdAt: string;
   decidedAt: string | null;
 };
@@ -40,18 +38,16 @@ function rowToRequest(r: Record<string, unknown>): RegistrationRequest {
     phone: r.phone as string,
     email: r.email as string,
     username: r.username as string,
-    associationName: r.association_name as string,
     status: r.status as RegistrationRequestStatus,
     rejectReason: (r.reject_reason as string | null) ?? null,
     mosqueId: num(r.mosque_id),
-    associationId: num(r.association_id),
     createdAt: iso(r.created_at) as string,
     decidedAt: iso(r.decided_at),
   };
 }
 
-const COLUMNS = `id, mosque_name, city, applicant_name, phone, email, username, association_name,
-  status, reject_reason, mosque_id, association_id, created_at, decided_at`;
+const COLUMNS = `id, mosque_name, city, applicant_name, phone, email, username,
+  status, reject_reason, mosque_id, created_at, decided_at`;
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: string }).code === "23505";
@@ -76,23 +72,13 @@ export async function createRegistrationRequest(
 ): Promise<CreateRequestResult> {
   if (await usernameTaken(input.username)) return { ok: false, code: "username_taken" };
   try {
-    // العمود requested_association_id (ترحيل D1) لا يُلمس إلا عند اختيار جمعية
-    const rows = input.associationId
-      ? await db().sql`
-          INSERT INTO mosque_registration_requests
-            (mosque_name, city, applicant_name, phone, email, username, password_hash, association_name,
-             requested_association_id)
-          VALUES (${input.mosqueName}, ${input.city}, ${input.applicantName}, ${input.phone}, ${input.email},
-                  ${input.username}, ${passwordHash}, ${input.associationName}, ${input.associationId})
-          RETURNING id
-        `
-      : await db().sql`
-          INSERT INTO mosque_registration_requests
-            (mosque_name, city, applicant_name, phone, email, username, password_hash, association_name)
-          VALUES (${input.mosqueName}, ${input.city}, ${input.applicantName}, ${input.phone}, ${input.email},
-                  ${input.username}, ${passwordHash}, ${input.associationName})
-          RETURNING id
-        `;
+    const rows = await db().sql`
+      INSERT INTO mosque_registration_requests
+        (mosque_name, city, applicant_name, phone, email, username, password_hash)
+      VALUES (${input.mosqueName}, ${input.city}, ${input.applicantName}, ${input.phone}, ${input.email},
+              ${input.username}, ${passwordHash})
+      RETURNING id
+    `;
     return { ok: true, id: Number(rows[0].id) };
   } catch (error) {
     // سباق بين فحص الاسم والإدراج: الفهرس الفريد للمعلّق هو الحَكَم
@@ -139,8 +125,8 @@ export async function loginRequestStatus(username: string, password: string): Pr
 }
 
 export type ApproveResult =
-  | { ok: true; mosqueId: number; adminId: number; associationId: number | null }
-  | { ok: false; code: "not_found" | "already_decided" | "username_taken" | "association_not_found" };
+  | { ok: true; mosqueId: number; adminId: number }
+  | { ok: false; code: "not_found" | "already_decided" | "username_taken" };
 
 type Tx = { query: (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };
 
@@ -151,14 +137,8 @@ async function writeAudit(client: Tx, action: string, id: number, details: Recor
   );
 }
 
-/**
- * يوافق على طلب معلّق. associationId الممرَّر صراحةً يتقدّم على المطابقة
- * بالاسم؛ وإلا نطابق association_name بجمعية واحدة بالضبط دون حساسية لحالة الأحرف.
- */
-export async function approveRegistrationRequest(
-  id: number,
-  options: { associationId?: number | null } = {},
-): Promise<ApproveResult> {
+/** يوافق على طلب معلّق: ينشئ الجامع ومديره (الجامع بلا ربط بأي جهة). */
+export async function approveRegistrationRequest(id: number): Promise<ApproveResult> {
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
@@ -184,25 +164,9 @@ export async function approveRegistrationRequest(
       return { ok: false, code: "username_taken" };
     }
 
-    let associationId: number | null = null;
-    if (options.associationId !== undefined && options.associationId !== null) {
-      const assoc = await client.query(`SELECT id FROM associations WHERE id = $1`, [options.associationId]);
-      if (assoc.rows.length === 0) {
-        await client.query("ROLLBACK");
-        return { ok: false, code: "association_not_found" };
-      }
-      associationId = Number(assoc.rows[0].id);
-    } else if ((req.association_name as string).trim()) {
-      const matches = await client.query(
-        `SELECT id FROM associations WHERE lower(btrim(name)) = lower(btrim($1)) LIMIT 2`,
-        [req.association_name],
-      );
-      if (matches.rows.length === 1) associationId = Number(matches.rows[0].id);
-    }
-
     const mosque = await client.query(
-      `INSERT INTO mosques (name, city, association_id) VALUES ($1, $2, $3) RETURNING id`,
-      [req.mosque_name, req.city, associationId],
+      `INSERT INTO mosques (name, city) VALUES ($1, $2) RETURNING id`,
+      [req.mosque_name, req.city],
     );
     const mosqueId = Number(mosque.rows[0].id);
     const admin = await client.query(
@@ -212,31 +176,15 @@ export async function approveRegistrationRequest(
     const adminId = Number(admin.rows[0].id);
     await ensureMosqueAdminIdentity(client, { id: adminId, mosqueId, username });
 
-    // جمعية اختارها مقدّم الطلب نفسه: ربط معلّق تقرره الجمعية (لا ربط مباشر).
-    // اختيار المطوّر الصريح أو مطابقة الاسم أعلاه يربطان فوراً كما كان.
-    let pendingLinkAssociationId: number | null = null;
-    const requestedAssociationId = req.requested_association_id ? Number(req.requested_association_id) : null;
-    if (requestedAssociationId && associationId === null) {
-      const exists = await client.query(`SELECT id FROM associations WHERE id = $1`, [requestedAssociationId]);
-      if (exists.rows.length > 0) {
-        await client.query(
-          `INSERT INTO mosque_association_links (mosque_id, association_id, requested_by)
-           VALUES ($1, $2, 'mosque') ON CONFLICT (mosque_id, association_id) DO NOTHING`,
-          [mosqueId, requestedAssociationId],
-        );
-        pendingLinkAssociationId = requestedAssociationId;
-      }
-    }
-
     await client.query(
       `UPDATE mosque_registration_requests
-       SET status = 'approved', mosque_id = $2, association_id = $3, decided_at = now()
+       SET status = 'approved', mosque_id = $2, decided_at = now()
        WHERE id = $1`,
-      [id, mosqueId, associationId],
+      [id, mosqueId],
     );
-    await writeAudit(client, "mosque_request.approve", id, { mosqueId, adminId, associationId, username, pendingLinkAssociationId });
+    await writeAudit(client, "mosque_request.approve", id, { mosqueId, adminId, username });
     await client.query("COMMIT");
-    return { ok: true, mosqueId, adminId, associationId };
+    return { ok: true, mosqueId, adminId };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     if (isUniqueViolation(error)) return { ok: false, code: "username_taken" };

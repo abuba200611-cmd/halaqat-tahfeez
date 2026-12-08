@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /*
   طبقة بيانات طلبات تسجيل الجوامع: نحاكي @netlify/database (sql + pool) ونلتقط
   الاستعلامات. نثبت: تفرّد اسم المستخدم (مدير قائم / طلب معلّق / سباق الفهرس)،
-  الموافقة ذرّية وidempotent (الثانية لا تنشئ ولا تكتب)، الرفض، ومطابقة الجمعية.
+  الموافقة ذرّية وidempotent (الثانية لا تنشئ ولا تكتب)، الرفض، وإنشاء الجامع بلا ربط.
 */
 
 const state = vi.hoisted(() => ({
@@ -13,7 +13,6 @@ const state = vi.hoisted(() => ({
   clientCalls: [] as { text: string; params: unknown[] }[],
   request: null as Record<string, unknown> | null,
   adminExists: false,
-  assocRows: [] as Record<string, unknown>[],
   released: 0,
 }));
 
@@ -33,7 +32,6 @@ vi.mock("@netlify/database", () => ({
             return { rows: state.request ? [state.request] : [] };
           }
           if (text.includes("FROM mosque_admins")) return { rows: state.adminExists ? [{ "?column?": 1 }] : [] };
-          if (text.includes("FROM associations")) return { rows: state.assocRows };
           if (text.includes("INSERT INTO mosques")) return { rows: [{ id: 11 }] };
           if (text.includes("INSERT INTO mosque_admins")) return { rows: [{ id: 22 }] };
           return { rows: [] };
@@ -63,7 +61,6 @@ const INPUT = {
   email: "a@b.co",
   username: "noor",
   password: "ignored",
-  associationName: "",
 };
 
 const pendingRow = (over: Record<string, unknown> = {}) => ({
@@ -72,7 +69,6 @@ const pendingRow = (over: Record<string, unknown> = {}) => ({
   city: "الرياض",
   username: "noor",
   password_hash: "hash:secret123",
-  association_name: "",
   status: "pending",
   ...over,
 });
@@ -87,7 +83,6 @@ beforeEach(() => {
   state.clientCalls = [];
   state.request = null;
   state.adminExists = false;
-  state.assocRows = [];
   state.released = 0;
   identityMock.ensureMosqueAdminIdentity.mockClear();
 });
@@ -124,7 +119,7 @@ describe("approveRegistrationRequest — ذرّية وidempotent", () => {
   it("موافقة: جامع + مدير بالبصمة المخزّنة + هوية + حالة + تدقيق، كلها بين BEGIN وCOMMIT", async () => {
     state.request = pendingRow();
     const result = await db.approveRegistrationRequest(5);
-    expect(result).toEqual({ ok: true, mosqueId: 11, adminId: 22, associationId: null });
+    expect(result).toEqual({ ok: true, mosqueId: 11, adminId: 22 });
 
     const t = texts();
     expect(t[0]).toBe("BEGIN");
@@ -179,31 +174,12 @@ describe("approveRegistrationRequest — ذرّية وidempotent", () => {
     expect(state.released).toBe(1);
   });
 
-  it("جمعية مطابقة بالاسم (واحدة بالضبط) تُربط تلقائياً", async () => {
-    state.request = pendingRow({ association_name: "جمعية الخير" });
-    state.assocRows = [{ id: 3 }];
-    const result = await db.approveRegistrationRequest(5);
-    expect(result).toMatchObject({ ok: true, associationId: 3 });
-    const mosqueInsert = state.clientCalls.find((c) => c.text.includes("INSERT INTO mosques"));
-    expect(mosqueInsert?.params[2]).toBe(3);
-  });
-
-  it("اسم جمعية يطابق أكثر من واحدة → لا ربط تلقائي", async () => {
-    state.request = pendingRow({ association_name: "الخير" });
-    state.assocRows = [{ id: 3 }, { id: 4 }];
-    expect(await db.approveRegistrationRequest(5)).toMatchObject({ ok: true, associationId: null });
-  });
-
-  it("جمعية مختارة صراحةً تتقدّم على الاسم؛ وغير الموجودة ترفض", async () => {
-    state.request = pendingRow({ association_name: "غيرها" });
-    state.assocRows = [{ id: 8 }];
-    expect(await db.approveRegistrationRequest(5, { associationId: 8 })).toMatchObject({ ok: true, associationId: 8 });
-
-    state.clientCalls = [];
+  it("الجامع يُنشأ بلا ربط بأي جهة (name وcity فقط)", async () => {
     state.request = pendingRow();
-    state.assocRows = [];
-    expect(await db.approveRegistrationRequest(5, { associationId: 99 })).toEqual({ ok: false, code: "association_not_found" });
-    expect(wrote("INSERT INTO mosques")).toBe(false);
+    await db.approveRegistrationRequest(5);
+    const mosqueInsert = state.clientCalls.find((c) => c.text.includes("INSERT INTO mosques"));
+    expect(mosqueInsert?.text).not.toMatch(/association/i);
+    expect(mosqueInsert?.params).toEqual(["جامع النور", "الرياض"]);
   });
 });
 

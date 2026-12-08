@@ -10,7 +10,6 @@ import { SettingsIcon } from "@/components/mosque/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { DataDeletionCard } from "@/components/data-deletion-card";
-import { MosqueLinkRequestsCard } from "@/components/mosque/link-requests-card";
 import { inputClass } from "@/components/mosque/mosque-page";
 import type { MosqueFeature } from "@/lib/mosque/db";
 import {
@@ -24,7 +23,6 @@ import {
 } from "@/lib/review-track-config";
 
 import { BackButton } from "@/components/back-button";
-import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 type Mosque = { id: number; name: string; city: string };
 type Role = "super" | "mosque" | null;
 
@@ -157,8 +155,6 @@ export default function MosqueSettingsPage() {
             </Link>
           </div>
         </Card>
-
-        {role === "mosque" && ASSOCIATIONS_ENABLED && <MosqueLinkRequestsCard />}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

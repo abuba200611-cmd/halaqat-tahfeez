@@ -4,15 +4,14 @@ import { useState } from "react";
 import { Badge, Button, Card } from "@/components/ui";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { RegistrationRequest } from "@/lib/mosque-registration-db";
-import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 
 /*
   طلبات تسجيل الجوامع: المعلّقة أولاً بأزرار موافقة (ينشئ الجامع ومديره
-  بترانزاكشن واحدة، مع ربط جمعية مطابقة بالاسم أو مختارة) ورفض بسبب. المبتوت
+  بترانزاكشن واحدة) ورفض بسبب. المبتوت
   فيها تبقى للمراجعة.
 */
 
-type Data = { requests: RegistrationRequest[]; pending: number; associations: { id: number; name: string }[] };
+type Data = { requests: RegistrationRequest[]; pending: number };
 
 const STATUS_LABEL = { pending: "معلّق", approved: "مقبول", rejected: "مرفوض" } as const;
 const STATUS_TONE = { pending: "warn", approved: "good", rejected: "neutral" } as const;
@@ -65,27 +64,16 @@ export default function DevMosqueRequestsPage() {
         </Card>
       )}
       {data && shown.length === 0 && <Card className="p-4 text-sm text-muted-foreground">لا طلبات في هذه الحالة.</Card>}
-      {data && shown.map((r) => <RequestCard key={r.id} request={r} associations={data.associations} onChanged={reload} />)}
+      {data && shown.map((r) => <RequestCard key={r.id} request={r} onChanged={reload} />)}
     </div>
   );
 }
 
-function RequestCard({
-  request: r,
-  associations,
-  onChanged,
-}: {
-  request: RegistrationRequest;
-  associations: Data["associations"];
-  onChanged: () => void;
-}) {
-  const [associationId, setAssociationId] = useState<string>("");
+function RequestCard({ request: r, onChanged }: { request: RegistrationRequest; onChanged: () => void }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const matched = associations.filter((a) => a.name.trim().toLowerCase() === r.associationName.trim().toLowerCase());
 
   async function decide(path: "approve" | "reject", body: Record<string, unknown>) {
     setBusy(true);
@@ -121,7 +109,6 @@ function RequestCard({
         <Row label="الجوال" value={r.phone} ltr />
         <Row label="البريد" value={r.email} ltr />
         <Row label="اسم المستخدم" value={r.username} ltr />
-        {ASSOCIATIONS_ENABLED && <Row label="الجمعية المذكورة" value={r.associationName || "—"} />}
         {r.mosqueId !== null && <Row label="الجامع المُنشأ" value={`#${r.mosqueId}`} />}
       </dl>
 
@@ -131,22 +118,6 @@ function RequestCard({
 
       {r.status === "pending" && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
-          {ASSOCIATIONS_ENABLED && (
-          <label className="block text-sm">
-            <span className="text-xs text-muted-foreground">
-              ربط بجمعية {matched.length === 1 ? `(مطابقة بالاسم: ${matched[0].name})` : "(اختياري)"}
-            </span>
-            <select value={associationId} onChange={(e) => setAssociationId(e.target.value)} className={`${inputClass} mt-1`}>
-              <option value="">{matched.length === 1 ? "تلقائي — المطابقة بالاسم" : "بلا جمعية"}</option>
-              {associations.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          )}
-
           {rejecting && (
             <label className="block text-sm">
               <span className="text-xs text-muted-foreground">سبب الرفض (يظهر لمقدّم الطلب)</span>
@@ -168,7 +139,7 @@ function RequestCard({
                 <Button
                   type="button"
                   disabled={busy}
-                  onClick={() => decide("approve", associationId ? { associationId: Number(associationId) } : {})}
+                  onClick={() => decide("approve", {})}
                 >
                   {busy ? "لحظة…" : "موافقة وإنشاء الجامع"}
                 </Button>

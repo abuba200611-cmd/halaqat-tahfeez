@@ -28,7 +28,6 @@ import {
 import { ProductPreview } from "@/components/landing/preview";
 import { FAQ, TOUR_GROUPS } from "@/components/landing/tour";
 import "@/components/landing/landing.css";
-import { ASSOCIATIONS_ENABLED } from "@/lib/features";
 
 /* الصفحة الترحيبية العامة — ثابتة (SSG): next/كوكي mos_intro تتولاها مكوّنات العميل. */
 
@@ -59,17 +58,12 @@ export const metadata: Metadata = {
 const HERO_WORDS = ["حلقتك", "كلّها…", "في", "مكان", "واحد"];
 const KEYWORDS = ["الحلقات", "الحضور والغياب", "الحفظ", "المراجعة", "أولياء الأمور", "الاختبارات", "الشهادات", "لوحة الشرف", "التقارير"];
 
-// الجمعية موقوفة مؤقتاً (lib/features.ts): بغيابها يتّسع الصف الثاني لبطاقتين
-const ROLES_ALL = [
+const ROLES = [
   { title: "المعلّم", text: "يسجّل الحفظ والمراجعة والحضور في دقائق، ويرى كل طالب أمامه.", icon: UserIcon, span: "md:col-span-3" },
   { title: "الطالب", text: "يتابع تقدّمه ويسجّل ورده ويعرف ما عليه اليوم.", icon: SproutIcon, span: "md:col-span-3" },
-  { title: "وليّ الأمر", text: "يطمئن على ابنه بتقرير واضح ورسائل مباشرة.", icon: HomeIcon, span: "md:col-span-2" },
-  { title: "مدير الجامع", text: "يدير الحلقات والمعلّمين والجداول من لوحة واحدة.", icon: UsersIcon, span: "md:col-span-2" },
-  { title: "الجمعية", text: "تقارير مجمّعة لكل جوامعها وصورة كاملة للأثر.", icon: ChartIcon, span: "md:col-span-2" },
+  { title: "وليّ الأمر", text: "يطمئن على ابنه بتقرير واضح ورسائل مباشرة.", icon: HomeIcon, span: "md:col-span-3" },
+  { title: "مدير الجامع", text: "يدير الحلقات والمعلّمين والجداول من لوحة واحدة.", icon: UsersIcon, span: "md:col-span-3" },
 ];
-const ROLES = ASSOCIATIONS_ENABLED
-  ? ROLES_ALL
-  : ROLES_ALL.filter((r) => r.title !== "الجمعية").map((r) => (r.span === "md:col-span-2" ? { ...r, span: "md:col-span-3" } : r));
 
 const STEPS = [
   { n: "١", title: "أنشئ حسابك معلّماً", text: "أنشئ حسابك مباشرة وأضف طلابك. وإن كنت تدير جامعاً فسجّل جامعك، وبعد الموافقة تدخل بحساب مدير الجامع." },
@@ -303,7 +297,7 @@ export default function WelcomePage() {
                 <Lift className="h-full">
                   <article className={`${card} h-full`}>
                     <ChartIcon size={26} className="text-[#AD7D56]" />
-                    <h3 className="font-display mt-5 text-2xl text-white">{ASSOCIATIONS_ENABLED ? "تقارير الجامع والجمعية" : "تقارير الجامع"}</h3>
+                    <h3 className="font-display mt-5 text-2xl text-white">تقارير الجامع</h3>
                     <p className="mt-2 max-w-sm text-sm leading-[1.9] text-[#CDB49E]">أرقام الأثر مجمّعة بلا جداول يدوية.</p>
                     <div className="mt-6 flex h-20 items-end gap-2" aria-hidden>
                       {[40, 62, 48, 80, 66, 94].map((h, i) => (
@@ -436,35 +430,6 @@ export default function WelcomePage() {
           </div>
         </section>
 
-        {ASSOCIATIONS_ENABLED && (
-          <>
-        {/* ————— للجمعيات ————— */}
-        <section className="relative overflow-hidden bg-black py-20 sm:py-24">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 h-64 bg-[#AD7D56]/10 blur-[110px]" />
-          <div className="relative mx-auto max-w-4xl px-5 sm:px-8">
-            <Reveal>
-              <div className="rounded-3xl border border-[#AD7D56]/40 bg-[#AD7D56]/10 p-8 text-center sm:p-12">
-                <p className="text-sm font-bold tracking-wide text-[#AD7D56]">للجمعيات الخيرية</p>
-                <h2 className="font-display mt-4 text-3xl leading-[1.35] text-white sm:text-4xl">
-                  جمعية تدير جوامع؟ شوفوا أثركم كله في لوحة واحدة
-                </h2>
-                <p className="mx-auto mt-4 max-w-xl text-base leading-[1.9] text-[#CDB49E]">
-                  سجّلوا جمعيتكم، اربطوا جوامعكم بطلب وموافقة، وتابعوا الحفظ والحضور والاختبارات لكل جامع بتقارير مجمّعة.
-                </p>
-                <Link
-                  href="/register-association"
-                  className="mt-8 inline-flex items-center justify-center rounded-full bg-[#AD7D56] px-8 py-4 text-base font-bold text-black transition-colors hover:bg-[#c08d66] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#CDB49E]"
-                >
-                  سجّل جمعيتك
-                </Link>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-          </>
-        )}
-
         {/* ————— الدعوة الأخيرة ————— */}
         <section className="bg-[#AD7D56] py-20 sm:py-28">
           <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
@@ -523,11 +488,6 @@ export default function WelcomePage() {
             <Link href="/register-mosque" className="hover:text-white">
               تسجيل جامع
             </Link>
-            {ASSOCIATIONS_ENABLED && (
-              <Link href="/register-association" className="hover:text-white">
-                تسجيل جمعية
-              </Link>
-            )}
             <Link href="/signup" className="hover:text-white">
               حساب معلّم
             </Link>

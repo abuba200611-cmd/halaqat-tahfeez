@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isDevConsoleHost, requestHost } from "@/lib/hosts";
 import { GOOGLE_HANDOFF_COOKIE, INTRO_COOKIE, SESSION_COOKIES, WELCOME_PATH, hasSessionCookieNamed, isRegistrationPath } from "@/lib/landing";
 import { csrfBlocked } from "@/lib/csrf";
-import { ASSOCIATIONS_ENABLED, isAssociationPath } from "@/lib/features";
 
 /*
   dev split — فصل لوحة المطوّر عن المنصة العامة بالمستضيج (Next 16:
@@ -58,11 +57,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ error: "طلب مرفوض (فحص الأصل)" }, { status: 403 });
   }
 
-  // الجمعيات موقوفة مؤقتاً (lib/features.ts): صفحاتها وواجهاتها 404 على كل مستضيج
-  if (!ASSOCIATIONS_ENABLED && isAssociationPath(pathname)) {
-    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
-  }
-
   if (!devHost && isConsolePath(pathname)) {
     return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
   }
@@ -111,10 +105,6 @@ export const config = {
     "/api/:path*",
     "/signup",
     "/register-mosque",
-    "/register-association",
-    "/association",
-    "/association/:path*",
-    "/association-login",
     "/student-join",
     "/student-link",
     "/parent/join",

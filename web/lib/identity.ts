@@ -2,12 +2,10 @@ import "server-only";
 
 import { currentStudent, currentTeacher } from "./auth";
 import { db } from "./db";
-import { currentAssociationAdmin } from "./association-auth";
 import { currentMosqueAdmin } from "./mosque-auth";
 import { isAdmin } from "./mosque/admin-auth";
 import { currentParent } from "./parent-auth";
 import {
-  mapAssociationAdminIdentity,
   mapMosqueAdminIdentity,
   mapParentIdentity,
   mapStudentIdentity,
@@ -202,11 +200,6 @@ export async function resolveIdentity(): Promise<Identity> {
     return identityForLegacy("mosque_admin", "mosque_admin", String(mosqueAdmin.id), "mosque_admin");
   }
 
-  const associationAdmin = await currentAssociationAdmin();
-  if (associationAdmin) {
-    return identityForLegacy("association_admin", "association_admin", String(associationAdmin.id), "association_admin");
-  }
-
   if (await isAdmin()) return { kind: "developer", user: null, current: null, memberships: [] };
 
   return { kind: null, user: null, current: null, memberships: [] };
@@ -310,11 +303,6 @@ export function ensureMosqueAdminIdentity(client: IdentityClient, row: {
   username: string;
 }): Promise<void> {
   return ensureIdentity(client, mapMosqueAdminIdentity(row));
-}
-
-/** داخل ترانزاكشن إنشاء حساب مدير جمعية (createAssociationAdmin) */
-export function ensureAssociationAdminIdentity(client: IdentityClient, row: { id: number; username: string }): Promise<void> {
-  return ensureIdentity(client, mapAssociationAdminIdentity(row));
 }
 
 /**

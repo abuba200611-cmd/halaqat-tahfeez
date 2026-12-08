@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   rejectRegistrationRequest: vi.fn(),
   listRegistrationRequests: vi.fn(),
   countPendingRegistrationRequests: vi.fn(),
-  listAssociations: vi.fn(),
   getRegistrationRequest: vi.fn(),
   sendMail: vi.fn(),
   logServerError: vi.fn(),
@@ -40,7 +39,6 @@ vi.mock("@/lib/mosque-registration-db", () => ({
   getRegistrationRequest: mocks.getRegistrationRequest,
 }));
 vi.mock("@/lib/mail", () => ({ sendMail: mocks.sendMail }));
-vi.mock("@/lib/association-db", () => ({ listAssociations: mocks.listAssociations }));
 vi.mock("@/lib/dev-error-log", () => ({ logServerError: mocks.logServerError }));
 
 const { GET } = await import("./route");
@@ -56,7 +54,7 @@ beforeEach(() => {
   mocks.isDevConsoleRequest.mockResolvedValue(true);
   mocks.isAdmin.mockResolvedValue(true);
   mocks.currentImpersonation.mockResolvedValue(null);
-  mocks.approveRegistrationRequest.mockResolvedValue({ ok: true, mosqueId: 7, adminId: 8, associationId: null });
+  mocks.approveRegistrationRequest.mockResolvedValue({ ok: true, mosqueId: 7, adminId: 8 });
   mocks.rejectRegistrationRequest.mockResolvedValue({ ok: true });
   mocks.getRegistrationRequest.mockResolvedValue({
     id: 5,
@@ -88,16 +86,11 @@ describe("غير المطوّر لا يصل لمسارات الطلبات", () =
 });
 
 describe("POST approve", () => {
-  it("موافقة → 200 وتمرّر الجمعية المختارة", async () => {
-    const res = await approve(json({ associationId: 3 }), params("5"));
+  it("موافقة → 200 وتمرّر المعرّف فقط (بلا أي ربط)", async () => {
+    const res = await approve(json({}), params("5"));
     expect(res.status).toBe(200);
-    expect(mocks.approveRegistrationRequest).toHaveBeenCalledWith(5, { associationId: 3 });
+    expect(mocks.approveRegistrationRequest).toHaveBeenCalledWith(5);
     expect((await res.json()).mosqueId).toBe(7);
-  });
-
-  it("بلا جمعية مختارة → المطابقة بالاسم تتولاها طبقة البيانات", async () => {
-    await approve(json({}), params("5"));
-    expect(mocks.approveRegistrationRequest).toHaveBeenCalledWith(5, { associationId: undefined });
   });
 
   it("الموافقة الثانية (مبتوت فيه) → 409 لا إنشاء ثانٍ", async () => {
@@ -113,7 +106,6 @@ describe("POST approve", () => {
     mocks.approveRegistrationRequest.mockResolvedValueOnce({ ok: false, code: "username_taken" });
     expect((await approve(json({}), params("5"))).status).toBe(409);
     expect((await approve(json({}), params("abc"))).status).toBe(400);
-    expect((await approve(json({ associationId: "x" }), params("5"))).status).toBe(400);
   });
 });
 
@@ -188,14 +180,12 @@ describe("GET", () => {
     expect(mocks.listRegistrationRequests).not.toHaveBeenCalled();
   });
 
-  it("القائمة تتضمن الجمعيات والعدّاد", async () => {
+  it("القائمة تتضمن العدّاد", async () => {
     mocks.listRegistrationRequests.mockResolvedValue([
       { id: 1, status: "pending" },
       { id: 2, status: "approved" },
     ]);
-    mocks.listAssociations.mockResolvedValue([{ id: 4, name: "الخير", city: "" }]);
     const body = await (await GET(new Request("http://localhost/api/dev/mosque-requests"))).json();
     expect(body.pending).toBe(1);
-    expect(body.associations).toEqual([{ id: 4, name: "الخير" }]);
   });
 });

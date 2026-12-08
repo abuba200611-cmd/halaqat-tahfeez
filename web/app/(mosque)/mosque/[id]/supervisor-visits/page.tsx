@@ -9,14 +9,15 @@ import { callApi, useApi } from "@/components/mosque/use-api";
 import {
   DEFAULT_VISIT_CRITERIA,
   VISIT_STATUS_LABELS,
+  VISITOR_KIND_LABELS,
   type VisitCriterion,
+  type VisitorKind,
   type VisitStatus,
 } from "@/lib/supervisor-visits";
 
 /*
   B4 — زيارات المشرف التربوي لإدارة الجامع: جدولة زيارة جديدة (حلقة من
-  حلقات الجامع + موعد)، قائمة الزيارات بجميع حالاتها (لإدارة الجامع ومن
-  جمعيته)، وضبط معايير التقييم. النموذج في صفحة الزيارة نفسها.
+  حلقات الجامع + موعد)، قائمة الزيارات بجميع حالاتها، وضبط معايير التقييم. النموذج في صفحة الزيارة نفسها.
 */
 
 type VisitListData = {
@@ -24,7 +25,7 @@ type VisitListData = {
     id: number;
     status: VisitStatus;
     halaqahName: string;
-    visitorKind: "association_admin" | "mosque_admin";
+    visitorKind: VisitorKind;
     visitorName: string;
     scheduledFor: string;
     visitedAt: string | null;
@@ -63,7 +64,7 @@ export default function MosqueSupervisorVisitsPage() {
                   <div className="min-w-0">
                     <p className="font-semibold">{visit.halaqahName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {visit.visitorKind === "association_admin" ? "مشرف الجمعية" : "إدارة الجامع"}
+                      {VISITOR_KIND_LABELS[visit.visitorKind]}
                       {visit.visitorName ? ` · ${visit.visitorName}` : ""} · <span className="tabular">{visit.scheduledFor}</span>
                     </p>
                   </div>

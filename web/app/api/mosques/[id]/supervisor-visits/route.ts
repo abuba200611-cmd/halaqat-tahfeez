@@ -14,8 +14,7 @@ import {
 } from "@/lib/supervisor-visits-db";
 
 /*
-  B4 — زيارات المشرف التربوي لإدارة الجامع: قائمة زيارات الجامع (لكل
-  الزائرين) مع معايير تقييمه، وجدولة زيارة جديدة لحلقة من حلقاته. النموذج
+  B4 — زيارات المشرف التربوي لإدارة الجامع: قائمة زيارات الجامع مع معايير تقييمه، وجدولة زيارة جديدة لحلقة من حلقاته. النموذج
   وإجراءات الحالة في /[visitId]، وضبط المعايير في /settings.
 */
 
@@ -57,10 +56,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const visit = await createVisit({
-      associationId: null,
       mosqueId,
       halaqahId: halaqah.id,
-      visitorKind: "mosque_admin",
       visitorId: actor.id,
       visitorName: text(actor.label, 100),
       scheduledFor: parsed.scheduledFor,

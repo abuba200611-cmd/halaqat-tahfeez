@@ -10,7 +10,7 @@ export type BackResolution = { show: boolean; fallback: string };
 const WELCOME = "/welcome";
 
 /** صفحات رئيسية لا شيء قبلها: لا يظهر عليها الزر */
-const HOME_PATHS = new Set(["/", "/student", "/parent", "/mosque", "/association", "/dev", WELCOME]);
+const HOME_PATHS = new Set(["/", "/student", "/parent", "/mosque", "/dev", WELCOME]);
 
 /** مسارات عامة (دخول/تسجيل…) تعود إلى الواجهة */
 const PUBLIC_TO_WELCOME = new Set([
@@ -24,7 +24,6 @@ const PUBLIC_TO_WELCOME = new Set([
   "/student-join",
   "/student-link",
   "/mosque-login",
-  "/association-login",
   "/parent/login",
   "/parent/join",
 ]);
@@ -54,13 +53,6 @@ export function resolveBack(pathname: string): BackResolution {
 
   // المطوّر
   if (path.startsWith("/dev/")) return { show: true, fallback: "/dev" };
-
-  // الجمعية
-  if (path.startsWith("/association/")) {
-    if (/^\/association\/visits\/[^/]+\/print$/.test(path)) return { show: true, fallback: parentOf(path) };
-    if (/^\/association\/visits\/[^/]+$/.test(path)) return { show: true, fallback: "/association/visits" };
-    return { show: true, fallback: "/association" };
-  }
 
   // الجامع
   if (path === "/mosque/settings") return { show: true, fallback: "/mosque" };

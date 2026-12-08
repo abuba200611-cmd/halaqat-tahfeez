@@ -21,14 +21,14 @@ describe("مولّد البذر التجريبي — دوال نقية", () => {
     expect(JSON.stringify(buildPlan({ today: TODAY, seed: 2 }))).not.toBe(one);
   });
 
-  it("الأعداد المطلوبة: جمعية و٣ جوامع و٧ حلقات وحوالي ٧٠ طالباً", () => {
+  it("الأعداد المطلوبة: ٣ جوامع و٧ حلقات وحوالي ٧٠ طالباً", () => {
     const plan = buildPlan({ today: TODAY });
     const { counts } = summarizePlan(plan);
-    expect(counts.associations).toBe(1);
     expect(plan.mosques.map((m) => m.name)).toEqual([
       "(تجريبي) جامع النور", "(تجريبي) جامع الهدى", "(تجريبي) جامع الفرقان",
     ]);
-    expect(plan.mosques.filter((m) => m.linkedToAssociation)).toHaveLength(2);
+    // الجوامع كلها بلا ربط بأي جهة
+    expect(plan.mosques.every((m) => !("linkedToAssociation" in m))).toBe(true);
     expect(plan.halaqat).toHaveLength(7);
     expect(counts.halaqahs_new + counts.halaqahs_linked_existing).toBe(7);
     expect(counts.halaqahs_linked_existing).toBe(1);
@@ -52,7 +52,7 @@ describe("مولّد البذر التجريبي — دوال نقية", () => {
   it("كل الأسماء موسومة وفريدة ولا تحوي أسماء مدن", () => {
     const plan = buildPlan({ today: TODAY });
     const names = [
-      plan.association.name, ...plan.mosques.map((m) => m.name), ...plan.halaqat.map((h) => h.name).filter(Boolean),
+      ...plan.mosques.map((m) => m.name), ...plan.halaqat.map((h) => h.name).filter(Boolean),
       ...plan.teachers.map((t) => t.name), ...plan.students.map((s) => s.name), ...plan.registrations.map((r) => r.name),
       ...plan.examTypes.map((e) => e.name), ...plan.feePlans.map((f) => f.name),
     ];

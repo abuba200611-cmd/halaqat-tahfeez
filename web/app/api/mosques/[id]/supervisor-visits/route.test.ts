@@ -128,10 +128,8 @@ describe("الميزة مفعّلة", () => {
     expect(res.status).toBe(200);
     expect(visitsDb.createVisit).toHaveBeenCalledWith(
       expect.objectContaining({
-        associationId: null,
         mosqueId: 5,
         halaqahId: 9,
-        visitorKind: "mosque_admin",
         visitorId: 77,
         scheduledFor: "2026-11-20",
       }),

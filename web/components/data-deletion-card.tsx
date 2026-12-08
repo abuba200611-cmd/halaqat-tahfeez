@@ -9,7 +9,7 @@ import Link from "next/link";
   بطاقة مستقلة التصميم (حدّ وخلفية سطحية بمتغيرات النظام) لتعمل في كل القوالب.
 */
 
-type Kind = "teacher" | "parent" | "student" | "mosque_admin" | "association_admin";
+type Kind = "teacher" | "parent" | "student" | "mosque_admin";
 
 export function DataDeletionCard({ kind }: { kind: Kind }) {
   const [pending, setPending] = useState<boolean | null>(null);

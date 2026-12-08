@@ -25,7 +25,6 @@ const GOOD = {
   username: "noor",
   password: "secret123",
   confirmPassword: "secret123",
-  associationName: "",
   privacyConsent: true,
 };
 
