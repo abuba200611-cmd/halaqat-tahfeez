@@ -10,36 +10,36 @@ import { logServerError } from "@/lib/dev-error-log";
   لا كلمة مرور في أي رسالة، ولا رابط (النطاق العام غير معروف من مستضيف اللوحة).
 */
 
-const SIGNATURE = "فريق منصة السلام";
+const SIGNATURE = "فريق منصة أثر";
 
 function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function shell(body: string): string {
-  return `<div dir="rtl" style="background:#f3ede6;padding:24px 12px;font-family:Tahoma,Arial,sans-serif;color:#000">
-<div style="max-width:460px;margin:0 auto;background:#fff;border:1px solid #e2d6c3;border-radius:16px;padding:24px">
+  return `<div dir="rtl" style="background:#f3f9fd;padding:24px 12px;font-family:Tahoma,Arial,sans-serif;color:#0e2433">
+<div style="max-width:460px;margin:0 auto;background:#fff;border:1px solid #e2eef5;border-radius:16px;padding:24px">
 ${body}
 <p style="margin:16px 0 0;font-size:14px">مع التحية،<br>${SIGNATURE}</p>
 </div></div>`;
 }
 
-export const APPROVED_SUBJECT = "تمت الموافقة على طلب تسجيل جامعكم — السلام";
-export const REJECTED_SUBJECT = "بخصوص طلب تسجيل جامعكم — السلام";
+export const APPROVED_SUBJECT = "تمت الموافقة على طلب تسجيل جامعكم — أثر";
+export const REJECTED_SUBJECT = "بخصوص طلب تسجيل جامعكم — أثر";
 
 export function approvedEmailHtml(input: { applicantName: string; mosqueName: string; username: string }): string {
   return shell(`<p style="margin:0 0 12px;font-size:16px;font-weight:bold">السلام عليكم ${esc(input.applicantName)}</p>
-<p style="margin:0 0 12px;font-size:14px;line-height:1.8">يسرّنا إبلاغكم بالموافقة على طلب تسجيل جامع «${esc(input.mosqueName)}» في منصة السلام.</p>
+<p style="margin:0 0 12px;font-size:14px;line-height:1.8">يسرّنا إبلاغكم بالموافقة على طلب تسجيل جامع «${esc(input.mosqueName)}» في منصة أثر.</p>
 <p style="margin:0 0 12px;font-size:14px;line-height:1.8">يمكنكم الآن تسجيل الدخول من صفحة الدخول (/login) باسم المستخدم:</p>
-<p dir="ltr" style="margin:0 0 12px;font-size:18px;font-weight:bold;text-align:center;color:#7f5636;background:#f0e4d2;border-radius:12px;padding:10px">${esc(input.username)}</p>
-<p style="margin:0;font-size:13px;color:#5f5344">وكلمة المرور هي التي اخترتموها عند التقديم.</p>`);
+<p dir="ltr" style="margin:0 0 12px;font-size:18px;font-weight:bold;text-align:center;color:#0a6a9e;background:#e3f4fc;border-radius:12px;padding:10px">${esc(input.username)}</p>
+<p style="margin:0;font-size:13px;color:#4a6070">وكلمة المرور هي التي اخترتموها عند التقديم.</p>`);
 }
 
 export function rejectedEmailHtml(input: { applicantName: string; mosqueName: string; reason: string }): string {
   return shell(`<p style="margin:0 0 12px;font-size:16px;font-weight:bold">السلام عليكم ${esc(input.applicantName)}</p>
 <p style="margin:0 0 12px;font-size:14px;line-height:1.8">نشكركم على اهتمامكم. تعذّرت الموافقة على طلب تسجيل جامع «${esc(input.mosqueName)}» في الوقت الحالي، والسبب:</p>
-<p style="margin:0 0 12px;font-size:14px;line-height:1.8;background:#f0e4d2;border-radius:12px;padding:10px">${esc(input.reason)}</p>
-<p style="margin:0;font-size:13px;color:#5f5344">يمكنكم تعديل البيانات وتقديم طلب جديد متى شئتم.</p>`);
+<p style="margin:0 0 12px;font-size:14px;line-height:1.8;background:#e3f4fc;border-radius:12px;padding:10px">${esc(input.reason)}</p>
+<p style="margin:0;font-size:13px;color:#4a6070">يمكنكم تعديل البيانات وتقديم طلب جديد متى شئتم.</p>`);
 }
 
 type Decision = { kind: "approved" } | { kind: "rejected"; reason: string };

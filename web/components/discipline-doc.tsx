@@ -83,7 +83,7 @@ export function DisciplineDoc({ doc }: { doc: DisciplineDocData }) {
       <header className="border-b-2 border-secondary pb-3 text-center">
         <p className="font-naskh text-xl font-bold">بسم الله الرحمن الرحيم</p>
         <p className="mt-2 text-lg font-bold">{mosqueLabel(doc.mosqueName)}</p>
-        <p className="text-sm text-stone-600">السلام — MOS نظام تشغيل الجامع | الانضباط والمتابعة</p>
+        <p className="text-sm text-stone-600">أثر | الانضباط والمتابعة</p>
       </header>
 
       <div className="mt-4 flex items-start justify-between text-sm">
@@ -110,7 +110,7 @@ export function DisciplineDoc({ doc }: { doc: DisciplineDocData }) {
       </div>
 
       <footer className="mt-10 border-t border-stone-300 pt-2 text-center text-xs text-stone-500">
-        حلقة {doc.halaqahName} — صدر هذا المستند من نظام تشغيل الجامع (MOS)
+        حلقة {doc.halaqahName} — صدر هذا المستند من منصة «أثر»
       </footer>
     </div>
   );

@@ -9,8 +9,8 @@ import { findHalaqahMosque } from "@/lib/mosque/db";
 import { QUEUE_ROUTE_READY, primaryItems, type TeacherNavCtx } from "@/lib/teacher-nav";
 import type { Metadata } from "next";
 
-/** عنوان تبويب قسم المعلّم — الاسم العربي للقسم يبقى، مع وسم MOS الموحّد (M5) */
-export const metadata: Metadata = { title: "المعلم — السلام" };
+/** عنوان تبويب قسم المعلّم — الاسم العربي للقسم يبقى، مع اسم «أثر» الموحّد */
+export const metadata: Metadata = { title: "المعلم — أثر" };
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   // سياق التنقّل (003): مستوى الحلقة وارتباطها بجامع من الخادم مرة واحدة؛

@@ -3,12 +3,12 @@ import { AuthBackLink } from "./auth-back-link";
 
 /**
  * الغلاف البصري المشترك لصفحات الدخول/إنشاء الحساب/استرجاع كلمة المرور
- * — هوية «السلام»: بطاقة زجاجية فوق خلفية سوداء بكرات بيج/رمل متدرّجة.
+ * — هوية «أثر»: بطاقة زجاجية فوق خلفية الليل (token السايدبار) بكرات سماوية متدرّجة.
  * شكل فقط: لا منطق مصادقة هنا، فقط الخلفية + إطار البطاقة الزجاجية.
  */
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-4 py-10" style={{ backgroundColor: "#000000" }}>
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-sidebar px-4 py-10">
       <AuthBackground />
       <div className="relative z-10 w-full max-w-sm">
         <div className="mb-3">
@@ -31,7 +31,7 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
       className="relative overflow-hidden rounded-[32px] border border-white/15 p-6 shadow-2xl backdrop-blur-2xl sm:p-8"
       style={{
         background:
-          "linear-gradient(165deg, rgba(173,125,86,0.26) 0%, rgba(36,27,18,0.55) 45%, rgba(0,0,0,0.75) 100%)",
+          "linear-gradient(165deg, rgba(91,192,235,0.22) 0%, rgba(19,36,51,0.7) 45%, rgba(11,22,32,0.85) 100%)",
         boxShadow: "0 30px 80px -20px rgba(0,0,0,0.6)",
       }}
     >
@@ -98,10 +98,10 @@ function AuthBackground() {
           to { transform: translateY(-22px); }
         }
       `}</style>
-      <Blob size={420} top="-140px" left="-160px" gradient="linear-gradient(135deg, #AD7D56, #CDB49E)" blur={70} opacity={0.5} duration="9s" />
-      <Blob size={340} bottom="-140px" right="-120px" gradient="linear-gradient(135deg, #7F5636, #AD7D56)" blur={80} opacity={0.45} duration="11s" delay="1.5s" />
-      <Blob size={70} top="14%" right="8%" gradient="linear-gradient(135deg, #CDB49E, #AD7D56)" blur={4} opacity={0.85} duration="7s" delay="0.5s" />
-      <Blob size={40} bottom="12%" left="7%" gradient="linear-gradient(135deg, #AD7D56, #7F5636)" blur={2} opacity={0.85} duration="8s" delay="2s" />
+      <Blob size={420} top="-140px" left="-160px" gradient="linear-gradient(135deg, #0a6a9e, #5bc0eb)" blur={70} opacity={0.5} duration="9s" />
+      <Blob size={340} bottom="-140px" right="-120px" gradient="linear-gradient(135deg, #085a87, #0a6a9e)" blur={80} opacity={0.45} duration="11s" delay="1.5s" />
+      <Blob size={70} top="14%" right="8%" gradient="linear-gradient(135deg, #5bc0eb, #0a6a9e)" blur={4} opacity={0.85} duration="7s" delay="0.5s" />
+      <Blob size={40} bottom="12%" left="7%" gradient="linear-gradient(135deg, #0a6a9e, #085a87)" blur={2} opacity={0.85} duration="8s" delay="2s" />
     </div>
   );
 }

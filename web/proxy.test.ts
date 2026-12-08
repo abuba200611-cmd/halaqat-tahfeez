@@ -115,9 +115,9 @@ describe("PWA على مستضيف اللوحة: الأصول تمرّ ولا ت�
     "/sw.js",
     "/sw-rules.js",
     "/offline",
-    "/brand/icons/dev-192.png",
-    "/brand/icons/dev-512-maskable.png",
-    "/brand/logo.png",
+    "/brand/athar/icon-any-192.png",
+    "/brand/athar/icon-maskable-512.png",
+    "/brand/athar/athar-wordmark-navy.svg",
     "/_next/static/chunks/app-abc123.js",
   ];
   for (const path of PWA_PATHS) {

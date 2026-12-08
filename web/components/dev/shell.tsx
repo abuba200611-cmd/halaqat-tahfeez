@@ -119,7 +119,7 @@ export function DevShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       {/* الجوال: ترويسة صغيرة — التنقّل كله في الشريط السفلي */}
-      <header className="flex items-center justify-between gap-3 bg-black px-4 py-2 md:hidden">
+      <header className="flex items-center justify-between gap-3 bg-sidebar px-4 py-2 md:hidden">
         <p className="font-naskh text-sm font-bold text-white">لوحة المطوّر</p>
         <button
           type="button"
@@ -133,7 +133,7 @@ export function DevShell({ children }: { children: ReactNode }) {
       </header>
 
       {/* الشاشات الواسعة: سايدبار داكن */}
-      <aside className="hidden w-56 shrink-0 flex-col bg-black px-3 py-5 md:flex">
+      <aside className="hidden w-56 shrink-0 flex-col bg-sidebar px-3 py-5 md:flex">
         <div className="mb-6 px-2">
           <BrandLockup tone="onDark" context="لوحة المطوّر" />
         </div>
@@ -174,7 +174,7 @@ export function DevShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** أيقونة جامع/نقاط — SVG مضمّن بلون sand، والفعّال beige */
+/** أيقونة جامع/نقاط — SVG مضمّن بلون أبيض خافت، والفعّال بالسماوي */
 function MosqueIcon({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -230,13 +230,13 @@ function MobileBottomBar({
     <>
       {sheetOpen && (
         <div className="fixed inset-0 z-[60] md:hidden" role="presentation">
-          <div className="absolute inset-0 bg-black/60" onClick={onCloseSheet} aria-hidden />
+          <div className="absolute inset-0 bg-sidebar/60" onClick={onCloseSheet} aria-hidden />
           <div
             id="dev-more-sheet"
             role="dialog"
             aria-modal="true"
             aria-label="المزيد"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-black p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-sidebar p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
           >
             <div className="mb-2 flex items-center justify-between px-2 pt-1">
               <p className="text-sm font-bold text-white">المزيد</p>
@@ -257,7 +257,7 @@ function MobileBottomBar({
                   onClick={onCloseSheet}
                   aria-current={itemActive(item.href) ? "page" : undefined}
                   className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm transition-colors duration-200 hover:bg-white/5 ${
-                    itemActive(item.href) ? "bg-white/10 font-semibold text-white" : "text-sand hover:text-white"
+                    itemActive(item.href) ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
                   }`}
                 >
                   <span aria-hidden>{EMOJI[item.id] ?? "•"}</span>
@@ -283,7 +283,7 @@ function MobileBottomBar({
             href={center.href}
             aria-current={itemActive(center.href) ? "page" : undefined}
             aria-label={center.label}
-            className="absolute left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-secondary text-on-secondary ring-4 ring-black transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="absolute left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-secondary text-on-secondary ring-4 ring-sidebar transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             style={{ bottom: "calc(2rem + env(safe-area-inset-bottom))" }}
           >
             <BarIcon id={center.id} />
@@ -292,7 +292,7 @@ function MobileBottomBar({
 
         <nav
           aria-label="القائمة الرئيسية"
-          className="bg-black"
+          className="bg-sidebar"
           style={{
             WebkitMaskImage: "radial-gradient(circle at 50% 0, transparent 31px, black 32px)",
             maskImage: "radial-gradient(circle at 50% 0, transparent 31px, black 32px)",
@@ -308,7 +308,7 @@ function MobileBottomBar({
                 href={item.href}
                 aria-current={itemActive(item.href) ? "page" : undefined}
                 className="relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                style={{ color: itemActive(item.href) ? "var(--color-secondary)" : "var(--color-sand)" }}
+                style={{ color: itemActive(item.href) ? "var(--color-secondary)" : "rgba(255,255,255,0.7)" }}
               >
                 <BarIcon id={item.id} />
                 <span className="max-w-full truncate px-0.5 text-[10px] leading-none">{item.label}</span>
@@ -331,7 +331,7 @@ function MobileBottomBar({
               aria-expanded={sheetOpen}
               aria-controls="dev-more-sheet"
               className="relative flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-              style={{ color: sheetOpen ? "var(--color-secondary)" : "var(--color-sand)" }}
+              style={{ color: sheetOpen ? "var(--color-secondary)" : "rgba(255,255,255,0.7)" }}
             >
               <MoreIcon />
               <span className="text-[10px] leading-none">المزيد</span>

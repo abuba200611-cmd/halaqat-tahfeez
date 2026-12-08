@@ -113,7 +113,7 @@ function MosqueLoginInner() {
             <p
               role="status"
               className={`rounded-xl border px-3 py-2.5 text-sm leading-[1.8] ${
-                requestState === "pending" ? "border-secondary/50 bg-secondary/10 text-sand" : "border-destructive-light/50 text-destructive-light"
+                requestState === "pending" ? "border-secondary/50 bg-secondary/10 text-secondary" : "border-destructive-light/50 text-destructive-light"
               }`}
             >
               {error}

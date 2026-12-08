@@ -6,7 +6,7 @@ import { BrainIcon } from "@/components/mosque/icons";
 import { callApi } from "@/components/mosque/use-api";
 
 /*
-  لوحة محادثة مساعد MOS داخل لوحة الجامع — عربية RTL، غير متدفقة. أدوات
+  لوحة محادثة مساعد أثر داخل لوحة الجامع — عربية RTL، غير متدفقة. أدوات
   الكتابة تظهر هنا كبطاقات مقترحات، ولا ينفَّذ منها شيء إلا بضغط المدير
   «نفّذ» (و«إلغاء» للرفض). غياب مفتاح المزوّد يظهر «المساعد غير مفعّل بعد».
 */
@@ -119,7 +119,7 @@ export function AgentChatPanel({ mosqueId }: { mosqueId: number }) {
           <BrainIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">مساعد MOS</p>
+          <p className="font-semibold">مساعد أثر</p>
           <p className="text-xs text-muted-foreground">اسأل عن أي شيء ببيانات جامعك — التعديلات تُنفَّذ بموافقتك فقط.</p>
         </div>
       </div>

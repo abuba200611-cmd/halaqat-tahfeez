@@ -34,15 +34,16 @@ export const viewport: Viewport = { themeColor: THEME_COLOR };
 export const metadata: Metadata = {
   applicationName: APP_SHORT_NAME,
   appleWebApp: { capable: true, title: APP_SHORT_NAME, statusBarStyle: "black-translucent" },
-  title: "السلام — MOS نظام تشغيل الجامع",
+  title: "أثر",
   description: "تسجيل الحفظ، ومطابقة الطلاب للتسميع، وتوليد جدول المراجعة.",
   icons: {
     icon: [
-      { url: "/brand/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/brand/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/brand/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/brand/athar/favicon-16.svg", type: "image/svg+xml" },
+      { url: "/brand/athar/icon-any-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/athar/icon-any-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/brand/athar/icon-any-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/brand/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/brand/athar/apple-touch-icon-180.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

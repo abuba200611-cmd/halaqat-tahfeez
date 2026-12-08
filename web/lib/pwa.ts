@@ -7,15 +7,15 @@ import { isDevConsoleHost } from "@/lib/hosts";
   - قرار إظهار لافتة «ثبّت التطبيق».
 */
 
-export const APP_NAME = "السلام — نظام تشغيل الجامع";
-export const APP_SHORT_NAME = "السلام";
-export const APP_DESCRIPTION = "منصة السلام (MOS): الحلقات والحضور والحفظ والمراجعة وأولياء الأمور وإدارة الجامع في مكان واحد.";
+export const APP_NAME = "أثر";
+export const APP_SHORT_NAME = "أثر";
+export const APP_DESCRIPTION = "منصة أثر: الحلقات والحضور والحفظ والمراجعة وأولياء الأمور وإدارة الجامع في مكان واحد.";
 export const THEME_COLOR = "#0A6A9E";
 
-/* تطبيق لوحة المطوّر — يُثبَّت منفصلاً عن «السلام» من مستضيف اللوحة (lib/hosts.ts) */
-export const DEV_APP_NAME = "لوحة المطوّر — MOS";
+/* تطبيق لوحة المطوّر — يُثبَّت منفصلاً عن «أثر» من مستضيف اللوحة (lib/hosts.ts) */
+export const DEV_APP_NAME = "لوحة المطوّر — أثر";
 export const DEV_APP_SHORT_NAME = "المطوّر";
-export const DEV_APP_DESCRIPTION = "لوحة المطوّر (MOS): الجوامع والطلبات والبلاغات وصادر واتساب من شاشتك الرئيسية.";
+export const DEV_APP_DESCRIPTION = "لوحة المطوّر (أثر): الجوامع والطلبات والبلاغات وصادر واتساب من شاشتك الرئيسية.";
 
 /** معرّف حزمة أندرويد المبدئي — يغيّره المالك في Bubblewrap إن اختار غيره، ثم يطابقه هنا */
 export const ANDROID_PACKAGE_NAME = "sa.alsalam.mos";
@@ -77,10 +77,10 @@ export function installBannerMode(opts: {
 
 /* ————— مانيفست حسب المستضيف ————— */
 
-const ICON = (name: string) => `/brand/icons/${name}`;
-const SHORTCUT_ICONS = [{ src: ICON("icon-192.png"), sizes: "192x192", type: "image/png" }];
+const ICON = (name: string) => `/brand/athar/${name}`;
+const SHORTCUT_ICONS = [{ src: ICON("icon-any-192.png"), sizes: "192x192", type: "image/png" }];
 
-/** مانيفست «السلام» العام (المنصة) */
+/** مانيفست «أثر» العام (المنصة) */
 export function mainManifest(): MetadataRoute.Manifest {
   return {
     id: "/",
@@ -96,9 +96,10 @@ export function mainManifest(): MetadataRoute.Manifest {
     theme_color: THEME_COLOR,
     categories: ["education", "productivity"],
     icons: [
-      { src: ICON("icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: ICON("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: ICON("icon-512-maskable.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: ICON("icon-any-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: ICON("icon-any-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: ICON("icon-maskable-192.png"), sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: ICON("icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
       { name: "دخول", short_name: "دخول", url: "/login", icons: SHORTCUT_ICONS },
@@ -108,9 +109,9 @@ export function mainManifest(): MetadataRoute.Manifest {
   };
 }
 
-/** مانيفست لوحة المطوّر — تطبيق منفصل (id مختلف) بأيقونة عليها شارة تمييز */
+/** مانيفست لوحة المطوّر — تطبيق منفصل (id مختلف) ببأيقونات «أثر» ذاتها (لا أيقونات مخصّصة معتمدة للوحة بعد) */
 export function devManifest(): MetadataRoute.Manifest {
-  const icons = [{ src: ICON("dev-192.png"), sizes: "192x192", type: "image/png" }];
+  const icons = [{ src: ICON("icon-any-192.png"), sizes: "192x192", type: "image/png" }];
   return {
     id: "/dev",
     name: DEV_APP_NAME,
@@ -125,9 +126,10 @@ export function devManifest(): MetadataRoute.Manifest {
     theme_color: THEME_COLOR,
     categories: ["productivity", "utilities"],
     icons: [
-      { src: ICON("dev-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: ICON("dev-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: ICON("dev-512-maskable.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: ICON("icon-any-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: ICON("icon-any-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: ICON("icon-maskable-192.png"), sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: ICON("icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
       { name: "الجوامع", short_name: "الجوامع", url: "/dev/mosques", icons },

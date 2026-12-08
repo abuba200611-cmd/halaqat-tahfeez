@@ -29,7 +29,7 @@ export function PrivacyConsentField({
         onChange={(e) => onChange(e.target.checked)}
         required
         aria-invalid={invalid || undefined}
-        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#AD7D56]"
+        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
       />
       <span>
         {PRIVACY_CONSENT_LABEL}{" "}

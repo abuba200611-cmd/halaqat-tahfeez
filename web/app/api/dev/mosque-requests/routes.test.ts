@@ -131,7 +131,7 @@ describe("POST reject", () => {
 });
 
 describe("إشعار القرار بالبريد", () => {
-  it("الموافقة: بريد باسم المستخدم من فريق منصة السلام، بلا كلمة مرور", async () => {
+  it("الموافقة: بريد باسم المستخدم من فريق منصة أثر، بلا كلمة مرور", async () => {
     await approve(json({}), params("5"));
     expect(mocks.sendMail).toHaveBeenCalledTimes(1);
     const [to, subject, html] = mocks.sendMail.mock.calls[0];
@@ -139,7 +139,7 @@ describe("إشعار القرار بالبريد", () => {
     expect(subject).toContain("الموافقة");
     expect(html).toContain("/login");
     expect(html).toContain("alnoor");
-    expect(html).toContain("فريق منصة السلام");
+    expect(html).toContain("فريق منصة أثر");
     expect(html).not.toMatch(/password|كلمة المرور هي:/i);
   });
 
@@ -148,7 +148,7 @@ describe("إشعار القرار بالبريد", () => {
     const [to, , html] = mocks.sendMail.mock.calls[0];
     expect(to).toBe("app@x.com");
     expect(html).toContain("بيانات &lt;ناقصة&gt;");
-    expect(html).toContain("فريق منصة السلام");
+    expect(html).toContain("فريق منصة أثر");
   });
 
   it("فشل البريد (false أو استثناء) لا يُفشل الموافقة ولا الرفض، ويُسجَّل", async () => {

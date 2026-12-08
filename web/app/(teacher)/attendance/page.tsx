@@ -19,7 +19,7 @@ type DayState = { date: string; rows: AttendanceRow[] };
 const TONE: Record<AttendanceStatus, { on: string; off: string }> = {
   present: { on: "border-success bg-success text-white", off: "border-border bg-surface text-foreground hover:bg-success-soft" },
   late: { on: "border-secondary bg-secondary text-on-secondary", off: "border-border bg-surface text-foreground hover:bg-accent-soft" },
-  excused: { on: "border-sand bg-sand text-on-secondary", off: "border-border bg-surface text-foreground hover:bg-accent-soft" },
+  excused: { on: "border-secondary bg-secondary text-on-secondary", off: "border-border bg-surface text-foreground hover:bg-accent-soft" },
   absent: { on: "border-destructive bg-destructive text-white", off: "border-border bg-surface text-foreground hover:bg-destructive-soft" },
 };
 

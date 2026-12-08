@@ -165,7 +165,7 @@ function createEngine(
       if (!emphasized && !isHub(i) && k < 1.6) return;
       const size = (i === focus ? 14 : 12) / k;
       ctx.font = `${i === focus ? "600 " : ""}${size}px ${FONT}`;
-      ctx.fillStyle = i === focus ? "#ffffff" : "#CDB49E";
+      ctx.fillStyle = i === focus ? "#ffffff" : "#5bc0eb";
       ctx.fillText(node.label, n.x, n.y + n.r + 2 / k);
     });
   }
@@ -431,7 +431,7 @@ export function BrainGraph({ graph }: { graph: MosqueGraph }) {
   const node = selected >= 0 ? data.nodes[selected] : null;
 
   return (
-    <div className="relative h-[calc(100vh-10rem)] min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-[#14100C] text-sand">
+    <div className="relative h-[calc(100vh-10rem)] min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-sidebar text-secondary">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full cursor-grab touch-none" />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 p-3">

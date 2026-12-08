@@ -113,7 +113,7 @@ export function InstallBanner({ app = "main" }: { app?: "main" | "dev" } = {}) {
       className="mb-4 flex items-start gap-3 rounded-2xl border border-border-strong bg-surface p-3.5 text-sm text-foreground shadow-sm"
     >
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{dev ? "ثبّت لوحة المطوّر" : "ثبّت تطبيق السلام"}</p>
+        <p className="font-semibold">{dev ? "ثبّت لوحة المطوّر" : "ثبّت تطبيق أثر"}</p>
         {mode === "android" ? (
           <p className="mt-0.5 text-muted-foreground">افتحه من شاشتك الرئيسية مباشرة، كأي تطبيق.</p>
         ) : (

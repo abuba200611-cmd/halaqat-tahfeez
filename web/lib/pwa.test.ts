@@ -32,8 +32,8 @@ describe("manifest", () => {
     m = await manifest();
   });
   it("الحقول الأساسية", () => {
-    expect(m.name).toBe("السلام — نظام تشغيل الجامع");
-    expect(m.short_name).toBe("السلام");
+    expect(m.name).toBe("أثر");
+    expect(m.short_name).toBe("أثر");
     expect(m.lang).toBe("ar");
     expect(m.dir).toBe("rtl");
     expect(m.start_url).toBe("/");
@@ -59,7 +59,7 @@ describe("المانيفست حسب المستضيف", () => {
   it("مستضيف اللوحة → مانيفست المطوّر المنفصل", () => {
     const d = manifestForHost(DEV_HOST);
     expect(d).toEqual(devManifest());
-    expect(d.name).toBe("لوحة المطوّر — MOS");
+    expect(d.name).toBe("لوحة المطوّر — أثر");
     expect(d.short_name).toBe("المطوّر");
     expect(d.id).toBe("/dev");
     expect(d.start_url).toBe("/dev");
@@ -68,16 +68,16 @@ describe("المانيفست حسب المستضيف", () => {
     expect(d.theme_color).toBe("#0A6A9E");
     expect(d.background_color).toBe("#0A6A9E");
     const icons = d.icons ?? [];
-    expect(icons.every((i) => i.src.startsWith("/brand/icons/dev-"))).toBe(true);
+    expect(icons.every((i) => i.src.startsWith("/brand/athar/"))).toBe(true);
     expect(icons.some((i) => i.purpose === "maskable")).toBe(true);
     expect((d.shortcuts ?? []).map((s) => s.name)).toEqual(["الجوامع", "طلبات الجوامع", "البلاغات", "صادر واتساب"]);
     expect((d.shortcuts ?? []).every((s) => (s.url ?? "").startsWith("/dev"))).toBe(true);
   });
-  it("المستضيف العام والمفقود → مانيفست «السلام»", () => {
+  it("المستضيف العام والمفقود → مانيفست «أثر»", () => {
     for (const host of ["mos.vercel.app", null, undefined, ""]) {
       const main = manifestForHost(host);
       expect(main.id).toBe("/");
-      expect(main.short_name).toBe("السلام");
+      expect(main.short_name).toBe("أثر");
       expect(main.start_url).toBe("/");
     }
   });
@@ -150,7 +150,7 @@ describe("قواعد عامل الخدمة (public/sw-rules.js)", () => {
 
   it("الأصول الثابتة cache-first", () => {
     expect(c("/_next/static/chunks/app-abc123.js")).toBe("static");
-    expect(c("/brand/logo.png")).toBe("static");
+    expect(c("/brand/athar/icon-any-192.png")).toBe("static");
   });
   it("لا نلمس /api/* أبداً حتى لو كان تنقّلاً", () => {
     expect(c("/api/auth/me")).toBe("bypass");

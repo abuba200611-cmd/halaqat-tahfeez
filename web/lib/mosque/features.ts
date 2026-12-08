@@ -103,7 +103,7 @@ export const FEATURES: readonly Feature[] = [
   {
     key: "agent",
     nameAr: "المساعد الذكي",
-    descriptionAr: "مساعد MOS: يجيب عن بيانات الجامع من أقسامها، ويقترح إجراءات لا تُنفَّذ إلا بموافقتك.",
+    descriptionAr: "مساعد أثر: يجيب عن بيانات الجامع من أقسامها، ويقترح إجراءات لا تُنفَّذ إلا بموافقتك.",
     defaultEnabled: false,
     status: "ready",
   },
