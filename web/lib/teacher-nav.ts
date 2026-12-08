@@ -137,7 +137,6 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
       id: "followup",
       title: "المتابعة",
       items: [
-        { href: "/exams", label: "الاختبارات", desc: "ترشيح الطلاب وتقييم جلسات الاختبار", icon: "star" },
         { href: "/cases", label: "طلاب يحتاجون متابعة", desc: "متابعة الطلاب المتعثّرين", icon: "search" },
         { href: "/discipline", label: "الانضباط", desc: "سُلّم الغياب والمخالفات وكشف المتابعة الشهري", icon: "clipboard" },
         { href: "/reports", label: "تقرير الحلقة", desc: "أداء الحلقة الشهري", icon: "chart" },
@@ -206,7 +205,6 @@ export const ALL_TEACHER_HREFS: readonly string[] = [
   "/pairing",
   "/schedule",
   "/plans",
-  "/exams",
   "/discipline",
   "/cases",
   "/visits",

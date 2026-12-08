@@ -127,10 +127,11 @@ describe("teacher-nav — primaryKeyForPath", () => {
 });
 
 describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
-  it("الثمانية عشر مسارا القديمان + /record في السجل", () => {
-    expect(ALL_TEACHER_HREFS).toHaveLength(19);
-    expect(new Set(ALL_TEACHER_HREFS).size).toBe(19);
+  it("المسارات القديمة + /record في السجل، بلا الاختبارات (قاعدة المالك 2026-12-08)", () => {
+    expect(ALL_TEACHER_HREFS).toHaveLength(18);
+    expect(new Set(ALL_TEACHER_HREFS).size).toBe(18);
     expect(ALL_TEACHER_HREFS).toContain("/record");
+    expect(ALL_TEACHER_HREFS).not.toContain("/exams");
   });
 
   for (const stage of STAGE_CASES) {
