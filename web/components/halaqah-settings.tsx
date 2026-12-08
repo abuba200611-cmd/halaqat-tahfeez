@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Card } from "@/components/ui";
+import { useEffect, useId, useState } from "react";
+import { SurfaceCard, Switch } from "@/components/ds";
 import { LEGACY_STAGE_LABEL_AR, STAGES, STAGE_LABEL_AR, type HalaqahStage } from "@/lib/halaqah-stage";
 import { WARD_UNIT_LABEL_AR } from "@/lib/ward-units";
 
@@ -11,6 +11,8 @@ import { WARD_UNIT_LABEL_AR } from "@/lib/ward-units";
  * (نفس نمط قسم روابط الدعوة بصفحة الطلاب).
  */
 export function BuddyResetSetting() {
+  const labelId = useId();
+  const descId = useId();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [supervisor, setSupervisor] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,34 +57,32 @@ export function BuddyResetSetting() {
   if (enabled === null) return null;
 
   return (
-    <Card className="no-print p-4">
-      <label className={`flex items-start gap-2 ${supervisor ? "cursor-pointer" : "cursor-not-allowed"}`}>
-        <input
-          type="checkbox"
+    <SurfaceCard padding="md" className="no-print">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p id={labelId} className="text-base font-semibold leading-tight">إعادة طلب تأكيد الزميل عند تعديل الورد</p>
+          <p id={descId} className="mt-0.5 text-[13px] text-muted-foreground">
+            إذا عدّل الطالب ورداً مؤكَّداً من زميله، يرجع التأكيد إلى «بانتظار».
+          </p>
+        </div>
+        <Switch
           checked={enabled}
           disabled={!supervisor || busy}
-          onChange={(e) => toggle(e.target.checked)}
-          className="mt-0.5 size-4 shrink-0 accent-primary"
+          onCheckedChange={toggle}
+          aria-labelledby={labelId}
+          aria-describedby={descId}
         />
-        <span>
-          <span className="block text-sm font-medium">إعادة طلب تأكيد الزميل عند تعديل الورد</span>
-          <span className="block text-xs text-muted-foreground">
-            إذا عدّل الطالب ورداً مؤكَّداً من زميله، يرجع التأكيد إلى «بانتظار».
-          </span>
-          {!supervisor && (
-            <span className="mt-1 block text-xs text-muted-foreground">
-              التغيير متاح لمشرف الحلقة فقط.
-            </span>
-          )}
-        </span>
-      </label>
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-    </Card>
+      </div>
+      {!supervisor && <p className="mt-2 text-[13px] text-muted-foreground">التغيير متاح لمشرف الحلقة فقط.</p>}
+      {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
+    </SurfaceCard>
   );
 }
 
 /** خيار الحلقة: إظهار زملاء الحلقة للطلاب — مشرف الحلقة فقط يغيّره */
 export function ClassmatesVisibleSetting() {
+  const labelId = useId();
+  const descId = useId();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [supervisor, setSupervisor] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -127,29 +127,25 @@ export function ClassmatesVisibleSetting() {
   if (enabled === null) return null;
 
   return (
-    <Card className="no-print p-4">
-      <label className={`flex items-start gap-2 ${supervisor ? "cursor-pointer" : "cursor-not-allowed"}`}>
-        <input
-          type="checkbox"
+    <SurfaceCard padding="md" className="no-print">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p id={labelId} className="text-base font-semibold leading-tight">إظهار زملاء الحلقة للطلاب</p>
+          <p id={descId} className="mt-0.5 text-[13px] text-muted-foreground">
+            يرى كل طالب أسماء زملائه في الحلقة فقط، بلا أي بيانات أخرى. مطفأ افتراضياً.
+          </p>
+        </div>
+        <Switch
           checked={enabled}
           disabled={!supervisor || busy}
-          onChange={(e) => toggle(e.target.checked)}
-          className="mt-0.5 size-4 shrink-0 accent-primary"
+          onCheckedChange={toggle}
+          aria-labelledby={labelId}
+          aria-describedby={descId}
         />
-        <span>
-          <span className="block text-sm font-medium">إظهار زملاء الحلقة للطلاب</span>
-          <span className="block text-xs text-muted-foreground">
-            يرى كل طالب أسماء زملائه في الحلقة فقط، بلا أي بيانات أخرى. مطفأ افتراضياً.
-          </span>
-          {!supervisor && (
-            <span className="mt-1 block text-xs text-muted-foreground">
-              التغيير متاح لمشرف الحلقة فقط.
-            </span>
-          )}
-        </span>
-      </label>
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-    </Card>
+      </div>
+      {!supervisor && <p className="mt-2 text-[13px] text-muted-foreground">التغيير متاح لمشرف الحلقة فقط.</p>}
+      {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
+    </SurfaceCard>
   );
 }
 
@@ -226,10 +222,10 @@ export function StageSetting() {
   ];
 
   return (
-    <Card className="no-print p-4">
+    <SurfaceCard padding="md" className="no-print">
       <div className="space-y-1">
-        <h3 className="text-sm font-medium">مستوى الحلقة</h3>
-        <p className="text-xs text-muted-foreground">
+        <h3 className="text-base font-semibold leading-tight">مستوى الحلقة</h3>
+        <p className="text-[13px] text-muted-foreground">
           تحدّد طريقة تسجيل الورد لكل طلاب الحلقة (الوحدة ومن يسجّل).
           {stage === null ? " المستوى الافتراضي مطبّق — النمط الحالي نفسه." : ""}
         </p>
@@ -247,7 +243,7 @@ export function StageSetting() {
               type="button"
               aria-pressed={selected}
               onClick={() => !selected && pick(opt.value)}
-              className={`min-h-11 cursor-pointer rounded-xl border px-3 py-2.5 text-right transition-colors duration-200 disabled:cursor-not-allowed ${
+              className={`ink-press min-h-11 cursor-pointer rounded-xl border px-3 py-2.5 text-start transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed ${
                 selected
                   ? "border-accent bg-accent-soft text-accent-ink"
                   : "border-border bg-surface text-foreground hover:bg-muted"
@@ -259,9 +255,9 @@ export function StageSetting() {
           );
         })}
       </fieldset>
-      {!supervisor && <p className="mt-2 text-xs text-muted-foreground">التغيير متاح لمشرف الحلقة فقط.</p>}
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-    </Card>
+      {!supervisor && <p className="mt-2 text-[13px] text-muted-foreground">التغيير متاح لمشرف الحلقة فقط.</p>}
+      {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
+    </SurfaceCard>
   );
 }
 

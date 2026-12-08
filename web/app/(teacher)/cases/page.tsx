@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Empty } from "@/components/ui";
+import { ChevronLeftIcon } from "@/components/icons";
+import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { SUGGESTION_REASON_LABEL, type Suggestion } from "@/lib/case-study";
 import type { CaseSummary } from "@/lib/case-db";
 
@@ -13,20 +15,30 @@ const dateOnly = (iso: string) => iso.slice(0, 10);
 
 function CaseRow({ c }: { c: CaseSummary }) {
   return (
-    <li>
-      <Link href={`/cases/${c.id}`} className="block">
-        <Card className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-muted">
-          <div className="min-w-0">
-            <div className="truncate font-semibold">{c.studentName}</div>
-            <div className="tabular text-xs text-muted-foreground">
-              فُتحت {dateOnly(c.openedAt)}
-              {c.closedAt ? ` · أُغلقت ${dateOnly(c.closedAt)}` : ""}
-            </div>
-          </div>
-          <div className="tabular shrink-0 text-xs text-muted-foreground">
-            {c.lastActionDate ? `آخر إجراء: ${c.lastActionDate}` : "لا إجراءات بعد"}
-          </div>
-        </Card>
+    <li className="border-border not-first:border-t">
+      <Link
+        href={`/cases/${c.id}`}
+        className="ink-row flex min-h-16 items-center gap-3.5 rounded-2xl px-3 py-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink"
+        >
+          {c.studentName.trim().charAt(0)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-semibold leading-tight">{c.studentName}</span>
+          <span className="tabular mt-0.5 block text-[13px] text-muted-foreground">
+            فُتحت {dateOnly(c.openedAt)}
+            {c.closedAt ? ` · أُغلقت ${dateOnly(c.closedAt)}` : ""}
+          </span>
+        </span>
+        <span className="tabular hidden shrink-0 text-xs text-muted-foreground sm:block">
+          {c.lastActionDate ? `آخر إجراء: ${c.lastActionDate}` : "لا إجراءات بعد"}
+        </span>
+        <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+          <ChevronLeftIcon size={18} />
+        </span>
       </Link>
     </li>
   );
@@ -87,69 +99,83 @@ export default function CasesPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">طلاب يحتاجون متابعة</h1>
-        <p className="text-xs text-muted-foreground">خاصة بمعلّمي الحلقة فقط — لا تظهر للطلاب ولا لأولياء الأمور.</p>
-      </div>
+      <header className="min-w-0">
+        <h1 className="font-display text-[34px] font-bold leading-[1.1]">طلاب يحتاجون متابعة</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">خاصة بمعلّمي الحلقة فقط — لا تظهر للطلاب ولا لأولياء الأمور.</p>
+      </header>
 
-      {notice && <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-ink">{notice}</p>}
 
       {failed && !data ? (
-        <Empty title="تعذّر تحميل الحالات." />
+        <EmptyState title="تعذّر تحميل الحالات." />
       ) : !data ? (
-        <Empty title="جارٍ التحميل…" />
+        <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+        </div>
       ) : (
         <>
-          <section className="space-y-2" aria-label="الحالات المفتوحة">
-            <h2 className="text-sm font-semibold">الحالات المفتوحة ({open.length})</h2>
+          <section aria-labelledby="cases-open-title">
+            <SectionTitle id="cases-open-title">الحالات المفتوحة ({open.length})</SectionTitle>
             {open.length === 0 ? (
-              <Empty title="لا حالات مفتوحة." />
+              <EmptyState title="لا حالات مفتوحة." />
             ) : (
-              <ul className="space-y-2">
-                {open.map((c) => (
-                  <CaseRow key={c.id} c={c} />
-                ))}
-              </ul>
+              <SurfaceCard padding="xs">
+                <ul>
+                  {open.map((c) => (
+                    <CaseRow key={c.id} c={c} />
+                  ))}
+                </ul>
+              </SurfaceCard>
             )}
           </section>
 
-          <section className="space-y-2" aria-label="طلاب مقترحون">
-            <h2 className="text-sm font-semibold">طلاب مقترح فتح حالة لهم ({data.suggestions.length})</h2>
+          <section aria-labelledby="cases-suggested-title">
+            <SectionTitle id="cases-suggested-title">طلاب مقترح فتح حالة لهم ({data.suggestions.length})</SectionTitle>
             {data.suggestions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">لا طلاب مرشَّحون حالياً.</p>
+              <EmptyState title="لا طلاب مرشَّحون حالياً." />
             ) : (
-              <ul className="space-y-2">
-                {data.suggestions.map((s) => (
-                  <li key={s.studentId}>
-                    <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
-                      <div className="space-y-1">
-                        <div className="font-semibold">{s.name}</div>
-                        <div className="flex flex-wrap gap-1">
+              <SurfaceCard padding="xs">
+                <ul>
+                  {data.suggestions.map((s) => (
+                    <li
+                      key={s.studentId}
+                      className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-border px-3 py-3 not-first:border-t"
+                    >
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="text-base font-semibold leading-tight">{s.name}</div>
+                        <div className="flex flex-wrap gap-1.5">
                           {s.reasons.map((r) => (
-                            <Badge key={r} tone="warn">
-                              {SUGGESTION_REASON_LABEL[r]}
-                            </Badge>
+                            <Pill key={r}>{SUGGESTION_REASON_LABEL[r]}</Pill>
                           ))}
                         </div>
                       </div>
-                      <Button onClick={() => openCase(s.studentId)} disabled={opening === s.studentId}>
+                      <Button
+                        onClick={() => openCase(s.studentId)}
+                        disabled={opening === s.studentId}
+                        className="min-h-11 rounded-xl px-4"
+                      >
                         {opening === s.studentId ? "جارٍ الفتح…" : "فتح حالة"}
                       </Button>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              </SurfaceCard>
             )}
           </section>
 
           {closed.length > 0 && (
-            <details className="space-y-2">
-              <summary className="cursor-pointer text-sm font-semibold">الحالات المغلقة ({closed.length})</summary>
-              <ul className="mt-2 space-y-2">
-                {closed.map((c) => (
-                  <CaseRow key={c.id} c={c} />
-                ))}
-              </ul>
+            <details className="group">
+              <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                الحالات المغلقة ({closed.length})
+              </summary>
+              <SurfaceCard padding="xs" className="mt-2">
+                <ul>
+                  {closed.map((c) => (
+                    <CaseRow key={c.id} c={c} />
+                  ))}
+                </ul>
+              </SurfaceCard>
             </details>
           )}
         </>

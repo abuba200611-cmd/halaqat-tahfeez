@@ -15,7 +15,7 @@ export default async function TeacherHelpPage() {
   const hasMosque = teacher ? (await findHalaqahMosque(teacher.halaqahId)) !== null : false;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <HowToSteps
         intro="مهامك الرئيسية كمعلّم، بالترتيب الذي تسير به عادةً."
         steps={[

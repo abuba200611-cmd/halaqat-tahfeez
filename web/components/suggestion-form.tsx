@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { resizeImageForUpload } from "@/lib/client-image-resize";
 
 const COPY = {
@@ -134,20 +135,20 @@ export function SuggestionForm({ endpoint, maxLength }: { endpoint: string; maxL
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
-        <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.1]">{copy.title}</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">{copy.subtitle}</p>
+      </header>
 
-      <Card className="p-4">
+      <SurfaceCard padding="md">
         <div className="mb-4 flex gap-1 border-b border-border">
           {(["suggestion", "problem"] as const).map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => switchType(value)}
-              className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm transition-colors duration-200 ${
+              className={`-mb-px min-h-11 cursor-pointer border-b-2 px-4 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 type === value
                   ? "border-primary font-semibold text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -168,7 +169,7 @@ export function SuggestionForm({ endpoint, maxLength }: { endpoint: string; maxL
               maxLength={maxLength}
               required
               placeholder={copy.placeholder}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             <p className="tabular mt-1 text-left text-xs text-muted-foreground">
               {message.length}/{maxLength}
@@ -194,7 +195,7 @@ export function SuggestionForm({ endpoint, maxLength }: { endpoint: string; maxL
                   variant="ghost"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={images.length >= MAX_IMAGES}
-                  className="text-xs"
+                  className="min-h-11 rounded-xl px-4 text-[13px]"
                 >
                   📎 إرفاق صورة
                 </Button>
@@ -204,21 +205,23 @@ export function SuggestionForm({ endpoint, maxLength }: { endpoint: string; maxL
                 <span className="text-xs text-muted-foreground">أو الصق (Ctrl+V) صورة داخل الحقل أعلاه</span>
               </div>
 
-              {imageError && <p className="text-xs text-destructive">{imageError}</p>}
+              {imageError && <p className="text-[13px] text-destructive">{imageError}</p>}
 
               {images.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {images.map((img, i) => (
-                    <div key={img.previewUrl} className="relative h-16 w-16 overflow-hidden rounded-md border border-border">
+                    <div key={img.previewUrl} className="relative h-20 w-20">
                       {/* eslint-disable-next-line @next/next/no-img-element -- معاينة blob: محلية مؤقتة قبل الإرسال، لا يدعمها next/image */}
-                      <img src={img.previewUrl} alt="" className="h-full w-full object-cover" />
+                      <img src={img.previewUrl} alt="" className="h-full w-full rounded-xl border border-border object-cover" />
                       <button
                         type="button"
                         onClick={() => removeImage(i)}
                         aria-label="إزالة الصورة"
-                        className="absolute left-0.5 top-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/60 text-xs text-white hover:bg-black/80"
+                        className="absolute -left-2 -top-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
-                        ×
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-sm leading-none text-background" aria-hidden="true">
+                          ×
+                        </span>
                       </button>
                     </div>
                   ))}
@@ -229,11 +232,11 @@ export function SuggestionForm({ endpoint, maxLength }: { endpoint: string; maxL
 
           {error && <p className="text-sm text-destructive">{error}</p>}
           {sent && <p className="text-sm text-success">{copy.sent}</p>}
-          <Button type="submit" disabled={busy || !message.trim()}>
+          <Button type="submit" disabled={busy || !message.trim()} className="min-h-11 rounded-xl px-5">
             {busy ? "يُرسَل…" : copy.button}
           </Button>
         </form>
-      </Card>
+      </SurfaceCard>
     </div>
   );
 }

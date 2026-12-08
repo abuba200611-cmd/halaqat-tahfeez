@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/account-settings";
 
+/** حقل إدخال موحّد (≥44px) */
 const INPUT =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const LABEL = "block text-[13px] font-medium text-foreground";
 
 /** تعديل اسم العرض — يرسل `{ name }` فقط للمسار المعطى (الهوية من الجلسة بالخادم) */
 export function ProfileNameForm({
@@ -52,10 +55,10 @@ export function ProfileNameForm({
   }
 
   return (
-    <Card className="p-4">
+    <SurfaceCard padding="md">
       <form onSubmit={save} className="space-y-3">
-        <h2 className="text-sm font-semibold">الاسم</h2>
-        <label className="block text-xs text-muted-foreground">
+        <h2 className="text-[15px] font-semibold">الاسم</h2>
+        <label className={LABEL}>
           اسم العرض
           <input
             value={name}
@@ -66,7 +69,7 @@ export function ProfileNameForm({
           />
         </label>
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={busy}>{busy ? "لحظة…" : "حفظ الاسم"}</Button>
+          <Button type="submit" disabled={busy} className="min-h-11 rounded-xl px-5">{busy ? "لحظة…" : "حفظ الاسم"}</Button>
           {message && (
             <p role="status" className={`text-sm ${message.ok ? "text-success" : "text-destructive"}`}>
               {message.text}
@@ -74,6 +77,6 @@ export function ProfileNameForm({
           )}
         </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }

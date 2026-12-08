@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { PLAN_STATUS_STYLE } from "@/components/monthly-plan-card";
-import { Button, Card, Empty } from "@/components/ui";
+import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import type { AttendanceSummary } from "@/lib/attendance";
 import type { CaseAction, CaseDetail, RecentWard } from "@/lib/case-db";
 import { CASE_FIELDS, CASE_TEXT_MAX, type CaseField } from "@/lib/case-study";
@@ -25,7 +25,8 @@ const FIELD_META: Record<CaseField, { label: string; hint: string }> = {
 };
 
 const FIELD =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const ACTION = "min-h-11 rounded-xl px-4";
 
 const dateOnly = (iso: string) => iso.slice(0, 10);
 const range = (from: number | null, to: number | null) => (from !== null && to !== null ? `${from}–${to}` : "—");
@@ -34,11 +35,12 @@ function Context({ ctx }: { ctx: CaseData["context"] }) {
   const { attendance, plan, wards } = ctx;
   const progress = plan.progress;
   return (
-    <Card className="space-y-3 p-3">
-      <h2 className="text-sm font-semibold">سياق الطالب</h2>
-      <div className="grid gap-3 text-xs sm:grid-cols-2">
+    <section aria-labelledby="case-context-title">
+    <SectionTitle id="case-context-title">سياق الطالب</SectionTitle>
+    <SurfaceCard className="space-y-4 p-4">
+      <div className="grid gap-4 text-[13px] sm:grid-cols-2">
         <div className="space-y-1">
-          <div className="font-semibold">الحضور (آخر ٣٠ يوماً)</div>
+          <div className="text-sm font-semibold">الحضور (آخر ٣٠ يوماً)</div>
           {attendance && attendance.days > 0 ? (
             <div className="tabular text-muted-foreground">
               {attendance.presentPct}٪ · حاضر {attendance.present} · متأخر {attendance.late} · مستأذن {attendance.excused} · غائب {attendance.absent}
@@ -48,16 +50,14 @@ function Context({ ctx }: { ctx: CaseData["context"] }) {
           )}
         </div>
         <div className="space-y-1">
-          <div className="font-semibold">الخطة الشهرية ({plan.monthLabel})</div>
+          <div className="text-sm font-semibold">الخطة الشهرية ({plan.monthLabel})</div>
           {plan.plan ? (
             <div className="tabular flex flex-wrap items-center gap-2 text-muted-foreground">
               <span>
                 الحفظ {plan.actual.hifzPages}/{plan.plan.hifzPagesTarget} · المراجعة {plan.actual.reviewPages}/{plan.plan.reviewPagesTarget}
               </span>
               {progress.status && (
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${PLAN_STATUS_STYLE[progress.status]}`}>
-                  {PLAN_STATUS_LABEL[progress.status]}
-                </span>
+                <Pill tone={progress.status === "behind" ? "default" : "ok"}>{PLAN_STATUS_LABEL[progress.status]}</Pill>
               )}
             </div>
           ) : (
@@ -65,8 +65,8 @@ function Context({ ctx }: { ctx: CaseData["context"] }) {
           )}
         </div>
       </div>
-      <div className="space-y-1 text-xs">
-        <div className="font-semibold">آخر الأوراد</div>
+      <div className="space-y-1 text-[13px]">
+        <div className="text-sm font-semibold">آخر الأوراد</div>
         {wards.length === 0 ? (
           <div className="text-muted-foreground">لا أوراد مسجّلة.</div>
         ) : (
@@ -79,7 +79,8 @@ function Context({ ctx }: { ctx: CaseData["context"] }) {
           </ul>
         )}
       </div>
-    </Card>
+    </SurfaceCard>
+    </section>
   );
 }
 
@@ -177,99 +178,109 @@ function Editor({ data, onChanged }: { data: CaseData; onChanged: () => void }) 
   const isOpen = c.status === "open";
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="font-display text-2xl font-bold">حالة {c.studentName}</h1>
-          <div className="tabular text-xs text-muted-foreground">
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.1]">حالة {c.studentName}</h1>
+          <p className="tabular mt-1 text-[13px] text-muted-foreground">
             {isOpen ? "مفتوحة" : "مغلقة"} · فُتحت {dateOnly(c.openedAt)}
             {c.closedAt ? ` · أُغلقت ${dateOnly(c.closedAt)}` : ""}
-          </div>
+          </p>
         </div>
-        <Button variant={isOpen ? "ghost" : "primary"} disabled={busy} onClick={() => setStatus(isOpen ? "closed" : "open")}>
+        <Button
+          variant={isOpen ? "ghost" : "primary"}
+          disabled={busy}
+          onClick={() => setStatus(isOpen ? "closed" : "open")}
+          className={ACTION}
+        >
           {isOpen ? "إغلاق الحالة" : "إعادة فتح الحالة"}
         </Button>
-      </div>
+      </header>
 
-      {error && <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">{message}</p>}
+      {error && <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">{error}</p>}
+      {message && <p role="status" className="rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-ink">{message}</p>}
 
       <Context ctx={data.context} />
 
-      <Card className="space-y-3 p-3">
-        {CASE_FIELDS.map((f) => (
-          <label key={f} className="block">
-            <span className="text-sm font-semibold">{FIELD_META[f].label}</span>
-            <span className="ms-2 text-xs text-muted-foreground">{FIELD_META[f].hint}</span>
-            <textarea
-              value={values[f]}
-              maxLength={CASE_TEXT_MAX}
-              rows={4}
-              onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
-              className={FIELD}
-            />
-            <span className="tabular text-[11px] text-muted-foreground">
-              {values[f].length} / {CASE_TEXT_MAX}
-            </span>
-          </label>
-        ))}
-        <div className="flex items-center justify-end gap-2">
-          {dirty && <span className="text-xs text-muted-foreground">تعديلات غير محفوظة</span>}
-          <Button onClick={save} disabled={busy || !dirty}>
-            حفظ
-          </Button>
-        </div>
-      </Card>
-
-      <Card className="space-y-3 p-3">
-        <h2 className="text-sm font-semibold">سجلّ المتابعة</h2>
-        <div className="space-y-2">
-          <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-            <input
-              type="date"
-              value={actionDate}
-              onChange={(e) => setActionDate(e.target.value)}
-              aria-label="تاريخ الإجراء"
-              className={`tabular ${FIELD}`}
-            />
-            <textarea
-              value={actionText}
-              maxLength={CASE_TEXT_MAX}
-              rows={2}
-              placeholder="الإجراء الذي تم (مثلاً: اتصال بولي الأمر)"
-              onChange={(e) => setActionText(e.target.value)}
-              className={FIELD}
-            />
-          </div>
-          <textarea
-            value={resultText}
-            maxLength={CASE_TEXT_MAX}
-            rows={2}
-            placeholder="النتيجة (اختياري)"
-            onChange={(e) => setResultText(e.target.value)}
-            className={FIELD}
-          />
-          <div className="flex justify-end">
-            <Button onClick={addAction} disabled={busy || actionText.trim() === "" || actionDate === ""}>
-              إضافة إجراء
+      <section aria-labelledby="case-study-title">
+        <SectionTitle id="case-study-title">دراسة الحالة</SectionTitle>
+        <SurfaceCard className="space-y-4 p-4">
+          {CASE_FIELDS.map((f) => (
+            <label key={f} className="block">
+              <span className="text-sm font-semibold">{FIELD_META[f].label}</span>
+              <span className="ms-2 text-[13px] text-muted-foreground">{FIELD_META[f].hint}</span>
+              <textarea
+                value={values[f]}
+                maxLength={CASE_TEXT_MAX}
+                rows={4}
+                onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
+                className={FIELD}
+              />
+              <span className="tabular text-xs text-muted-foreground">
+                {values[f].length} / {CASE_TEXT_MAX}
+              </span>
+            </label>
+          ))}
+          <div className="flex items-center justify-end gap-3">
+            {dirty && <span className="text-[13px] text-muted-foreground">تعديلات غير محفوظة</span>}
+            <Button onClick={save} disabled={busy || !dirty} className={ACTION}>
+              حفظ
             </Button>
           </div>
-        </div>
+        </SurfaceCard>
+      </section>
 
-        {data.actions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">لا إجراءات مسجّلة بعد.</p>
-        ) : (
-          <ul className="space-y-2">
-            {data.actions.map((a) => (
-              <li key={a.id} className="rounded-md border border-border p-2 text-sm">
-                <div className="tabular text-xs text-muted-foreground">{a.actionDate}</div>
-                <div className="whitespace-pre-wrap">{a.action}</div>
-                {a.result && <div className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">النتيجة: {a.result}</div>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <section aria-labelledby="case-log-title">
+        <SectionTitle id="case-log-title">سجلّ المتابعة</SectionTitle>
+        <SurfaceCard className="space-y-4 p-4">
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+              <input
+                type="date"
+                value={actionDate}
+                onChange={(e) => setActionDate(e.target.value)}
+                aria-label="تاريخ الإجراء"
+                className={`tabular ${FIELD} mt-0`}
+              />
+              <textarea
+                value={actionText}
+                maxLength={CASE_TEXT_MAX}
+                rows={2}
+                placeholder="الإجراء الذي تم (مثلاً: اتصال بولي الأمر)"
+                onChange={(e) => setActionText(e.target.value)}
+                className={`${FIELD} mt-0`}
+              />
+            </div>
+            <textarea
+              value={resultText}
+              maxLength={CASE_TEXT_MAX}
+              rows={2}
+              placeholder="النتيجة (اختياري)"
+              onChange={(e) => setResultText(e.target.value)}
+              className={`${FIELD} mt-0`}
+            />
+            <div className="flex justify-end">
+              <Button onClick={addAction} disabled={busy || actionText.trim() === "" || actionDate === ""} className={ACTION}>
+                إضافة إجراء
+              </Button>
+            </div>
+          </div>
+
+          {data.actions.length === 0 ? (
+            <p className="text-[13px] text-muted-foreground">لا إجراءات مسجّلة بعد.</p>
+          ) : (
+            <ul>
+              {data.actions.map((a) => (
+                <li key={a.id} className="border-border py-3 text-sm not-first:border-t first:pt-0 last:pb-0">
+                  <div className="tabular text-[13px] text-muted-foreground">{a.actionDate}</div>
+                  <div className="mt-0.5 whitespace-pre-wrap">{a.action}</div>
+                  {a.result && <div className="mt-1 whitespace-pre-wrap text-[13px] text-muted-foreground">النتيجة: {a.result}</div>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SurfaceCard>
+      </section>
     </div>
   );
 }
@@ -302,18 +313,24 @@ export default function CasePage() {
   const refresh = useCallback(() => setVersion((n) => n + 1), []);
 
   return (
-    <div className="space-y-4">
-      <Link href="/cases" className="text-xs text-muted-foreground underline">
+    <div className="space-y-5">
+      <Link
+        href="/cases"
+        className="inline-flex min-h-11 items-center text-[13px] text-muted-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         ‹ كل الحالات
       </Link>
       {state === "ready" && data ? (
         <Editor key={data.case.id} data={data} onChanged={refresh} />
       ) : state === "missing" ? (
-        <Empty title="الحالة غير موجودة." />
+        <EmptyState title="الحالة غير موجودة." />
       ) : state === "failed" ? (
-        <Empty title="تعذّر تحميل الحالة." />
+        <EmptyState title="تعذّر تحميل الحالة." />
       ) : (
-        <Empty title="جارٍ التحميل…" />
+        <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
+          <Skeleton className="h-16" />
+          <Skeleton className="h-40" />
+        </div>
       )}
     </div>
   );

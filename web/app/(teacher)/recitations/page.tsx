@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Card, Empty } from "@/components/ui";
+import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { WardsTabs } from "@/components/wards-tabs";
 import { RecitationPlayer, formatRecitationDate } from "@/components/recitation-card";
 import {
@@ -48,38 +49,32 @@ function ReviewCard({ item, onSaved }: { item: RecitationView; onSaved: () => vo
   }
 
   return (
-    <Card className="space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="font-semibold text-foreground">{item.studentName}</div>
-          <div className="tabular text-xs text-muted-foreground">
+    <SurfaceCard padding="md" className="space-y-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-base font-semibold leading-tight text-foreground">{item.studentName}</div>
+          <div className="tabular mt-0.5 text-[13px] text-muted-foreground">
             {formatRecitationRange(item)} · {formatDuration(item.durationSec)} · {formatRecitationDate(item.createdAt)}
           </div>
         </div>
-        <span
-          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-            reviewed ? "bg-success-soft text-success" : "bg-accent-soft text-accent-ink"
-          }`}
-        >
-          {reviewed ? "تم التقييم" : "بانتظار التقييم"}
-        </span>
+        <Pill tone={reviewed ? "ok" : "default"}>{reviewed ? "تم التقييم" : "بانتظار التقييم"}</Pill>
       </div>
 
       <RecitationPlayer id={item.id} />
 
       <div>
-        <div className="mb-1 text-xs text-muted-foreground">الدرجة (من 10)</div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="الدرجة">
+        <div className="mb-1.5 text-[13px] font-semibold text-muted-foreground">الدرجة (من 10)</div>
+        <div className="grid grid-cols-5 gap-2 sm:grid-cols-10" role="group" aria-label="الدرجة">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
             <button
               key={n}
               type="button"
               aria-pressed={score === n}
               onClick={() => setScore(n)}
-              className={`tabular h-9 w-9 cursor-pointer rounded-md border text-sm font-semibold transition-colors duration-200 ${
+              className={`${INK_PRESS} tabular min-h-11 cursor-pointer rounded-xl border text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 score === n
-                  ? "border-success bg-success text-white"
-                  : "border-border bg-surface text-foreground hover:bg-muted"
+                  ? "border-success bg-success text-on-primary"
+                  : "border-border bg-surface text-foreground hover:bg-success-soft"
               }`}
             >
               {n}
@@ -95,24 +90,19 @@ function ReviewCard({ item, onSaved }: { item: RecitationView; onSaved: () => vo
         rows={2}
         placeholder="ملاحظة للطالب (اختياري)"
         aria-label="ملاحظة للطالب"
-        className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="min-h-[88px] w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
 
       {error && (
-        <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
           {error}
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={score === null || saving}
-        className="cursor-pointer rounded-md bg-success px-4 py-1.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-success disabled:cursor-not-allowed disabled:opacity-50"
-      >
+      <Button onClick={save} disabled={score === null || saving} className="min-h-11 rounded-xl px-5">
         {saving ? "جارٍ الحفظ…" : reviewed ? "تحديث التقييم" : "حفظ التقييم"}
-      </button>
-    </Card>
+      </Button>
+    </SurfaceCard>
   );
 }
 
@@ -146,33 +136,45 @@ export default function TeacherRecitationsPage() {
   return (
     <div className="space-y-5">
       <WardsTabs />
-      <h1 className="font-display text-2xl font-bold">التلاوات</h1>
+      <header className="min-w-0">
+        <h1 className="font-display text-[34px] font-bold leading-[1.1]">التلاوات</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">استمع لتلاوات طلابك وقيّمها بدرجة وملاحظة.</p>
+      </header>
 
       {items === null && !failed ? (
-        <Empty title="جارٍ تحميل التلاوات…" />
+        <div className="space-y-3" aria-busy="true" aria-label="جارٍ تحميل التلاوات">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-64" />
+        </div>
       ) : items === null ? (
-        <Empty title="تعذّر تحميل التلاوات." />
+        <EmptyState title="تعذّر تحميل التلاوات." />
       ) : items.length === 0 ? (
-        <Empty title="لا تلاوات بعد — ستظهر هنا عندما يرسلها الطلاب." />
+        <EmptyState title="لا تلاوات بعد — ستظهر هنا عندما يرسلها الطلاب." />
       ) : (
         <>
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-muted-foreground">
+          <section aria-labelledby="recitations-pending-title">
+            <SectionTitle id="recitations-pending-title">
               بانتظار التقييم <span className="tabular">({pending.length})</span>
-            </h2>
+            </SectionTitle>
             {pending.length === 0 ? (
-              <Empty title="لا تلاوات معلّقة." />
+              <EmptyState title="لا تلاوات معلّقة." />
             ) : (
-              pending.map((r) => <ReviewCard key={r.id} item={r} onSaved={refresh} />)
+              <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+                {pending.map((r) => (
+                  <ReviewCard key={r.id} item={r} onSaved={refresh} />
+                ))}
+              </div>
             )}
           </section>
 
           {reviewed.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground">آخر التلاوات المقيَّمة</h2>
-              {reviewed.map((r) => (
-                <ReviewCard key={r.id} item={r} onSaved={refresh} />
-              ))}
+            <section aria-labelledby="recitations-reviewed-title">
+              <SectionTitle id="recitations-reviewed-title">آخر التلاوات المقيَّمة</SectionTitle>
+              <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+                {reviewed.map((r) => (
+                  <ReviewCard key={r.id} item={r} onSaved={refresh} />
+                ))}
+              </div>
             </section>
           )}
         </>

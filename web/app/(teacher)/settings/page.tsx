@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Button, Card } from "@/components/ui";
+import { ListRow, SectionTitle, SurfaceCard } from "@/components/ds";
+import { HelpIcon, MessageIcon } from "@/components/icons";
+import { Button } from "@/components/ui";
 import { PushToggle } from "@/components/push-toggle";
 import { BuddyResetSetting, ClassmatesVisibleSetting, StageSetting } from "@/components/halaqah-settings";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -14,8 +15,6 @@ import { useStudents } from "@/lib/store";
 import { useTeacherNav } from "@/components/teacher-nav-context";
 
 type Me = { teacherName?: string; halaqahName?: string; role?: "supervisor" | "assistant"; email?: string | null };
-
-const LINK = "font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const CONFIRM_WORD = "مسح";
 
@@ -41,43 +40,43 @@ function DangerZone() {
 
   return (
     <section className="space-y-3" aria-labelledby="set-danger">
-      <h2 id="set-danger" className="text-sm font-semibold text-destructive">منطقة الخطر</h2>
-      <Card className="space-y-3 border-destructive p-4 text-sm">
+      <h2 id="set-danger" className="mb-2.5 text-[15px] font-semibold text-destructive">منطقة الخطر</h2>
+      <SurfaceCard padding="md" className="space-y-3 border-destructive text-sm">
         {done && !hasStudents ? (
-          <p className="text-xs leading-relaxed text-success" role="status">تم مسح جميع طلاب الحلقة.</p>
+          <p className="text-[13px] leading-relaxed text-success" role="status">تم مسح جميع طلاب الحلقة.</p>
         ) : (
           <>
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
               يزيل هذا كل طلاب الحلقة من التطبيق. سجلاتهم تبقى محفوظة عندنا، لكن استرجاعها ما يتم من التطبيق ويحتاج التواصل مع إدارة المنصة.
             </p>
             {open ? (
               <div className="space-y-2">
-                <label className="block text-xs">
-                  <span className="text-muted-foreground">اكتب كلمة «{CONFIRM_WORD}» للتأكيد</span>
+                <label className="block">
+                  <span className="block text-[13px] font-medium text-foreground">اكتب كلمة «{CONFIRM_WORD}» للتأكيد</span>
                   <input
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     autoComplete="off"
-                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+                    className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   />
                 </label>
-                <div className="flex gap-2">
-                  <Button variant="danger" onClick={confirmClear} disabled={!matches}>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="danger" onClick={confirmClear} disabled={!matches} className="min-h-11 rounded-xl px-4">
                     تأكيد مسح كل الطلاب
                   </Button>
-                  <Button variant="ghost" onClick={() => { setOpen(false); setText(""); }}>
+                  <Button variant="ghost" onClick={() => { setOpen(false); setText(""); }} className="min-h-11 rounded-xl px-4">
                     تراجع
                   </Button>
                 </div>
               </div>
             ) : (
-              <Button variant="danger" onClick={() => setOpen(true)}>
+              <Button variant="danger" onClick={() => setOpen(true)} className="min-h-11 rounded-xl px-4">
                 مسح كل الطلاب
               </Button>
             )}
           </>
         )}
-      </Card>
+      </SurfaceCard>
     </section>
   );
 }
@@ -107,64 +106,76 @@ export default function TeacherSettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold">الإعدادات</h1>
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.1]">الإعدادات</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">الحلقة والإشعارات والحساب والمظهر.</p>
+      </header>
 
-      <section className="space-y-3" aria-labelledby="set-halaqah">
-        <h2 id="set-halaqah" className="text-sm font-semibold text-muted-foreground">إعدادات الحلقة</h2>
-        <StageSetting />
-        <BuddyResetSetting />
-        <ClassmatesVisibleSetting />
-      </section>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <section aria-labelledby="set-halaqah">
+            <SectionTitle id="set-halaqah">إعدادات الحلقة</SectionTitle>
+            <div className="space-y-3">
+              <StageSetting />
+              <BuddyResetSetting />
+              <ClassmatesVisibleSetting />
+            </div>
+          </section>
 
-      {hasMosque && (
-        <section className="space-y-3" aria-labelledby="set-mosque">
-          <h2 id="set-mosque" className="text-sm font-semibold text-muted-foreground">الجامع</h2>
-          <JoinMosqueBox />
-        </section>
-      )}
-
-      <section className="space-y-3" aria-labelledby="set-notify">
-        <h2 id="set-notify" className="text-sm font-semibold text-muted-foreground">الإشعارات</h2>
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <span className="text-sm">إشعارات أوراد الطلاب على هذا الجهاز</span>
-          <PushToggle />
-        </Card>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="set-account">
-        <h2 id="set-account" className="text-sm font-semibold text-muted-foreground">الحساب</h2>
-        <Card className="space-y-3 p-4 text-sm">
-          {me && (
-            <p>
-              {me.teacherName || "معلّم"} — {me.role === "assistant" ? "معلّم مساعد" : "معلّم"} · {me.halaqahName}
-            </p>
+          {hasMosque && (
+            <section aria-labelledby="set-mosque">
+              <SectionTitle id="set-mosque">الجامع</SectionTitle>
+              <JoinMosqueBox />
+            </section>
           )}
-          <ul className="space-y-2">
-            <li>
-              <Link href="/help" className={LINK}>كيف أستخدم المنصة؟</Link>
-            </li>
-            <li>
-              <Link href="/suggest" className={LINK}>اقتراح / بلاغ</Link>
-            </li>
-          </ul>
-          <Button variant="ghost" onClick={logoutAll} disabled={busy} className="text-xs">
-            {busy ? "لحظة…" : "تسجيل الخروج من كل الأجهزة"}
-          </Button>
-        </Card>
-        {me && <ProfileNameForm key={me.teacherName ?? ""} endpoint="/api/teacher/profile" initialName={me.teacherName ?? ""} />}
-        <PasswordChangeForm endpoint="/api/auth/change-password" />
-      </section>
 
-      <DataDeletionCard kind="teacher" />
+          <section aria-labelledby="set-notify">
+            <SectionTitle id="set-notify">الإشعارات</SectionTitle>
+            <SurfaceCard padding="md" className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-base font-semibold leading-tight">إشعارات أوراد الطلاب على هذا الجهاز</span>
+              <PushToggle />
+            </SurfaceCard>
+          </section>
 
-      {/* المسح للمشرف فقط (الخادم يرفض غيره) — لا نعرضه للمساعد حتى لا يرى نجاحاً كاذباً */}
-      {me?.role === "supervisor" && <DangerZone />}
+          <ThemeToggle />
+        </div>
 
-      <section className="space-y-3" aria-labelledby="set-theme">
-        <h2 id="set-theme" className="text-sm font-semibold text-muted-foreground">المظهر</h2>
-        <ThemeToggle />
-      </section>
+        <div className="space-y-5">
+          <section aria-labelledby="set-account">
+            <SectionTitle id="set-account">الحساب</SectionTitle>
+            <div className="space-y-3">
+              <SurfaceCard padding="xs">
+                {me && (
+                  <p className="px-3 pb-1 pt-3 text-sm text-muted-foreground">
+                    {me.teacherName || "معلّم"} — {me.role === "assistant" ? "معلّم مساعد" : "معلّم"} · {me.halaqahName}
+                  </p>
+                )}
+                <ul className="divide-y divide-border">
+                  <li>
+                    <ListRow href="/help" icon={<HelpIcon size={20} />} title="كيف أستخدم المنصة؟" />
+                  </li>
+                  <li>
+                    <ListRow href="/suggest" icon={<MessageIcon size={20} />} title="اقتراح / بلاغ" />
+                  </li>
+                </ul>
+                <div className="p-3">
+                  <Button variant="ghost" onClick={logoutAll} disabled={busy} className="min-h-11 rounded-xl px-4 text-[13px]">
+                    {busy ? "لحظة…" : "تسجيل الخروج من كل الأجهزة"}
+                  </Button>
+                </div>
+              </SurfaceCard>
+              {me && <ProfileNameForm key={me.teacherName ?? ""} endpoint="/api/teacher/profile" initialName={me.teacherName ?? ""} />}
+              <PasswordChangeForm endpoint="/api/auth/change-password" />
+            </div>
+          </section>
+
+          <DataDeletionCard kind="teacher" />
+
+          {/* المسح للمشرف فقط (الخادم يرفض غيره) — لا نعرضه للمساعد حتى لا يرى نجاحاً كاذباً */}
+          {me?.role === "supervisor" && <DangerZone />}
+        </div>
+      </div>
     </div>
   );
 }

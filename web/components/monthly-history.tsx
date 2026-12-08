@@ -14,7 +14,7 @@ function monthLabel(year: number, month: number): { gregorian: string; hijri: st
 
 /** قسم "سجلّي الشهري" (STEP 53) — تجميع من /api/wards/monthly (كامل التاريخ، لا آخر ٣٠ ورداً فقط) */
 export function MonthlyHistorySection({ months, loading }: { months: MonthlySummary[]; loading: boolean }) {
-  if (loading) return <p className="text-sm text-stone-400">جارٍ التحميل…</p>;
+  if (loading) return <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>;
   if (months.length === 0) return <Empty title="لا يوجد سجلّ شهري بعد — أرسل ورداً ليبدأ حسابه." />;
 
   return (
@@ -24,11 +24,11 @@ export function MonthlyHistorySection({ months, loading }: { months: MonthlySumm
         const prev = months[i + 1]; // الأقدم يلي الأحدث بالترتيب التنازلي
         const trend = prev ? (m.totalPages === prev.totalPages ? null : m.totalPages > prev.totalPages) : null;
         return (
-          <li key={m.key} className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm">
+          <li key={m.key} className="rounded-[20px] border border-border bg-surface p-3.5">
             <div className="flex items-baseline justify-between gap-2">
               <div>
-                <span className="text-sm font-bold text-stone-800">{gregorian}</span>
-                <span className="mr-1.5 text-xs text-stone-400">· {hijri}</span>
+                <span className="text-sm font-bold text-foreground">{gregorian}</span>
+                <span className="mr-1.5 text-xs text-muted-foreground">· {hijri}</span>
               </div>
               {trend !== null && (
                 <span
@@ -48,15 +48,15 @@ export function MonthlyHistorySection({ months, loading }: { months: MonthlySumm
                 <div className="text-sm font-bold text-accent-ink">{m.reviewPages}</div>
                 <div className="text-[10px] text-accent-ink/80">صفحات مراجعة</div>
               </div>
-              <div className="rounded-lg bg-stone-50 px-1.5 py-1.5">
-                <div className="text-sm font-bold text-stone-700">{m.activeDays}</div>
-                <div className="text-[10px] text-stone-500">يوم نشط</div>
+              <div className="rounded-lg bg-muted px-1.5 py-1.5">
+                <div className="text-sm font-bold text-foreground">{m.activeDays}</div>
+                <div className="text-[10px] text-muted-foreground">يوم نشط</div>
               </div>
-              <div className="rounded-lg bg-stone-50 px-1.5 py-1.5">
-                <div className="text-sm font-bold text-stone-700">
+              <div className="rounded-lg bg-muted px-1.5 py-1.5">
+                <div className="text-sm font-bold text-foreground">
                   {m.approvedCount}/{m.wardCount}
                 </div>
-                <div className="text-[10px] text-stone-500">معتمد</div>
+                <div className="text-[10px] text-muted-foreground">معتمد</div>
               </div>
             </div>
           </li>

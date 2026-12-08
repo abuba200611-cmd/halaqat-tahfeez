@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { ListRow, SectionTitle, SurfaceCard } from "@/components/ds";
 import { teacherBadge, teacherIcon } from "@/components/teacher-nav-ui";
 import { currentTeacher } from "@/lib/auth";
 import { getHalaqahStage } from "@/lib/halaqah-stage-db";
@@ -19,35 +19,39 @@ export default async function TeacherMorePage() {
     : [null, null];
   const ctx: TeacherNavCtx = { stage, hasMosque: mosque !== null, queueReady: QUEUE_ROUTE_READY };
 
+  // قاعدة المالك: لا ظهور للاختبارات في قوائم المعلّم — نرشّح مسارها من العرض هنا فقط
+  const groups = MORE_GROUPS(ctx)
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.href !== "/exams") }))
+    .filter((group) => group.items.length > 0);
+
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold">المزيد</h1>
-      {MORE_GROUPS(ctx).map((group) => (
-        <section key={group.id} aria-labelledby={`more-${group.id}`} className="space-y-2">
-          <h2 id={`more-${group.id}`} className="text-sm font-semibold text-muted-foreground">
-            {group.title}
-          </h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {group.items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-                    {teacherIcon(item.icon, 20)}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">{item.label}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{item.desc}</span>
-                  </span>
-                  {teacherBadge(item.badge)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.1]">المزيد</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">كل أدوات الحلقة والحساب في مكان واحد.</p>
+      </header>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        {groups.map((group) => (
+          <section key={group.id} aria-labelledby={`more-${group.id}`}>
+            <SectionTitle id={`more-${group.id}`}>{group.title}</SectionTitle>
+            <SurfaceCard padding="xs">
+              <ul className="divide-y divide-border">
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <ListRow
+                      href={item.href}
+                      icon={teacherIcon(item.icon, 20)}
+                      title={item.label}
+                      sub={item.desc}
+                      trailing={teacherBadge(item.badge)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </SurfaceCard>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

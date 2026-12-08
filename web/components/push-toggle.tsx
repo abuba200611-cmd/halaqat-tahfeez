@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "./ui";
+import { Switch } from "@/components/ds";
 
 /** يحوّل مفتاح VAPID العام (base64url) إلى Uint8Array كما يتطلّبه pushManager */
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
@@ -107,11 +107,11 @@ export function PushToggle() {
   }
 
   if (state === "unsupported") {
-    return <p className="text-xs text-muted-foreground">هذا المتصفّح لا يدعم الإشعارات.</p>;
+    return <p className="text-[13px] text-muted-foreground">هذا المتصفّح لا يدعم الإشعارات.</p>;
   }
   if (state === "denied") {
     return (
-      <p className="text-xs text-destructive">
+      <p className="text-[13px] text-destructive">
         الإشعارات محظورة في إعدادات المتصفّح — فعّلها من إعدادات الموقع.
       </p>
     );
@@ -119,18 +119,15 @@ export function PushToggle() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state === "on" ? (
-        <>
-          <span className="text-xs text-success">الإشعارات مفعّلة على هذا الجهاز ✓</span>
-          <Button variant="ghost" onClick={disable} className="text-xs">
-            إيقاف
-          </Button>
-        </>
-      ) : (
-        <Button variant="ghost" onClick={enable} disabled={state === "busy"} className="text-xs">
-          {state === "busy" ? "لحظة…" : "تفعيل الإشعارات على هذا الجهاز"}
-        </Button>
-      )}
+      <span className={`text-[13px] ${state === "on" ? "font-medium text-success" : "text-muted-foreground"}`} aria-live="polite">
+        {state === "busy" ? "لحظة…" : state === "on" ? "الإشعارات مفعّلة على هذا الجهاز ✓" : "الإشعارات متوقفة على هذا الجهاز"}
+      </span>
+      <Switch
+        checked={state === "on"}
+        disabled={state === "busy"}
+        onCheckedChange={(next) => (next ? enable() : disable())}
+        aria-label="تفعيل الإشعارات على هذا الجهاز"
+      />
       {error && <span className="text-xs text-destructive">{error}</span>}
     </div>
   );

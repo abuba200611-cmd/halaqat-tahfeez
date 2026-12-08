@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Empty, Stat } from "@/components/ui";
+import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { juzLabel } from "@/lib/quran";
 import {
   DEFAULT_WEEKDAYS,
@@ -35,6 +36,12 @@ type View = {
   schedule: SavedSchedule;
   source: "generated" | "saved";
 };
+
+const FIELD =
+  "tabular mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const ACTION = "min-h-11 rounded-xl px-4";
+const ROW_ACTION =
+  "min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function SchedulePage() {
   const { students, loading } = useStudents();
@@ -78,11 +85,16 @@ export default function SchedulePage() {
   const active = students.filter((s) => s.active);
 
   if (loading) {
-    return <Empty title="جارٍ تحميل الطلاب…" />;
+    return (
+      <div className="space-y-5" aria-busy="true" aria-label="جارٍ تحميل الطلاب">
+        <Skeleton className="h-16" />
+        <Skeleton className="h-56" />
+      </div>
+    );
   }
 
   if (students.length === 0) {
-    return <Empty title="أضف الطلاب أولاً، ثم عُد لتوليد جدول الشهر." />;
+    return <EmptyState title="أضف الطلاب أولاً، ثم عُد لتوليد جدول الشهر." />;
   }
 
   function toggleWeekday(day: number) {
@@ -169,229 +181,234 @@ export default function SchedulePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">جدول الشهر</h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.1]">جدول الشهر</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">أزواج التسميع لكل لقاء في الشهر، من طلابك النشطين.</p>
+        </div>
         <div className="no-print flex flex-wrap gap-2">
-          <Button onClick={run}>توليد الجدول</Button>
           {view?.source === "generated" && (
-            <Button variant="ghost" onClick={save} disabled={saving}>
+            <Button variant="ghost" onClick={save} disabled={saving} className={ACTION}>
               {saving ? "يُحفظ…" : "اعتماد وحفظ"}
             </Button>
           )}
           {schedule && (
-            <Button variant="ghost" onClick={() => downloadSchedulePdf(year, month)}>
+            <Button variant="ghost" onClick={() => downloadSchedulePdf(year, month)} className={ACTION}>
               تنزيل PDF
             </Button>
           )}
+          <Button onClick={run} className={ACTION}>
+            توليد الجدول
+          </Button>
         </div>
-      </div>
+      </header>
 
-      <Card className="no-print p-4">
-        <h2 className="mb-3 text-sm font-semibold">إعدادات الجدول</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-xs text-muted-foreground">الشهر</span>
-            <select
-              value={month}
-              onChange={(e) => setMonth(Number(e.target.value))}
-              className="mt-1 w-full cursor-pointer rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {MONTH_NAMES.map((name, index) => (
-                <option key={name} value={index + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+      <section aria-labelledby="schedule-settings-title" className="no-print">
+        <SectionTitle id="schedule-settings-title">إعدادات الجدول</SectionTitle>
+        <SurfaceCard className="p-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[13px] text-muted-foreground">الشهر</span>
+              <select
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+                className={`${FIELD} cursor-pointer`}
+              >
+                {MONTH_NAMES.map((name, index) => (
+                  <option key={name} value={index + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="block">
-            <span className="text-xs text-muted-foreground">السنة</span>
-            <input
-              type="number"
-              min={2000}
-              max={2100}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="tabular mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            />
-          </label>
-        </div>
-
-        <div className="mt-4">
-          <span className="text-xs text-muted-foreground">أيام الحلقة في الأسبوع</span>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {WEEKDAY_NAMES.map((name, day) => {
-              const on = weekdays.includes(day);
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => toggleWeekday(day)}
-                  className={`cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                    on
-                      ? "border-primary bg-primary text-on-primary"
-                      : "border-border bg-surface text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  {name}
-                </button>
-              );
-            })}
+            <label className="block">
+              <span className="text-[13px] text-muted-foreground">السنة</span>
+              <input
+                type="number"
+                min={2000}
+                max={2100}
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+                className={FIELD}
+              />
+            </label>
           </div>
-        </div>
-      </Card>
+
+          <div className="mt-4">
+            <span className="text-[13px] text-muted-foreground">أيام الحلقة في الأسبوع</span>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {WEEKDAY_NAMES.map((name, day) => {
+                const on = weekdays.includes(day);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleWeekday(day)}
+                    className={`${INK_PRESS} min-h-11 cursor-pointer rounded-full border px-4 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      on
+                        ? "border-accent bg-accent-soft text-accent-ink"
+                        : "border-border bg-surface text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </SurfaceCard>
+      </section>
 
       {saved.length > 0 && (
-        <Card className="no-print p-4">
-          <h2 className="mb-3 text-sm font-semibold">الجداول المحفوظة</h2>
-          <ul className="divide-y divide-border">
-            {saved.map((row) => {
-              const isOpen =
-                view?.source === "saved" &&
-                schedule?.year === row.year &&
-                schedule?.month === row.month;
-              return (
-                <li
-                  key={row.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                >
-                  <div>
-                    <span className="text-sm font-medium">
-                      {MONTH_NAMES[row.month - 1]} {row.year}
-                    </span>
-                    {isOpen && (
-                      <span className="mr-2">
-                        <Badge tone="good">مفتوح</Badge>
+        <section aria-labelledby="schedule-saved-title" className="no-print">
+          <SectionTitle id="schedule-saved-title">الجداول المحفوظة</SectionTitle>
+          <SurfaceCard padding="xs">
+            <ul>
+              {saved.map((row) => {
+                const isOpen =
+                  view?.source === "saved" &&
+                  schedule?.year === row.year &&
+                  schedule?.month === row.month;
+                return (
+                  <li
+                    key={row.id}
+                    className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-border px-3 py-2 not-first:border-t"
+                  >
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                      <span className="text-base font-semibold">
+                        {MONTH_NAMES[row.month - 1]} {row.year}
                       </span>
-                    )}
-                    <span className="tabular mr-2 text-xs text-muted-foreground">
-                      اعتُمد {row.createdAt.slice(0, 10)}
-                    </span>
-                  </div>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => openSaved(row.id)}
-                      className="cursor-pointer rounded px-2 py-1 text-xs text-primary transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      فتح
-                    </button>
-                    <button
-                      onClick={() => deleteSaved(row.id)}
-                      className="cursor-pointer rounded px-2 py-1 text-xs text-destructive transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      حذف
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                      {isOpen && <Pill tone="ok">مفتوح</Pill>}
+                      <span className="tabular text-[13px] text-muted-foreground">
+                        اعتُمد {row.createdAt.slice(0, 10)}
+                      </span>
+                    </div>
+                    <div className="flex gap-1">
+                      <button onClick={() => openSaved(row.id)} className={`${ROW_ACTION} text-accent-ink`}>
+                        فتح
+                      </button>
+                      <button onClick={() => deleteSaved(row.id)} className={`${ROW_ACTION} text-destructive`}>
+                        حذف
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </SurfaceCard>
+        </section>
       )}
 
       {notice && (
-        <Card className="no-print border-primary/40 p-4">
-          <p className="text-sm text-primary">{notice}</p>
-        </Card>
+        <p role="status" className="no-print rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-ink">
+          {notice}
+        </p>
       )}
 
       {saveError && (
-        <Card className="no-print border-destructive/40 p-4">
-          <p className="text-sm text-destructive">{saveError}</p>
-        </Card>
+        <p role="alert" className="no-print rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+          {saveError}
+        </p>
       )}
 
       {error && (
-        <Card className="border-destructive/40 p-4">
-          <p className="text-sm text-destructive">{error}</p>
-        </Card>
+        <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+          {error}
+        </p>
       )}
 
       {!schedule ? (
         !error && (
-          <Empty
+          <EmptyState
             title={`جاهز — ${active.length} طالباً نشطاً. اختر الشهر وأيام الحلقة، ثم اضغط «توليد الجدول».`}
           />
         )
       ) : (
         <>
           {view?.source === "saved" && (
-            <p className="no-print text-xs text-muted-foreground">
+            <p className="no-print text-[13px] text-muted-foreground">
               جدول محفوظ لِـ {schedule.monthName} {schedule.year} — الأسماء وأزواج التسميع كما
               اعتُمدت، لا كما تغيّرت بيانات الطلاب بعدها.
             </p>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat
-              label="لقاءات الشهر"
-              value={schedule.sessionCount}
-              hint={`${schedule.monthName} ${schedule.year}`}
-            />
-            <Stat
-              label="أزواج مختلفة"
-              value={schedule.uniquePairs.toLocaleString("en")}
-              hint={`أكثر تكرار لزوج: ${schedule.maxRepeat}`}
-            />
-            <Stat label="الطلاب النشطون" value={schedule.studentCount} />
-            <Stat
-              label="زمن التوليد"
-              value={`${schedule.elapsedMs} م.ث`}
-              hint={`أزواج ممكنة: ${schedule.candidateCount.toLocaleString("en")}`}
-            />
-          </div>
+          <section aria-labelledby="schedule-summary-title">
+            <SectionTitle id="schedule-summary-title">ملخّص الجدول</SectionTitle>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatCard label="لقاءات الشهر" value={schedule.sessionCount} foot={`${schedule.monthName} ${schedule.year}`} />
+              <StatCard
+                label="أزواج مختلفة"
+                value={schedule.uniquePairs.toLocaleString("en")}
+                foot={`أكثر تكرار لزوج: ${schedule.maxRepeat}`}
+              />
+              <StatCard label="الطلاب النشطون" value={schedule.studentCount} />
+              <StatCard
+                label="زمن التوليد"
+                value={`${schedule.elapsedMs} م.ث`}
+                foot={`أزواج ممكنة: ${schedule.candidateCount.toLocaleString("en")}`}
+              />
+            </div>
+          </section>
 
           {schedule.teacherTurns.length > 0 && (
-            <Card className="p-4">
-              <h2 className="mb-1 font-display text-lg font-bold">التسميع للمعلّم</h2>
-              <p className="mb-3 text-xs text-muted-foreground">
-                من لم يجد شريكاً في بعض الأيام. البرنامج يوزّع الدور بالتناوب، فيُفترض
-                تقارب الأعداد — وتباعُدها يعني أن مقرر أحدهم لا يشاركه فيه أحد.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {schedule.teacherTurns.map(({ student, times }) => (
-                  <span key={student.id} className="text-sm">
-                    <Badge tone={times > schedule.sessionCount / 2 ? "warn" : "neutral"}>
+            <section aria-labelledby="schedule-turns-title">
+              <SectionTitle id="schedule-turns-title">التسميع للمعلّم</SectionTitle>
+              <SurfaceCard className="p-4">
+                <p className="mb-3 text-[13px] text-muted-foreground">
+                  من لم يجد شريكاً في بعض الأيام. البرنامج يوزّع الدور بالتناوب، فيُفترض
+                  تقارب الأعداد — وتباعُدها يعني أن مقرر أحدهم لا يشاركه فيه أحد.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {schedule.teacherTurns.map(({ student, times }) => (
+                    <span
+                      key={student.id}
+                      className={`tabular rounded-full px-3 py-1.5 text-sm font-semibold ${
+                        times > schedule.sessionCount / 2
+                          ? "bg-accent-soft text-accent-ink"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
                       {student.name} · {times}
-                    </Badge>
-                  </span>
-                ))}
-              </div>
-            </Card>
+                    </span>
+                  ))}
+                </div>
+              </SurfaceCard>
+            </section>
           )}
 
-          <div className="space-y-3">
-            {schedule.days.map((day) => (
-              <Card key={day.date} className="print-block overflow-hidden">
-                <div className="flex items-baseline justify-between border-b border-border bg-muted/50 px-4 py-2">
-                  <h3 className="font-display font-bold">{day.weekdayName}</h3>
-                  <span className="tabular text-xs text-muted-foreground">{day.date}</span>
-                </div>
+          <section aria-labelledby="schedule-days-title">
+            <SectionTitle id="schedule-days-title">لقاءات الشهر</SectionTitle>
+            <div className="space-y-3">
+              {schedule.days.map((day) => (
+                <SurfaceCard key={day.date} className="print-block overflow-hidden">
+                  <div className="flex items-baseline justify-between border-b border-border bg-muted/50 px-4 py-2.5">
+                    <h3 className="font-display text-base font-bold">{day.weekdayName}</h3>
+                    <span className="tabular text-[13px] text-muted-foreground">{day.date}</span>
+                  </div>
 
-                <ol className="grid gap-x-6 gap-y-1 px-4 py-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                  {day.pairs.map((pair, index) => (
-                    <li key={`${pair.a.id}-${pair.b.id}`} className="flex items-baseline gap-2">
-                      <span className="tabular w-6 shrink-0 text-xs text-muted-foreground">
-                        {index + 1}
-                      </span>
-                      <span className="flex-1">
-                        {pair.a.name} ↔ {pair.b.name}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {juzLabel(pair.overlapJuz)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                  <ol className="grid gap-x-6 gap-y-1.5 px-4 py-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    {day.pairs.map((pair, index) => (
+                      <li key={`${pair.a.id}-${pair.b.id}`} className="flex items-baseline gap-2">
+                        <span className="tabular w-6 shrink-0 text-xs text-muted-foreground">{index + 1}</span>
+                        <span className="min-w-0 flex-1">
+                          {pair.a.name} ↔ {pair.b.name}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{juzLabel(pair.overlapJuz)}</span>
+                      </li>
+                    ))}
+                  </ol>
 
-                {day.unmatched.length > 0 && (
-                  <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-                    يسمّع للمعلّم: {day.unmatched.map((s) => s.name).join("، ")}
-                  </p>
-                )}
-              </Card>
-            ))}
-          </div>
+                  {day.unmatched.length > 0 && (
+                    <p className="border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground">
+                      يسمّع للمعلّم: {day.unmatched.map((s) => s.name).join("، ")}
+                    </p>
+                  )}
+                </SurfaceCard>
+              ))}
+            </div>
+          </section>
         </>
       )}
     </div>

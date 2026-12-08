@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AyahRangeInputs } from "@/components/ayah-range-field";
-import { PLAN_STATUS_STYLE } from "@/components/monthly-plan-card";
-import { Button, Card, Empty } from "@/components/ui";
+import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import {
   PLAN_MAX_TARGET,
   PLAN_NOTES_MAX,
@@ -28,7 +28,8 @@ type MonthData = {
 
 const EMPTY_RANGE: AyahRangeInput = { from: { surah: null, ayah: null }, to: { surah: null, ayah: null } };
 const FIELD =
-  "tabular w-full rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tabular mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const ACTION = "min-h-11 rounded-xl px-4";
 
 function rangeToInput(plan: PlanTargets | null): AyahRangeInput {
   const h = plan?.hifz;
@@ -57,7 +58,7 @@ function rangeError(range: AyahRangeInput): string | null {
 
 function ProgressBar({ pct }: { pct: number | null }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
+    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
     </div>
   );
@@ -131,19 +132,19 @@ function PlanEditor({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`خطة ${row.name}`}>
-      <div className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-2xl bg-surface p-4 sm:rounded-2xl">
+      <div className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-[20px] border border-border bg-surface p-4 sm:rounded-[20px]">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-lg font-bold">خطة {row.name}</h2>
-          <span className="text-xs text-muted-foreground">{monthLabel}</span>
+          <h2 className="font-display text-xl font-bold">خطة {row.name}</h2>
+          <span className="text-[13px] text-muted-foreground">{monthLabel}</span>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="text-xs text-muted-foreground">مستهدف الحفظ (صفحات)</span>
+            <span className="text-[13px] text-muted-foreground">مستهدف الحفظ (صفحات)</span>
             <input type="number" min={0} max={PLAN_MAX_TARGET} inputMode="numeric" value={hifzTarget} onChange={(e) => setHifzTarget(e.target.value)} className={FIELD} />
           </label>
           <label className="block">
-            <span className="text-xs text-muted-foreground">مستهدف المراجعة (صفحات)</span>
+            <span className="text-[13px] text-muted-foreground">مستهدف المراجعة (صفحات)</span>
             <input type="number" min={0} max={PLAN_MAX_TARGET} inputMode="numeric" value={reviewTarget} onChange={(e) => setReviewTarget(e.target.value)} className={FIELD} />
           </label>
         </div>
@@ -158,24 +159,24 @@ function PlanEditor({
             pageLabel={pages !== null ? `${pages} صفحة` : null}
           />
           {!rangeEmpty && (
-            <button type="button" onClick={() => setRange(EMPTY_RANGE)} className="cursor-pointer text-xs text-muted-foreground underline">
+            <button type="button" onClick={() => setRange(EMPTY_RANGE)} className="min-h-11 cursor-pointer text-[13px] text-muted-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               مسح النطاق
             </button>
           )}
         </fieldset>
 
         <label className="block">
-          <span className="text-xs text-muted-foreground">ملاحظة (اختياري)</span>
+          <span className="text-[13px] text-muted-foreground">ملاحظة (اختياري)</span>
           <textarea value={notes} maxLength={PLAN_NOTES_MAX} rows={2} onChange={(e) => setNotes(e.target.value)} className={FIELD} />
         </label>
 
-        {error && <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">{error}</p>}
 
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <Button variant="ghost" onClick={onClose} disabled={saving} className={ACTION}>
             إلغاء
           </Button>
-          <Button onClick={save} disabled={saving || !!rangeProblem}>
+          <Button onClick={save} disabled={saving || !!rangeProblem} className={ACTION}>
             {saving ? "جارٍ الحفظ…" : "حفظ الخطة"}
           </Button>
         </div>
@@ -237,96 +238,122 @@ export default function PlansPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">الخطة الشهرية</h1>
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الخطة الشهرية</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">مستهدف الحفظ والمراجعة لكل طالب، وتقدّمه الفعلي في الشهر.</p>
+        </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" aria-label="الشهر السابق" disabled={!data?.prevMonth} onClick={() => data?.prevMonth && setRequested(data.prevMonth)}>
+          <Button
+            variant="ghost"
+            aria-label="الشهر السابق"
+            disabled={!data?.prevMonth}
+            onClick={() => data?.prevMonth && setRequested(data.prevMonth)}
+            className="min-h-11 min-w-11 rounded-xl"
+          >
             ‹
           </Button>
           <div className="min-w-32 text-center">
             <div className="font-semibold">{data?.monthLabel ?? "…"}</div>
-            {data && <div className="tabular text-[11px] text-muted-foreground">{data.start} → {data.end}</div>}
+            {data && <div className="tabular text-xs text-muted-foreground">{data.start} → {data.end}</div>}
           </div>
-          <Button variant="ghost" aria-label="الشهر التالي" disabled={!data?.nextMonth} onClick={() => data?.nextMonth && setRequested(data.nextMonth)}>
+          <Button
+            variant="ghost"
+            aria-label="الشهر التالي"
+            disabled={!data?.nextMonth}
+            onClick={() => data?.nextMonth && setRequested(data.nextMonth)}
+            className="min-h-11 min-w-11 rounded-xl"
+          >
             ›
           </Button>
           {data && data.month !== data.currentMonth && (
-            <Button variant="ghost" onClick={() => setRequested(null)}>
+            <Button variant="ghost" onClick={() => setRequested(null)} className={ACTION}>
               الشهر الحالي
             </Button>
           )}
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={copyPrevious} disabled={copying || !data || data.rows.length === 0}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button onClick={copyPrevious} disabled={copying || !data || data.rows.length === 0} className={ACTION}>
           {copying ? "جارٍ النسخ…" : "نسخ خطة الشهر الماضي للجميع"}
         </Button>
-        <span className="text-xs text-muted-foreground">يملأ الطلاب بلا خطة فقط ولا يغيّر خطة قائمة.</span>
+        <span className="text-[13px] text-muted-foreground">يملأ الطلاب بلا خطة فقط ولا يغيّر خطة قائمة.</span>
       </div>
 
-      {notice && <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-ink">{notice}</p>}
 
       {loading ? (
-        <Empty title="جارٍ تحميل الخطط…" />
+        <div className="space-y-3" aria-busy="true" aria-label="جارٍ تحميل الخطط">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
       ) : failed !== null && !data ? (
-        <Empty title="تعذّر تحميل الخطط." />
+        <EmptyState title="تعذّر تحميل الخطط." />
       ) : !data || data.rows.length === 0 ? (
-        <Empty title="لا طلاب فعّالون في الحلقة." />
+        <EmptyState title="لا طلاب فعّالون في الحلقة." />
       ) : (
-        <ul className="space-y-2">
-          {data.rows.map((row) => {
-            const { plan, actual, progress } = row;
-            const status = progress.status;
-            return (
-              <li key={row.studentId}>
-                <Card className="space-y-2 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{row.name}</span>
-                    <div className="flex items-center gap-2">
-                      {status && (
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${PLAN_STATUS_STYLE[status]}`}>
-                          {PLAN_STATUS_LABEL[status]}
-                        </span>
-                      )}
-                      <Button variant="ghost" onClick={() => setEditing(row)}>
+        <section aria-labelledby="plans-list-title">
+          <SectionTitle id="plans-list-title">خطط الطلاب</SectionTitle>
+          <SurfaceCard padding="xs">
+            <ul>
+              {data.rows.map((row) => {
+                const { plan, actual, progress } = row;
+                const status = progress.status;
+                return (
+                  <li key={row.studentId} className="space-y-2.5 border-border px-3 py-3.5 not-first:border-t">
+                    <div className="flex min-h-11 items-center gap-3.5">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink"
+                      >
+                        {row.name.trim().charAt(0)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-base font-semibold leading-tight">{row.name}</span>
+                      {status && <Pill tone={status === "behind" ? "default" : "ok"}>{PLAN_STATUS_LABEL[status]}</Pill>}
+                      <button
+                        type="button"
+                        onClick={() => setEditing(row)}
+                        className={`${INK_PRESS} min-h-11 shrink-0 cursor-pointer rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+                      >
                         {plan ? "تعديل الخطة" : "إضافة خطة"}
-                      </Button>
+                      </button>
                     </div>
-                  </div>
-                  {plan ? (
-                    <>
-                      <div className="grid grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <div className="tabular text-muted-foreground">
-                            الحفظ: {actual.hifzPages} / {plan.hifzPagesTarget}
-                            {progress.hifzPct !== null ? ` · ${progress.hifzPct}٪` : ""}
+                    {plan ? (
+                      <>
+                        <div className="grid gap-3 text-[13px] sm:grid-cols-2">
+                          <div>
+                            <div className="tabular text-muted-foreground">
+                              الحفظ: {actual.hifzPages} / {plan.hifzPagesTarget}
+                              {progress.hifzPct !== null ? ` · ${progress.hifzPct}٪` : ""}
+                            </div>
+                            <ProgressBar pct={progress.hifzPct} />
                           </div>
-                          <ProgressBar pct={progress.hifzPct} />
-                        </div>
-                        <div>
-                          <div className="tabular text-muted-foreground">
-                            المراجعة: {actual.reviewPages} / {plan.reviewPagesTarget}
-                            {progress.reviewPct !== null ? ` · ${progress.reviewPct}٪` : ""}
+                          <div>
+                            <div className="tabular text-muted-foreground">
+                              المراجعة: {actual.reviewPages} / {plan.reviewPagesTarget}
+                              {progress.reviewPct !== null ? ` · ${progress.reviewPct}٪` : ""}
+                            </div>
+                            <ProgressBar pct={progress.reviewPct} />
                           </div>
-                          <ProgressBar pct={progress.reviewPct} />
                         </div>
-                      </div>
-                      <div className="tabular text-[11px] text-muted-foreground">
-                        المتوقَّع حتى اليوم {progress.expectedPct}٪
-                        {plan.hifz ? ` · المقرّر: ${formatAyahRange(plan.hifz)}` : ""}
-                      </div>
-                      {plan.notes && <p className="text-xs text-muted-foreground">{plan.notes}</p>}
-                    </>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">لا خطة لهذا الشهر.</p>
-                  )}
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+                        <div className="tabular text-xs text-muted-foreground">
+                          المتوقَّع حتى اليوم {progress.expectedPct}٪
+                          {plan.hifz ? ` · المقرّر: ${formatAyahRange(plan.hifz)}` : ""}
+                        </div>
+                        {plan.notes && <p className="text-[13px] text-muted-foreground">{plan.notes}</p>}
+                      </>
+                    ) : (
+                      <p className="text-[13px] text-muted-foreground">لا خطة لهذا الشهر.</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </SurfaceCard>
+        </section>
       )}
 
       {editing && data && (

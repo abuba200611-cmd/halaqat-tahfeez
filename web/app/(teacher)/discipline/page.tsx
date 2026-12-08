@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, Empty } from "@/components/ui";
+import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import {
   DISCIPLINE_NOTE_MAX,
   DOC_KIND_LABEL,
@@ -68,98 +69,126 @@ export default function TeacherDisciplinePage() {
 
   if (failed) {
     return (
-      <Empty
+      <EmptyState
         title="الانضباط غير مفعّل أو تعذّر التحميل."
         action={
-          <Link href="/suggest" className="text-sm text-accent-ink hover:underline">
+          <Link
+            href="/suggest"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
             بلاغ إلى المطوّر
           </Link>
         }
       />
     );
   }
-  if (!data) return <Empty title="جارٍ التحميل…" />;
+  if (!data) {
+    return (
+      <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
+        <Skeleton className="h-10 w-2/3" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+        <Skeleton className="h-56" />
+      </div>
+    );
+  }
 
   const unacked = data.events.filter((e) => e.acknowledgedAt === null).length;
   const suspendedBy = new Map(data.suspensions.map((s) => [`${s.halaqahId}:${s.studentId}`, s]));
+  const hasSuspensions = data.suspensions.length > 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold">الانضباط والمتابعة</h1>
-          <p className="text-xs text-muted-foreground">
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الانضباط والمتابعة</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
             {data.mosqueName} — {data.halaqahName}
           </p>
         </div>
         <Link
           href="/discipline/sheet"
-          className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold transition-colors duration-200 hover:bg-muted"
+          className={`${INK_PRESS} inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
         >
           كشف المتابعة الشهري
         </Link>
+      </header>
+
+      <section aria-labelledby="discipline-summary-title">
+        <SectionTitle id="discipline-summary-title">ملخّص الانضباط</SectionTitle>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatCard label="حدثاً" value={data.events.length} />
+          <StatCard label="بانتظار الإقرار" value={<span className="text-accent-ink">{unacked}</span>} />
+          <StatCard label="إيقاف سارٍ" value={<span className="text-destructive">{data.suspensions.length}</span>} />
+          <StatCard
+            label="حدّا الإنذار (تتالي/فصل)"
+            value={`${data.config.absence.warn1ConsecutiveDays} / ${data.config.absence.warn2TermAbsences}`}
+          />
+        </div>
+      </section>
+
+      <div className={hasSuspensions ? "grid gap-5 lg:grid-cols-2 lg:items-start" : "space-y-5"}>
+        <ViolationForm
+          students={data.students}
+          categories={data.config.violations.categories}
+          onSaved={() => setReload((n) => n + 1)}
+        />
+
+        {hasSuspensions && (
+          <section aria-labelledby="discipline-suspensions-title">
+            <SectionTitle id="discipline-suspensions-title">الإيقافات السارية</SectionTitle>
+            <SurfaceCard padding="xs">
+              <ul>
+                {data.suspensions.map((s) => (
+                  <li
+                    key={`${s.halaqahId}:${s.studentId}`}
+                    className="flex min-h-14 items-center gap-3.5 border-border px-3 py-2.5 not-first:border-t"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-destructive-soft text-base font-bold text-destructive"
+                    >
+                      {s.studentName.trim().charAt(0)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-semibold leading-tight">{s.studentName}</span>
+                      <span className="mt-0.5 block text-[13px] text-muted-foreground">({s.days} أيام)</span>
+                    </span>
+                    <span className="tabular shrink-0 text-xs text-muted-foreground">حتى {s.until.slice(0, 10)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="px-3 pb-2 pt-1 text-xs text-muted-foreground">
+                يُستعاد الطالب تلقائياً عند انتهاء المدة — يتحقق النظام عند فتح هذه الصفحة.
+              </p>
+            </SurfaceCard>
+          </section>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Card className="p-3 text-center">
-          <div className="tabular text-xl font-bold">{data.events.length}</div>
-          <div className="text-xs text-muted-foreground">حدثاً</div>
-        </Card>
-        <Card className="p-3 text-center">
-          <div className="tabular text-xl font-bold text-accent-ink">{unacked}</div>
-          <div className="text-xs text-muted-foreground">بانتظار الإقرار</div>
-        </Card>
-        <Card className="p-3 text-center">
-          <div className="tabular text-xl font-bold text-destructive">{data.suspensions.length}</div>
-          <div className="text-xs text-muted-foreground">إيقاف سارٍ</div>
-        </Card>
-        <Card className="p-3 text-center">
-          <div className="tabular text-xl font-bold">
-            {data.config.absence.warn1ConsecutiveDays} / {data.config.absence.warn2TermAbsences}
-          </div>
-          <div className="text-xs text-muted-foreground">حدّا الإنذار (تتالي/فصل)</div>
-        </Card>
-      </div>
-
-      <ViolationForm students={data.students} categories={data.config.violations.categories} onSaved={() => setReload((n) => n + 1)} />
-
-      {data.suspensions.length > 0 && (
-        <Card className="space-y-2 p-3">
-          <h2 className="text-sm font-semibold">الإيقافات السارية</h2>
-          <ul className="space-y-1 text-sm">
-            {data.suspensions.map((s) => (
-              <li key={`${s.halaqahId}:${s.studentId}`} className="flex items-center justify-between gap-2">
-                <span>
-                  {s.studentName} <span className="text-xs text-muted-foreground">({s.days} أيام)</span>
-                </span>
-                <span className="tabular text-xs text-muted-foreground">حتى {s.until.slice(0, 10)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">
-            يُستعاد الطالب تلقائياً عند انتهاء المدة — يتحقق النظام عند فتح هذه الصفحة.
-          </p>
-        </Card>
-      )}
-
-      <section className="space-y-2">
-        <h2 className="font-display text-lg font-bold">سجلّ الأحداث</h2>
+      <section aria-labelledby="discipline-events-title">
+        <SectionTitle id="discipline-events-title">سجلّ الأحداث</SectionTitle>
         {data.events.length === 0 ? (
-          <Empty title="لا أحداث انضباط بعد — السجل يبدأ فارغاً." />
+          <EmptyState title="لا أحداث انضباط بعد — السجل يبدأ فارغاً." />
         ) : (
-          <ul className="space-y-2">
-            {data.events.map((event) => (
-              <EventItem
-                key={event.id}
-                event={event}
-                suspension={suspendedBy.get(`${event.halaqahId}:${event.studentId}`)}
-                onAck={async () => {
-                  await fetch(`/api/discipline/events/${event.id}`, { method: "PATCH" }).catch(() => null);
-                  setReload((n) => n + 1);
-                }}
-              />
-            ))}
-          </ul>
+          <SurfaceCard padding="xs">
+            <ul>
+              {data.events.map((event) => (
+                <EventItem
+                  key={event.id}
+                  event={event}
+                  suspension={suspendedBy.get(`${event.halaqahId}:${event.studentId}`)}
+                  onAck={async () => {
+                    await fetch(`/api/discipline/events/${event.id}`, { method: "PATCH" }).catch(() => null);
+                    setReload((n) => n + 1);
+                  }}
+                />
+              ))}
+            </ul>
+          </SurfaceCard>
         )}
       </section>
     </div>
@@ -213,72 +242,75 @@ function ViolationForm({
     }
   }
 
+  const fieldClass =
+    "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
   return (
-    <Card className="space-y-3 p-4">
-      <div>
-        <h2 className="font-display text-lg font-bold">تسجيل مخالفة</h2>
-        <p className="text-xs text-muted-foreground">
+    <section aria-labelledby="discipline-violation-title">
+      <SectionTitle id="discipline-violation-title">تسجيل مخالفة</SectionTitle>
+      <SurfaceCard padding="md" className="space-y-3">
+        <p className="text-[13px] text-muted-foreground">
           الإجراء التالي يقترحه النظام تلقائياً بحسب سُلّم الانضباط:{" "}
           {VIOLATION_STEPS.map((s) => s.labelAr).join(" ← ")}
         </p>
-      </div>
-      {error && <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">{error}</p>}
-      {result && (
-        <p className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">
-          سُجّلت المخالفة — الإجراء المقترح: <strong>{result.stepLabel}</strong>
-          {result.suspensionUntil && <> — إيقاف حتى {result.suspensionUntil.slice(0, 10)}</>}
-        </p>
-      )}
-      {students.length === 0 ? (
-        <p className="text-sm text-muted-foreground">لا طلاب في الحلقة بعد.</p>
-      ) : (
-        <div className="space-y-2">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="block text-sm">
-              <span className="mb-1 block text-muted-foreground">الطالب</span>
-              <select
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm"
-              >
-                <option value="">— اختر طالباً —</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                    {s.active ? "" : " (غير فعّال)"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-sm">
-              <span className="mb-1 block text-muted-foreground">التصنيف</span>
-              <select
-                value={effectiveCategory}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm"
-              >
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
+        {error && (
+          <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {result && (
+          <p className="rounded-xl bg-success-soft px-3 py-2.5 text-sm text-success">
+            سُجّلت المخالفة — الإجراء المقترح: <strong>{result.stepLabel}</strong>
+            {result.suspensionUntil && <> — إيقاف حتى {result.suspensionUntil.slice(0, 10)}</>}
+          </p>
+        )}
+        {students.length === 0 ? (
+          <p className="text-sm text-muted-foreground">لا طلاب في الحلقة بعد.</p>
+        ) : (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold text-muted-foreground">الطالب</span>
+                <select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={fieldClass}>
+                  <option value="">— اختر طالباً —</option>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                      {s.active ? "" : " (غير فعّال)"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold text-muted-foreground">التصنيف</span>
+                <select value={effectiveCategory} onChange={(e) => setCategory(e.target.value)} className={fieldClass}>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <input
+              value={note}
+              maxLength={DISCIPLINE_NOTE_MAX}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="تفاصيل إضافية (اختياري)"
+              aria-label="تفاصيل المخالفة"
+              className={fieldClass}
+            />
+            <Button
+              onClick={submit}
+              disabled={busy || !studentId || !effectiveCategory}
+              className="min-h-11 rounded-xl px-5"
+            >
+              {busy ? "جارٍ الحفظ…" : "تسجيل المخالفة"}
+            </Button>
           </div>
-          <input
-            value={note}
-            maxLength={DISCIPLINE_NOTE_MAX}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="تفاصيل إضافية (اختياري)"
-            aria-label="تفاصيل المخالفة"
-            className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm"
-          />
-          <Button onClick={submit} disabled={busy || !studentId || !effectiveCategory}>
-            {busy ? "جارٍ الحفظ…" : "تسجيل المخالفة"}
-          </Button>
-        </div>
-      )}
-    </Card>
+        )}
+      </SurfaceCard>
+    </section>
   );
 }
 
@@ -295,54 +327,69 @@ function EventItem({
   const docs = docKindsForEvent(event.kind, event.level);
 
   return (
-    <li>
-      <Card className="space-y-2 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{event.studentName}</span>
-            <Badge tone={EVENT_TONE[event.kind]}>{eventLabel(event.kind, event.level)}</Badge>
-            <span className="text-xs text-muted-foreground">
-              {event.origin === "auto" ? "تلقائي" : "يدوي"} · {formatDate(event.createdAt)}
-            </span>
-          </div>
-          {event.acknowledgedAt ? (
-            <span className="text-xs text-success">مُستلم {formatDate(event.acknowledgedAt)}</span>
-          ) : (
-            <Button
-              variant="ghost"
-              onClick={async () => {
-                setBusy(true);
-                await onAck();
-                setBusy(false);
-              }}
-              disabled={busy}
-            >
-              إقرار بالاستلام
-            </Button>
-          )}
-        </div>
-        {event.reason && <p className="text-sm text-stone-600">{event.reason}</p>}
-        {suspension && (
-          <p className="text-xs text-destructive">
-            موقوف حتى {suspension.until.slice(0, 10)} — يُستعاد تلقائياً بعدها.
-          </p>
+    <li className="space-y-2.5 border-border px-3 py-3.5 not-first:border-t">
+      <div className="flex min-h-11 items-center gap-3.5">
+        <span
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink"
+        >
+          {event.studentName.trim().charAt(0)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-semibold leading-tight">{event.studentName}</span>
+          <span className="tabular mt-0.5 block text-[13px] text-muted-foreground">
+            {event.origin === "auto" ? "تلقائي" : "يدوي"} · {formatDate(event.createdAt)}
+          </span>
+        </span>
+        <EventPill tone={EVENT_TONE[event.kind]}>{eventLabel(event.kind, event.level)}</EventPill>
+      </div>
+      {event.reason && <p className="text-sm text-muted-foreground">{event.reason}</p>}
+      {suspension && (
+        <p className="text-xs font-semibold text-destructive">
+          موقوف حتى {suspension.until.slice(0, 10)} — يُستعاد تلقائياً بعدها.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {event.acknowledgedAt ? (
+          <span className="tabular text-xs font-semibold text-success">مُستلم {formatDate(event.acknowledgedAt)}</span>
+        ) : (
+          <Button
+            variant="ghost"
+            className="min-h-11 rounded-xl px-4"
+            onClick={async () => {
+              setBusy(true);
+              await onAck();
+              setBusy(false);
+            }}
+            disabled={busy}
+          >
+            إقرار بالاستلام
+          </Button>
         )}
-        {docs.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {docs.map((doc) => (
-              <Link
-                key={doc}
-                href={`/discipline/print?event=${event.id}&doc=${doc}`}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-md border border-border px-2.5 py-1 text-xs font-semibold transition-colors duration-200 hover:bg-muted"
-              >
-                طباعة {DOC_KIND_LABEL[doc]}
-              </Link>
-            ))}
-          </div>
-        )}
-      </Card>
+        {docs.map((doc) => (
+          <Link
+            key={doc}
+            href={`/discipline/print?event=${event.id}&doc=${doc}`}
+            target="_blank"
+            rel="noreferrer"
+            className={`${INK_PRESS} inline-flex min-h-11 items-center rounded-xl border border-border px-3.5 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+          >
+            طباعة {DOC_KIND_LABEL[doc]}
+          </Link>
+        ))}
+      </div>
     </li>
   );
+}
+
+/** رقاقة نوع الحدث: التحذير بلون التمييز، والمخالفة العادية بلون محايد */
+function EventPill({ tone, children }: { tone: "neutral" | "good" | "warn"; children: React.ReactNode }) {
+  if (tone === "neutral") {
+    return (
+      <span className="tabular shrink-0 whitespace-nowrap rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+        {children}
+      </span>
+    );
+  }
+  return <Pill tone={tone === "good" ? "ok" : "default"}>{children}</Pill>;
 }
