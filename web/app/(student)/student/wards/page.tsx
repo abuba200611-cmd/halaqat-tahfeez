@@ -41,7 +41,7 @@ export default function StudentWardsPage() {
     <div className={child ? "space-y-5" : "space-y-4"}>
       <StudentWardsTabs />
       <header>
-        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[40px]" : "text-[34px]"}`}>أورادي</h1>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}>أورادي</h1>
         <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
           كل ما أرسلته من حفظ ومراجعة.
         </p>

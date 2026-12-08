@@ -297,7 +297,7 @@ export default function InboxPage() {
       <WardsTabs />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">أوراد الطلاب</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">أوراد الطلاب</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {newCount > 0 ? (
               <span className="tabular font-semibold text-accent-ink">{newCount} جديد بانتظار اعتمادك</span>

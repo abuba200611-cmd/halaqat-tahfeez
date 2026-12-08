@@ -137,7 +137,7 @@ export function SuggestionForm({ endpoint, maxLength }: { endpoint: string; maxL
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <header>
-        <h1 className="font-display text-[34px] font-bold leading-[1.1]">{copy.title}</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">{copy.title}</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">{copy.subtitle}</p>
       </header>
 

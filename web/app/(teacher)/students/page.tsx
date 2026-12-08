@@ -208,7 +208,7 @@ export default function StudentsPage() {
       <div className="space-y-5">
         <DeletedBanner deleted={deleted} onRestore={restoreStudent} />
         <header>
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الطلاب</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الطلاب</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">أضف طلاب حلقتك وتابع حفظهم وحضورهم من مكان واحد.</p>
         </header>
         <EmptyState
@@ -236,7 +236,7 @@ export default function StudentsPage() {
 
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الطلاب</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الطلاب</h1>
           <p className="tabular mt-1 text-[13px] text-muted-foreground">
             {students.length.toLocaleString("en")} طالب في حلقتك
           </p>

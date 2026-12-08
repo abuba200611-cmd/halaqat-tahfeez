@@ -258,7 +258,7 @@ export default function StudentRecitationsPage() {
   return (
     <div className={child ? "space-y-7" : "space-y-6"}>
       <header>
-        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[40px]" : "text-[34px]"}`}>تلاواتي</h1>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}>تلاواتي</h1>
         <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
           سجّل تلاوتك أو ارفعها، ثم أرسلها لمعلّمك.
         </p>

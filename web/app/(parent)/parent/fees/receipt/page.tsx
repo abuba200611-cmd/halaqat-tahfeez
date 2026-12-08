@@ -2,7 +2,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { EmptyState, Skeleton } from "@/components/ds";
 import { useParentSession } from "@/components/parent-shell";
+import { Button } from "@/components/ui";
 import { ReceiptDoc, type ReceiptData } from "@/components/fees/receipt-doc";
 import type { FeeStatus, PaymentMethod } from "@/lib/fees";
 
@@ -58,7 +60,7 @@ function Receipt() {
     };
   }, [parentId]);
 
-  if (children === null) return <p className="text-sm text-stone-500">جارٍ التحميل…</p>;
+  if (children === null) return <Skeleton className="h-64" />;
 
   const halaqah = params.get("halaqah");
   const student = params.get("student");
@@ -87,18 +89,14 @@ function Receipt() {
     }
   }
 
-  if (!data) return <p className="text-sm text-stone-500">الإيصال غير موجود.</p>;
+  if (!data) return <EmptyState title="الإيصال غير موجود." />;
 
   return (
     <div className="space-y-3">
       <div className="print:hidden">
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="cursor-pointer rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
-        >
+        <Button type="button" onClick={() => window.print()} className="min-h-11 rounded-full px-6 font-bold">
           طباعة
-        </button>
+        </Button>
       </div>
       <ReceiptDoc data={data} />
     </div>

@@ -66,7 +66,7 @@ export default function StudentCheckinPage() {
   return (
     <div className={`mx-auto max-w-md py-8 text-center ${child ? "space-y-6" : "space-y-5"}`}>
       <header>
-        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[40px]" : "text-[34px]"}`}>تسجيل الحضور</h1>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}>تسجيل الحضور</h1>
         <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
           رمز الحضور من شاشة معلّمك.
         </p>

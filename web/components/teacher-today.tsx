@@ -92,7 +92,7 @@ export function TeacherToday() {
     <div className="contents">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 id="today-title" className="font-display text-[34px] font-bold leading-[1.1]">
+          <h1 id="today-title" className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">
             اليوم
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">{todayDateLabel(riyadhTodayISO())}</p>

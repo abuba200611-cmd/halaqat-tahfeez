@@ -77,7 +77,7 @@ function JoinMosque() {
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <header>
-        <h1 className="font-display text-[34px] font-bold leading-[1.1]">الانضمام لجامع</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الانضمام لجامع</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">رابط الانضمام الذي وصلك من مدير الجامع.</p>
       </header>
       {renderBody()}

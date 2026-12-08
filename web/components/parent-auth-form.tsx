@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { useParentSession, type ParentSession } from "./parent-shell";
 import { PrivacyConsentField } from "./privacy-consent-field";
@@ -62,11 +64,13 @@ export function ParentAuthForm({
   }
 
   const input =
-    "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+    "block min-h-12 w-full rounded-xl border border-border-strong bg-surface px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const label = "block text-sm font-medium text-foreground";
 
   return (
-    <form onSubmit={submit} className="force-light space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
-      <div className="flex gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+    <SurfaceCard padding="md" className="force-light p-5">
+    <form onSubmit={submit} className="space-y-4">
+      <div className="flex gap-1 rounded-xl bg-muted p-1 text-sm font-semibold">
         {(["login", "register"] as const).map((m) => (
           <button
             key={m}
@@ -75,8 +79,8 @@ export function ParentAuthForm({
               setMode(m);
               setError(null);
             }}
-            className={`flex-1 cursor-pointer rounded-lg py-1.5 ${
-              mode === m ? "bg-white text-accent-ink shadow-sm" : "text-stone-500"
+            className={`min-h-11 flex-1 cursor-pointer rounded-lg transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              mode === m ? "bg-surface text-accent-ink shadow-sm" : "text-muted-foreground"
             }`}
           >
             {m === "login" ? "تسجيل الدخول" : "حساب جديد"}
@@ -85,12 +89,12 @@ export function ParentAuthForm({
       </div>
 
       {mode === "register" && (
-        <label className="block text-sm text-stone-600">
+        <label className={label}>
           الاسم
-          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} className={`${input} mt-1`} />
+          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} className={`${input} mt-1.5`} />
         </label>
       )}
-      <label className="block text-sm text-stone-600">
+      <label className={label}>
         البريد الإلكتروني
         <input
           type="email"
@@ -99,12 +103,12 @@ export function ParentAuthForm({
           onChange={(e) => setEmail(emailHint.clean(e.target.value))}
           required
           {...latinInputProps}
-          className={`${input} mt-1 text-left`}
+          className={`${input} mt-1.5 text-left`}
         />
         <UsernameHint show={emailHint.stripped} tone="onLight" />
       </label>
-      <label className="block text-sm text-stone-600">
-        كلمة المرور {mode === "register" && <span className="text-xs text-stone-400">(٨ أحرف على الأقل)</span>}
+      <label className={label}>
+        كلمة المرور {mode === "register" && <span className="text-xs font-normal text-muted-foreground">(٨ أحرف على الأقل)</span>}
         <input
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -113,7 +117,7 @@ export function ParentAuthForm({
           required
           minLength={mode === "register" ? 8 : undefined}
           {...latinInputProps}
-          className={`${input} mt-1 text-left`}
+          className={`${input} mt-1.5 text-left`}
         />
         <PasswordHint value={password} tone="onLight" />
       </label>
@@ -122,26 +126,24 @@ export function ParentAuthForm({
 
       {error && <p className="text-sm text-destructive">{error}</p>}
       {noAccount && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => {
             setMode("register");
             setError(null);
             setNoAccount(false);
           }}
-          className="w-full cursor-pointer rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-stone-50"
+          className="min-h-11 w-full rounded-xl font-semibold text-accent-ink"
         >
           أنشئ حساباً جديداً
-        </button>
+        </Button>
       )}
 
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy} className="min-h-12 w-full rounded-xl font-bold">
         {busy ? "لحظة…" : mode === "login" ? "دخول" : "إنشاء الحساب"}
-      </button>
+      </Button>
     </form>
+    </SurfaceCard>
   );
 }

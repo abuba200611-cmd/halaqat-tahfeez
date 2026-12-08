@@ -12,7 +12,7 @@ export default function StudentMonthlyPage() {
   return (
     <div className={child ? "space-y-5" : "space-y-4"}>
       <header>
-        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[40px]" : "text-[34px]"}`}>التقرير الشهري</h1>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}>التقرير الشهري</h1>
         <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
           حفظك ومراجعتك شهراً بشهر.
         </p>

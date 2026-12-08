@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Skeleton } from "@/components/ds";
 import { HowToSteps } from "@/components/how-to-steps";
 import { ParentHowToCard } from "@/components/parent-how-to";
 import { useParentSession } from "@/components/parent-shell";
@@ -9,15 +10,22 @@ import { useParentSession } from "@/components/parent-shell";
 export default function ParentHelpPage() {
   const { parent, checking } = useParentSession();
 
-  if (checking) return <p className="text-sm text-stone-500">جارٍ التحقق…</p>;
+  if (checking) return <Skeleton className="h-40" />;
 
   if (!parent) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-xl font-bold text-stone-800">كيف أستخدم المنصة؟</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em] text-white">كيف أستخدم المنصة؟</h1>
         <ParentHowToCard id="how-to" />
-        <p className="text-sm text-stone-600">
-          جاهز؟ <Link href="/parent/login" className="font-semibold text-accent-ink underline">سجّل دخولك من هنا</Link>.
+        <p className="text-sm text-white/70">
+          جاهز؟{" "}
+          <Link
+            href="/parent/login"
+            className="font-semibold text-white underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            سجّل دخولك من هنا
+          </Link>
+          .
         </p>
       </div>
     );

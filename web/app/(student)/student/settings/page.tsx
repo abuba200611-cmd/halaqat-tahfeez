@@ -19,7 +19,7 @@ export default function StudentSettingsPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className={`font-display font-bold leading-[1.1] ${child ? "text-[38px]" : "text-[34px]"}`}>الإعدادات</h1>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[38px]" : "text-[34px]"}`}>الإعدادات</h1>
         <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>التذكير والمظهر والحساب.</p>
       </header>
 

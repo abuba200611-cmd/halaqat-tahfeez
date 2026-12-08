@@ -92,7 +92,7 @@ function ClassicPairing() {
     <div className="space-y-5 lg:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">من يسمّع مع من</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">من يسمّع مع من</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">ولّد أزواج التسميع حسب تقاطع المقرر وتقارب الإتقان.</p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
@@ -415,7 +415,7 @@ function TodayPairing() {
     return (
       <div className="space-y-5">
         <header>
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">من يسمّع الآن</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">من يسمّع الآن</h1>
         </header>
         <EmptyState title="تحتاج طالبين حاضرين على الأقل لترتيب التسميع." action={addStudent("أضف طالباً")} />
       </div>
@@ -440,7 +440,7 @@ function TodayPairing() {
     <div className="space-y-5 lg:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">من يسمّع الآن</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">من يسمّع الآن</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {result.source === "saved"
               ? "هذا ترتيب جدول الشهر المعتمد لليوم."

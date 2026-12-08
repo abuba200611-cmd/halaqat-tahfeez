@@ -69,7 +69,7 @@ export default function TeacherVisitsPage() {
   return (
     <div className="space-y-5">
       <header className="min-w-0">
-        <h1 className="font-display text-[34px] font-bold leading-[1.1]">زيارات المشرف التربوي</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">زيارات المشرف التربوي</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
           زيارات منجزة لحلقة «{data.halaqahName}» — يظهر منها الملاحظات والتوصيات والدرجات.
         </p>

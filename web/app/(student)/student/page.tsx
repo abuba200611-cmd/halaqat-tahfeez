@@ -238,7 +238,7 @@ export default function StudentDashboardPage() {
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1
-            className={`font-display font-bold leading-[1.1] ${child ? "text-[40px]" : "text-[34px]"}`}
+            className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}
           >
             اليوم
           </h1>

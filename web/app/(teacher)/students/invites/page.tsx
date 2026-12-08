@@ -9,7 +9,7 @@ export default function InvitesPage() {
     <div className="space-y-5 lg:space-y-6">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">روابط الدعوة</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">روابط الدعوة</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             شارك الرابط المناسب لينضم الطلاب أو المعلّمون المساعدون إلى حلقتك تلقائياً.
           </p>

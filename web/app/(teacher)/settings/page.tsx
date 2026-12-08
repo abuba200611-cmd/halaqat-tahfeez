@@ -108,7 +108,7 @@ export default function TeacherSettingsPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="font-display text-[34px] font-bold leading-[1.1]">الإعدادات</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الإعدادات</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">الحلقة والإشعارات والحساب والمظهر.</p>
       </header>
 

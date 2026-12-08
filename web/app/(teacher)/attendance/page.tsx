@@ -144,7 +144,7 @@ export default function AttendancePage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الحضور</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الحضور</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {date === today ? todayDateLabel(date) : `سجلّ يوم ${date}`}
           </p>

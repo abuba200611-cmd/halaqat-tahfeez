@@ -104,7 +104,7 @@ export default function TeacherDisciplinePage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">الانضباط والمتابعة</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الانضباط والمتابعة</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {data.mosqueName} — {data.halaqahName}
           </p>

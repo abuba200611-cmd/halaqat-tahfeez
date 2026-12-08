@@ -21,8 +21,8 @@ function ParentLoginInner({ onDone }: { onDone: () => void }) {
   return (
     <div className="mx-auto max-w-sm space-y-4">
       <BrandLockup tone="onDark" href="/welcome" />
-      <h1 className="font-display mt-3 text-xl font-bold text-white">دخول ولي الأمر</h1>
-      <p className="text-sm text-white/70">تابع حفظ ومراجعة أبنائك.</p>
+      <h1 className="font-display mt-3 text-[34px] font-bold leading-[1.4] pb-[0.3em] text-white">دخول ولي الأمر</h1>
+      <p className="text-[13px] text-white/70">تابع حفظ ومراجعة أبنائك.</p>
       <ParentHowToCard id="how-to" />
       <ParentAuthForm initialEmail={searchParams.get("email") ?? ""} onDone={onDone} />
     </div>

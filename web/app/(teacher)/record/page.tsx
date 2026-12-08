@@ -104,7 +104,7 @@ export default function TeacherRecordPage() {
       <WardsTabs />
       <header>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h1 className="font-display text-[34px] font-bold leading-[1.1]">تسجيل الورد</h1>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">تسجيل الورد</h1>
           <p className="tabular text-[13px] text-muted-foreground">{date}</p>
         </div>
         <p className="mt-1 text-[13px] text-muted-foreground">

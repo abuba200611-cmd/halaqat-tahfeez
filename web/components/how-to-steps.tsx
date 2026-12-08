@@ -26,7 +26,7 @@ export function HowToSteps({
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="font-display text-[34px] font-bold leading-[1.1]">{title}</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">{title}</h1>
         {intro && <p className="mt-1 text-[13px] text-muted-foreground">{intro}</p>}
       </header>
       <ol className="space-y-3">

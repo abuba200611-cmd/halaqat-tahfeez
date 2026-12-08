@@ -41,7 +41,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5">
       <header className="min-w-0">
-        <h1 className="font-display text-[34px] font-bold leading-[1.1]">أداء الحلقة الشهري</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">أداء الحلقة الشهري</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
           مجموع صفحات الحفظ والمراجعة كل شهر، من كل الطلاب المرتبطين + وارد النظام الداخلي.
         </p>

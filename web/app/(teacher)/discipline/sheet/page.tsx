@@ -164,7 +164,7 @@ export default function TeacherSheetPage() {
       <div className="space-y-5 print:hidden">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-display text-[34px] font-bold leading-[1.1]">كشف المتابعة الشهري</h1>
+            <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">كشف المتابعة الشهري</h1>
             <p className="mt-1 text-[13px] text-muted-foreground">
               {data.mosqueName} — {data.halaqahName} · {label}
             </p>

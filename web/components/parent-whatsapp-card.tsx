@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui";
 
 /*
   بطاقة واتساب بلوحة ولي الأمر (B1): إدخال رقم الجوال ← يصله رمز تأكيد
@@ -108,30 +109,30 @@ export function ParentWhatsappCard() {
     setInfo(outcome.info ?? null);
   }
 
-  if (info === null) return <p className="text-xs text-stone-500">جارٍ تحميل إعدادات واتساب…</p>;
+  if (info === null) return <p className="text-sm text-muted-foreground">جارٍ تحميل إعدادات واتساب…</p>;
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-semibold text-stone-700">💬 رسائل واتساب</p>
+    <div className="space-y-3">
+      <p className="text-sm font-semibold text-foreground">💬 رسائل واتساب</p>
 
       {info.optedIn ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-success">
+          <span className="text-sm text-success">
             مفعّلة على <span dir="ltr" className="tabular">{info.phone}</span> ✓
           </span>
           <button
             type="button"
             onClick={disableOptIn}
             disabled={busy}
-            className="cursor-pointer text-xs font-semibold text-stone-500 underline hover:no-underline disabled:opacity-50"
+            className="inline-flex min-h-11 cursor-pointer items-center px-1 text-sm font-semibold text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
           >
             إيقاف
           </button>
         </div>
       ) : info.phone && !editingPhone ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-stone-600">
+            <span className="text-sm text-muted-foreground">
               الرقم المحفوظ: <span dir="ltr" className="tabular">{info.phone}</span>
             </span>
             <button
@@ -140,21 +141,21 @@ export function ParentWhatsappCard() {
                 setPhone(info.phone ?? "");
                 setEditingPhone(true);
               }}
-              className="cursor-pointer text-xs font-semibold text-stone-500 underline hover:no-underline"
+              className="inline-flex min-h-11 cursor-pointer items-center px-1 text-sm font-semibold text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             >
               تغيير الرقم
             </button>
           </div>
-          <p className="text-xs leading-5 text-stone-600">
+          <p className="text-sm leading-6 text-muted-foreground">
             أوافق على استلام رسائل واتساب عن أبنائي (اعتماد الأوراد، الغياب والانضباط، نتائج الاختبارات، إصدار
             الشهادات)، وأعلم أنني أستطيع الإيقاف في أي وقت من هنا أو بالرد بكلمة «إيقاف».
           </p>
-          <label className="flex items-start gap-2 text-xs text-stone-700">
+          <label className="flex min-h-11 items-start gap-2.5 text-sm text-foreground">
             <input
               type="checkbox"
               checked={consented}
               onChange={(e) => setConsented(e.target.checked)}
-              className="mt-0.5 cursor-pointer"
+              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary"
             />
             <span>قرأت الموافقة أعلاه وأوافق عليها</span>
           </label>
@@ -167,25 +168,24 @@ export function ParentWhatsappCard() {
                 dir="ltr"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                className="tabular w-32 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs text-stone-800"
+                className="tabular w-36 min-h-11 rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
-              <button
-                type="button"
+              <Button
                 onClick={confirmCode}
                 disabled={!consented || busy || code.length !== 6}
-                className="cursor-pointer rounded-lg bg-success-soft px-2.5 py-1.5 text-xs font-semibold text-success hover:bg-success/20 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 px-4"
               >
                 {busy ? "لحظة…" : "تأكيد وتفعيل رسائل واتساب"}
-              </button>
+              </Button>
             </div>
           ) : (
-            <p className="text-xs text-accent-ink">
+            <p className="text-sm text-accent-ink">
               لا رمز تأكيد صالح — اضغط «تغيير الرقم» وأعد حفظ رقمك ليصلك رمز جديد (حدّ 3 مرات يومياً).
             </p>
           )}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={phone}
@@ -193,16 +193,11 @@ export function ParentWhatsappCard() {
               placeholder="05xxxxxxxx"
               dir="ltr"
               inputMode="tel"
-              className="tabular w-40 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs text-stone-800"
+              className="tabular w-44 min-h-11 rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
-            <button
-              type="button"
-              onClick={savePhone}
-              disabled={busy || phone.trim() === ""}
-              className="cursor-pointer rounded-lg bg-accent-soft px-2.5 py-1.5 text-xs font-semibold text-accent-ink hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <Button onClick={savePhone} disabled={busy || phone.trim() === ""} className="min-h-11 px-4">
               {busy ? "لحظة…" : "حفظ الرقم"}
-            </button>
+            </Button>
             {info.phone && (
               <button
                 type="button"
@@ -210,21 +205,21 @@ export function ParentWhatsappCard() {
                   setPhone("");
                   setEditingPhone(false);
                 }}
-                className="cursor-pointer text-xs font-semibold text-stone-500 underline hover:no-underline"
+                className="inline-flex min-h-11 cursor-pointer items-center px-1 text-sm font-semibold text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
               >
                 إلغاء
               </button>
             )}
           </div>
-          <p className="text-xs text-stone-500">
+          <p className="text-sm text-muted-foreground">
             رقم جوال سعودي لاستلام رسائل الجامع عن أبنائك — يُطلب بعد الحفظ تأكيد الموافقة، وتغيير الرقم لاحقاً
             يُعيد طلبها.
           </p>
         </div>
       )}
 
-      {notice && !error && <p className="text-xs text-stone-600">{notice}</p>}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {notice && !error && <p className="text-sm text-muted-foreground">{notice}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }

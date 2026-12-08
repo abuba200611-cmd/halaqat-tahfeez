@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { SurfaceCard, Skeleton } from "@/components/ds";
+import { ChevronLeftIcon } from "@/components/icons";
 import { parentBadge, parentIcon } from "@/components/parent-nav-ui";
 import { useParentSession } from "@/components/parent-shell";
 import { moreItems } from "@/lib/parent-nav";
@@ -13,12 +15,18 @@ import { moreItems } from "@/lib/parent-nav";
 export default function ParentMorePage() {
   const { parent, checking } = useParentSession();
 
-  if (checking) return <p className="text-sm text-muted-foreground">جارٍ التحقق…</p>;
+  if (checking) return <Skeleton className="h-40" />;
   if (!parent) {
     return (
-      <p className="text-sm">
+      <p className="text-sm text-white/70">
         سجّل دخولك أولاً من{" "}
-        <Link href="/parent/login" className="font-semibold text-accent-ink underline">صفحة الدخول</Link>.
+        <Link
+          href="/parent/login"
+          className="font-semibold text-white underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          صفحة الدخول
+        </Link>
+        .
       </p>
     );
   }
@@ -26,27 +34,35 @@ export default function ParentMorePage() {
   const items = moreItems();
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold">المزيد</h1>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-                {parentIcon(item.icon, 20)}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{item.label}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{item.desc}</span>
-              </span>
-              {parentBadge(item.badge)}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">المزيد</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">بقية أقسامك في مكان واحد.</p>
+      </header>
+      <SurfaceCard padding="xs">
+        <ul className="divide-y divide-border lg:grid lg:grid-cols-2 lg:divide-y-0">
+          {items.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="ink-row flex min-h-16 items-center gap-3.5 rounded-2xl px-3 py-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-accent-ink">
+                  {parentIcon(item.icon, 20)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold leading-tight">{item.label}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted-foreground">{item.desc}</span>
+                </span>
+                {parentBadge(item.badge)}
+                <span className="shrink-0 text-muted-foreground">
+                  <ChevronLeftIcon size={18} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </SurfaceCard>
     </div>
   );
 }

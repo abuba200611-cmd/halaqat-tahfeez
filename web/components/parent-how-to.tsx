@@ -17,20 +17,20 @@ export function ParentHowToCard({ id }: { id?: string }) {
     <section
       id={id}
       aria-labelledby="parent-how-to-title"
-      className="force-light rounded-2xl border border-accent/30 bg-accent-soft p-5"
+      className="force-light rounded-[20px] border border-border bg-accent-soft p-5"
     >
-      <h2 id="parent-how-to-title" className="text-sm font-bold text-accent-ink">
+      <h2 id="parent-how-to-title" className="text-[15px] font-semibold text-accent-ink">
         كيف تدخل كولي أمر؟
       </h2>
       <ol className="mt-3 space-y-2.5">
         {STEPS.map((step, i) => (
           <li key={step.title} className="flex items-start gap-2.5">
-            <span className="tabular mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-on-secondary">
+            <span className="tabular mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-bold text-accent-ink">
               {i + 1}
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">{step.title}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{step.hint}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{step.hint}</p>
             </div>
           </li>
         ))}
