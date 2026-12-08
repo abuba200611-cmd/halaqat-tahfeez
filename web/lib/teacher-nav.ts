@@ -7,6 +7,7 @@
 */
 
 import { profileFor, type HalaqahStage } from "./halaqah-stage";
+import { longestMatch, normalizePath } from "./nav-path";
 
 /**
  * هل صفحة «الطابور» (002) موجودة في الكود؟ تبقى false حتى يُدمج 002؛
@@ -217,28 +218,6 @@ export const ALL_TEACHER_HREFS: readonly string[] = [
 ];
 
 /* ————— مطابقة المسار ————— */
-
-/** يزيل الاستعلام والتجزئة والشرطة الأخيرة */
-function normalizePath(pathname: string): string {
-  const path = pathname.split(/[?#]/)[0] ?? "";
-  if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
-  return path;
-}
-
-/** المطابقة على حدود المقاطع: /students يطابق /students/abc ولا يطابق /students-x */
-function under(path: string, prefix: string): boolean {
-  return path === prefix || path.startsWith(`${prefix}/`);
-}
-
-/** أطول بادئة مطابقة أولاً (كما bestNavMatch اليوم) */
-function longestMatch<T extends { prefix: string }>(path: string, table: readonly T[]): T | null {
-  let best: T | null = null;
-  for (const entry of table) {
-    if (!under(path, entry.prefix)) continue;
-    if (!best || entry.prefix.length > best.prefix.length) best = entry;
-  }
-  return best;
-}
 
 const PRIMARY_PREFIXES: readonly { prefix: string; key: PrimaryKey }[] = [
   { prefix: "/attendance", key: "attendance" },
