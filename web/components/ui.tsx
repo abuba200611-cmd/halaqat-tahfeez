@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { EmptyState } from "@/components/ds/empty-state";
+import { INK_PRESS } from "@/components/ds/press";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
@@ -30,7 +32,7 @@ export function Button({ variant = "primary", className = "", ...props }: Button
   return (
     <button
       {...props}
-      className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+      className={`${INK_PRESS} cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
     />
   );
 }
@@ -59,11 +61,7 @@ export function Badge({
   );
 }
 
+/** حالة فارغة قديمة — غلاف رقيق فوق EmptyState من نظام التصميم بنفس المخرج */
 export function Empty({ title, action }: { title: string; action?: ReactNode }) {
-  return (
-    <Card className="px-6 py-12 text-center">
-      <p className="text-sm text-muted-foreground">{title}</p>
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
-    </Card>
-  );
+  return <EmptyState radius="lg" title={title} action={action} />;
 }

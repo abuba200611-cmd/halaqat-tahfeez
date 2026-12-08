@@ -150,7 +150,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+        <main className="page-enter mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
           <InstallBanner />
           {children}
         </main>

@@ -7,6 +7,7 @@ import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { DashboardShell } from "@/components/mosque/shell";
 import { mosqueNavItems } from "@/components/mosque/mosque-nav";
 import { SettingsIcon } from "@/components/mosque/icons";
+import { Switch } from "@/components/ds";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { DataDeletionCard } from "@/components/data-deletion-card";
@@ -246,25 +247,7 @@ function ToggleSwitch({
   label: string;
   onChange: () => void;
 }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onChange}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-        on ? "bg-primary" : "bg-muted"
-      } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
-    >
-      <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-200 ${
-          on ? "left-0.5" : "right-0.5"
-        }`}
-      />
-    </button>
-  );
+  return <Switch checked={on} disabled={disabled} aria-label={label} onCheckedChange={() => onChange()} />;
 }
 
 /**

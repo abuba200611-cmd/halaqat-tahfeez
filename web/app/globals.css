@@ -487,3 +487,87 @@ body {
     transition: none !important;
   }
 }
+
+/* ————— امتدادات الحركة (004 / دفعة B) ————— */
+
+/* ضغطة الزر: ينغرس 1px ويغمق الحبر قليلاً (120ms)؛ transition الألوان مُكرَّر لأن هذا الصنف خارج الطبقات فيغلب utilities */
+.ink-press {
+  transition:
+    background-color 200ms,
+    border-color 200ms,
+    color 200ms,
+    transform 120ms ease-out,
+    filter 120ms ease-out;
+}
+.ink-press:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-press {
+    transition: none !important;
+  }
+  .ink-press:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* مفتاح التبديل: المسار يمتلئ بحبر التمييز، والمقبض ينزلق (220ms) بتجاوز خفيف؛ الإزاحة تنعكس في RTL */
+.ink-switch-track {
+  position: relative;
+  display: block;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--color-muted);
+  border: 1px solid var(--color-border-strong);
+  transition: background-color 200ms ease-out, border-color 200ms ease-out;
+}
+.ink-switch-thumb {
+  position: absolute;
+  top: 0.125rem;
+  inset-inline-start: 0.125rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(14 36 51 / 0.35);
+  transition: translate 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ink-switch[aria-checked="true"] .ink-switch-track {
+  background: var(--color-accent-ink);
+  border-color: var(--color-accent-ink);
+}
+.ink-switch[aria-checked="true"] .ink-switch-thumb {
+  translate: 1.25rem 0;
+}
+[dir="rtl"] .ink-switch[aria-checked="true"] .ink-switch-thumb {
+  translate: -1.25rem 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-switch-track,
+  .ink-switch-thumb {
+    transition: none !important;
+  }
+}
+
+/* انتقال الصفحة داخل أغلفة الأدوار: المحتوى يظهر ويرتفع 8px خلال 250ms.
+   fill-mode: backwards فلا يبقى transform بعد النهاية (يحفظ position: sticky/fixed للأبناء) */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.page-enter {
+  animation: page-enter 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}

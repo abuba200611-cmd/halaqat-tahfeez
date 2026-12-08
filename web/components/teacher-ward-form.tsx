@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { Switch } from "@/components/ds";
 import { Button } from "@/components/ui";
 import { ReviewSegmentsField } from "@/components/review-segments-field";
 import { BookIcon, CalendarIcon } from "@/components/icons";
@@ -39,6 +40,7 @@ export type TeacherWardFormProps = {
 
 export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
   const [surah, setSurah] = useState<number | null>(null);
+  const wholeSurahLabelId = useId();
   const [surahText, setSurahText] = useState("");
   const [wholeSurah, setWholeSurah] = useState(false);
   const [fromAyah, setFromAyah] = useState("");
@@ -173,26 +175,26 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
         </label>
 
         {/* «سورة كاملة»: بضغطة واحدة — يخفي حقلي الآيات */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={wholeSurah}
-          disabled={!surah}
-          onClick={() => {
-            const next = !wholeSurah;
-            setWholeSurah(next);
-            if (next && surah) {
-              setFromAyah("1");
-              setToAyah(String(surahAyahCount(surah)));
-            }
-          }}
-          className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-4 py-3.5 text-base font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
-            wholeSurah ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-foreground"
-          }`}
+        <label
+          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-base font-semibold transition-colors duration-200 ${
+            surah ? "cursor-pointer" : "cursor-not-allowed opacity-50"
+          } ${wholeSurah ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-foreground"}`}
         >
-          <span>سورة كاملة</span>
-          <span className="text-sm text-muted-foreground">{wholeSurah ? "مفعّل ✓" : "أو حدّد الآيات"}</span>
-        </button>
+          <span id={wholeSurahLabelId}>سورة كاملة</span>
+          <span className="ms-auto text-sm text-muted-foreground">{wholeSurah ? "مفعّل ✓" : "أو حدّد الآيات"}</span>
+          <Switch
+            checked={wholeSurah}
+            disabled={!surah}
+            aria-labelledby={wholeSurahLabelId}
+            onCheckedChange={(next) => {
+              setWholeSurah(next);
+              if (next && surah) {
+                setFromAyah("1");
+                setToAyah(String(surahAyahCount(surah)));
+              }
+            }}
+          />
+        </label>
 
         {!wholeSurah && (
           <div className="grid grid-cols-2 gap-3">

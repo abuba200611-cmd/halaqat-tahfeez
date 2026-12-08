@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { DeltaFoot, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
 import { TeacherOnboarding } from "@/components/teacher-onboarding";
 import { TeacherToday } from "@/components/teacher-today";
 import { useStudents } from "@/lib/store";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import type { SavedScheduleInfo, SavedScheduleRecord } from "@/lib/schedule";
-import { dayMonthLabel, deltaLabel, weekStripDays, type WeekStripDay } from "@/lib/today-tasks";
+import { dayMonthLabel, weekStripDays, type WeekStripDay } from "@/lib/today-tasks";
 import type { WardLog } from "@/lib/types";
 
 /* ————— تواريخ وأسابيع — كل الحسابات بتوقيت UTC لتطابق date المخزَّنة (YYYY-MM-DD UTC) ————— */
@@ -209,7 +210,7 @@ export default function DashboardPage() {
   // لأن مكانها يختلف بين العمودين، والنسخة المخفية خارج شجرة الوصول.
   const session = (where: "main" | "side") =>
     loading ? (
-      <SkeletonBlock className={where === "main" ? "h-52 lg:hidden" : "hidden h-52 lg:block"} />
+      <Skeleton className={where === "main" ? "h-52 lg:hidden" : "hidden h-52 lg:block"} />
     ) : (
       <section className={where === "main" ? "lg:hidden" : "hidden lg:block"} aria-labelledby={`session-title-${where}`}>
         <SectionTitle id={`session-title-${where}`}>الحلقة</SectionTitle>
@@ -230,14 +231,14 @@ export default function DashboardPage() {
           {loading ? (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
               {Array.from({ length: 4 }).map((_, i) => (
-                <SkeletonBlock key={i} className="h-32" />
+                <Skeleton key={i} className="h-32" />
               ))}
             </div>
           ) : (
             <section aria-labelledby="week-title">
               <SectionTitle id="week-title">هذا الأسبوع</SectionTitle>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatCard
+                <CountStat
                   label="الطلاب النشطون"
                   value={active.length}
                   progress={students.length > 0 ? Math.round((active.length / students.length) * 100) : 0}
@@ -254,7 +255,7 @@ export default function DashboardPage() {
                     )
                   }
                 />
-                <StatCard
+                <CountStat
                   label="صفحات محفوظة"
                   value={stats.pagesThisWeek}
                   progress={
@@ -266,7 +267,7 @@ export default function DashboardPage() {
                   }
                   foot={<DeltaFoot delta={stats.pagesDelta} />}
                 />
-                <StatCard
+                <CountStat
                   label="الحلقات"
                   value={stats.sessionsThisWeek}
                   progress={stats.sessionsThisWeek !== null ? (stats.sessionsThisWeek / 5) * 100 : 0}
@@ -281,7 +282,7 @@ export default function DashboardPage() {
                     </>
                   }
                 />
-                <StatCard
+                <CountStat
                   label="أيام متتالية"
                   value={stats.streak}
                   progress={(stats.streak / 7) * 100}
@@ -296,7 +297,7 @@ export default function DashboardPage() {
           {loading ? (
             <>
               {session("side")}
-              <SkeletonBlock className="h-44" />
+              <Skeleton className="h-44" />
             </>
           ) : (
             <>
@@ -314,23 +315,9 @@ export default function DashboardPage() {
   );
 }
 
-function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <h2 id={id} className="mb-2.5 text-[15px] font-semibold text-muted-foreground">
-      {children}
-    </h2>
-  );
-}
+/* ————— بطاقة إحصائية بعدّاد تصاعدي: تلفّ StatCard المشتركة ————— */
 
-/* ————— بطاقة إحصائية: رقم كبير، شريط تقدّم، سطر صغير من الطرفين ————— */
-
-function DeltaFoot({ delta }: { delta: number | null | undefined }) {
-  const label = deltaLabel(delta);
-  if (!label) return <span />;
-  return <span className={label.positive ? "font-semibold text-success" : ""}>{label.text}</span>;
-}
-
-function StatCard({
+function CountStat({
   label,
   value,
   progress,
@@ -342,21 +329,13 @@ function StatCard({
   foot: React.ReactNode;
 }) {
   const animated = useCountUp(value ?? 0);
-
   return (
-    <div className="rounded-[20px] border border-border bg-surface px-4 py-3.5">
-      <p className="text-[13px] text-muted-foreground">{label}</p>
-      <p className="tabular mt-1 text-[28px] font-bold leading-tight">
-        {value === null ? "—" : animated.toLocaleString("en")}
-      </p>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-md bg-muted" aria-hidden="true">
-        <div
-          className="h-full rounded-md bg-accent-ink"
-          style={{ width: `${Math.max(0, Math.min(100, progress))}%`, transition: "width 600ms ease" }}
-        />
-      </div>
-      <p className="tabular mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">{foot}</p>
-    </div>
+    <StatCard
+      label={label}
+      value={value === null ? "—" : animated.toLocaleString("en")}
+      meter={progress}
+      foot={foot}
+    />
   );
 }
 
@@ -368,7 +347,7 @@ function pagesWord(n: number): string {
 
 function StarsOfWeek({ stars }: { stars: { id: string; name: string; pages: number }[] }) {
   return (
-    <div className="rounded-[20px] border border-border bg-surface px-4 py-1">
+    <SurfaceCard className="px-4 py-1">
       {stars.length === 0 ? (
         <p className="py-5 text-center text-sm text-muted-foreground">
           ما فيه ورد محفوظ مُعتمَد هذا الأسبوع بعد — أول من يسمّع يظهر هنا.
@@ -393,7 +372,7 @@ function StarsOfWeek({ stars }: { stars: { id: string; name: string; pages: numb
           ))}
         </ol>
       )}
-    </div>
+    </SurfaceCard>
   );
 }
 
@@ -440,7 +419,7 @@ function SessionCard({
   next: SessionDay | null;
 }) {
   return (
-    <div className="rounded-[20px] border border-border bg-surface p-4">
+    <SurfaceCard padding="md">
       <WeekStrip days={days} />
 
       {!hasSchedule ? (
@@ -474,12 +453,6 @@ function SessionCard({
           )}
         </>
       )}
-    </div>
+    </SurfaceCard>
   );
-}
-
-/* ————— هيكل تحميل (Skeleton) ————— */
-
-function SkeletonBlock({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-[20px] bg-muted ${className}`} aria-hidden="true" />;
 }
