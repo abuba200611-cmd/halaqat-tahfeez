@@ -2,40 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui";
 import { TeacherOnboarding } from "@/components/teacher-onboarding";
 import { TeacherToday } from "@/components/teacher-today";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  BookIcon,
-  CalendarIcon,
-  ChartIcon,
-  FlameIcon,
-  PlayIcon,
-  PlusIcon,
-  StarIcon,
-  UsersIcon,
-} from "@/components/icons";
 import { useStudents } from "@/lib/store";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import type { SavedScheduleInfo, SavedScheduleRecord } from "@/lib/schedule";
+import { dayMonthLabel, deltaLabel, weekStripDays, type WeekStripDay } from "@/lib/today-tasks";
 import type { WardLog } from "@/lib/types";
-
-/* ————— لوحة ألوان الصفحة — كل القيم من رموز الهوية في globals.css ما عدا
-   الهيرو: تدرّج ليلي→حبر دائم بنص أبيض في الوضعين (كالقوائم الجانبية) ————— */
-const C = {
-  heroFrom: "#0E2433",
-  heroTo: "#0A6A9E",
-  secondary: "var(--color-secondary)",
-  success: "var(--color-success)",
-  accentInk: "var(--color-accent-ink)",
-  sand: "var(--color-sand)",
-  cardBorder: "var(--color-border)",
-  text: "var(--color-foreground)",
-  textMuted: "var(--color-muted-foreground)",
-};
-
 
 /* ————— تواريخ وأسابيع — كل الحسابات بتوقيت UTC لتطابق date المخزَّنة (YYYY-MM-DD UTC) ————— */
 
@@ -115,13 +88,9 @@ function useCountUp(target: number, durationMs = 600): number {
   return value;
 }
 
-type Teacher = { teacherName: string; halaqahName: string };
-
-/** يجمع بيانات لوحة المعلّم من ثلاثة مسارات قائمة أصلاً (me/wards/schedules) — بلا أي endpoint جديد */
+/** يجمع بيانات لوحة المعلّم من مسارين قائمين أصلاً (wards/schedules) — بلا أي endpoint جديد */
 function useDashboardData() {
-  const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [wards, setWards] = useState<WardLog[] | null>(null);
-  const [newCount, setNewCount] = useState(0);
   const [scheduleDays, setScheduleDays] = useState<SavedScheduleRecord["schedule"]["days"] | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -129,16 +98,13 @@ function useDashboardData() {
     let cancelled = false;
 
     async function load() {
-      const [meRes, wardsRes, schedulesRes] = await Promise.all([
-        fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      const [wardsRes, schedulesRes] = await Promise.all([
         fetch("/api/wards").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch("/api/schedules").then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       if (cancelled) return;
 
-      if (meRes?.teacher) setTeacher(meRes.teacher);
       setWards((wardsRes?.wards as WardLog[]) ?? []);
-      setNewCount((wardsRes?.newCount as number) ?? 0);
 
       // الجدول المحفوظ لشهرنا الحالي فقط — إن وُجد، نجلب محتواه الكامل (نداء ثانٍ لنفس /api/schedules)
       const now = todayUTC();
@@ -162,12 +128,12 @@ function useDashboardData() {
     };
   }, []);
 
-  return { teacher, wards, newCount, scheduleDays, loading };
+  return { wards, scheduleDays, loading };
 }
 
 export default function DashboardPage() {
   const { students, loading: studentsLoading } = useStudents();
-  const { teacher, wards, newCount, scheduleDays, loading: dataLoading } = useDashboardData();
+  const { scheduleDays, wards, loading: dataLoading } = useDashboardData();
   const active = students.filter((s) => s.active);
 
   const loading = studentsLoading || dataLoading;
@@ -190,10 +156,6 @@ export default function DashboardPage() {
 
     const activeDates = new Set(list.map((w) => w.date));
     const streak = computeStreak(activeDates);
-
-    const participatingThisWeek = new Set(list.filter((w) => thisWeek.has(w.date)).map((w) => w.studentId));
-    const participationPct =
-      active.length > 0 ? Math.round((participatingThisWeek.size / active.length) * 100) : null;
 
     const sessionsInWeek = (dates: Set<string>) =>
       scheduleDays ? scheduleDays.filter((d) => dates.has(d.date)).length : null;
@@ -223,425 +185,301 @@ export default function DashboardPage() {
       .sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
 
     return {
+      todayIso,
       pagesThisWeek,
+      pagesLastWeek,
       pagesDelta: wards ? pagesThisWeek - pagesLastWeek : null,
       streak,
-      participationPct,
       sessionsThisWeek,
       sessionsDelta: sessionsThisWeek !== null && sessionsLastWeek !== null ? sessionsThisWeek - sessionsLastWeek : null,
       starsOfWeek,
       todaySession,
       nextSession,
     };
-  }, [wards, scheduleDays, active.length]);
+  }, [wards, scheduleDays]);
 
-  // «اليوم» تظهر فوراً بأزرارها الثلاثة حتى قبل اكتمال بقية اللوحة (key يثبّت المكوّن بين الحالتين)
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <TeacherOnboarding />
-        <TeacherToday key="today" />
-        <DashboardSkeleton />
-      </div>
+  const weekDays = useMemo(
+    () => weekStripDays(stats.todayIso, new Set((scheduleDays ?? []).map((d) => d.date))),
+    [stats.todayIso, scheduleDays],
+  );
+
+  // «اليوم» تظهر فوراً (رأس + مهام) حتى قبل اكتمال بقية اللوحة؛ الباقي هيكل بنفس الأماكن.
+  // الجوال: عمود واحد بترتيب الكود نفسه (رأس، مهام، حلقة، أسبوع، نجوم) فيقرأه قارئ الشاشة
+  // كما يُرى؛ من 1024px: عمود رئيسي + جانبي 360px. «الحلقة» تُرسم مرتين (lg:hidden / hidden lg:block)
+  // لأن مكانها يختلف بين العمودين، والنسخة المخفية خارج شجرة الوصول.
+  const session = (where: "main" | "side") =>
+    loading ? (
+      <SkeletonBlock className={where === "main" ? "h-52 lg:hidden" : "hidden h-52 lg:block"} />
+    ) : (
+      <section className={where === "main" ? "lg:hidden" : "hidden lg:block"} aria-labelledby={`session-title-${where}`}>
+        <SectionTitle id={`session-title-${where}`}>الحلقة</SectionTitle>
+        <SessionCard days={weekDays} hasSchedule={scheduleDays !== null} today={stats.todaySession} next={stats.nextSession} />
+      </section>
     );
-  }
 
-  // الهيكل الكامل يبقى ظاهراً دائماً حتى بلا طلاب (STEP 42) — الأرقام
-  // تصير ٠ أو "—" بدل استبدال اللوحة كلها برسالة فارغة؛ البداية الموجّهة
-  // (003 US3) تظهر أعلى «اليوم» حين تلزم، وتحسب ظهورها من بيانات الحلقة.
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <TeacherOnboarding />
 
-      <TeacherToday key="today" />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+        <div className="contents lg:col-start-1 lg:row-start-1 lg:grid lg:gap-6">
+          <TeacherToday key="today" />
 
-      <Hero
-        teacherName={teacher?.teacherName}
-        studentCount={active.length}
-        pagesThisWeek={stats.pagesThisWeek}
-        sessionsThisWeek={stats.sessionsThisWeek}
-        participationPct={stats.participationPct}
-      />
+          {session("main")}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          color={C.secondary}
-          icon={<UsersIcon size={22} />}
-          label="عدد الطلاب"
-          value={active.length}
-          progress={students.length > 0 ? Math.round((active.length / students.length) * 100) : null}
-          progressLabel={students.length > 0 ? `${active.length} من ${students.length} نشطون` : "لا طلاب بعد"}
-        />
-        <StatCard
-          color={C.success}
-          icon={<BookIcon size={22} />}
-          label="صفحات محفوظة — هذا الأسبوع"
-          value={stats.pagesThisWeek}
-          delta={stats.pagesDelta}
-        />
-        <StatCard
-          color={C.accentInk}
-          icon={<CalendarIcon size={22} />}
-          label="الحلقات هذا الأسبوع"
-          value={stats.sessionsThisWeek}
-          delta={stats.sessionsDelta}
-        />
-        <StatCard color={C.sand} icon={<FlameIcon size={22} />} label="أيام متتالية نشطة" value={stats.streak} />
-      </div>
-
-      <QuickActions />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <StarsOfWeek stars={stats.starsOfWeek} />
-        <TodaySession today={stats.todaySession} next={stats.nextSession} />
-      </div>
-
-      {newCount > 0 && <PendingReview count={newCount} />}
-    </div>
-  );
-}
-
-export function Hero({
-  teacherName,
-  studentCount,
-  pagesThisWeek,
-  sessionsThisWeek,
-  participationPct,
-}: {
-  teacherName?: string;
-  studentCount: number;
-  pagesThisWeek: number;
-  sessionsThisWeek: number | null;
-  participationPct: number | null;
-}) {
-  const gregorian = new Intl.DateTimeFormat("ar", { day: "numeric", month: "long", year: "numeric", weekday: "long" }).format(
-    new Date(),
-  );
-  const hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-
-  const chips: { label: string; value: string; icon: React.ReactNode }[] = [
-    { label: "الطلاب", value: studentCount.toLocaleString("en"), icon: <UsersIcon size={16} /> },
-    { label: "صفحات الأسبوع", value: pagesThisWeek.toLocaleString("en"), icon: <BookIcon size={16} /> },
-    {
-      label: "الحلقات هذا الأسبوع",
-      value: sessionsThisWeek === null ? "—" : sessionsThisWeek.toLocaleString("en"),
-      icon: <CalendarIcon size={16} />,
-    },
-    { label: "نشاط الأسبوع", value: participationPct === null ? "—" : `${participationPct}٪`, icon: <ChartIcon size={16} /> },
-  ];
-
-  return (
-    <div
-      className="relative overflow-hidden rounded-2xl p-6 text-white sm:p-8"
-      style={{ background: `linear-gradient(135deg, ${C.heroFrom}, ${C.heroTo})` }}
-    >
-      <IslamicPattern />
-      <div className="relative">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-display text-2xl font-bold sm:text-3xl">
-            السلام عليكم{teacherName ? `، أ. ${teacherName}` : ""}
-          </h2>
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90">{gregorian}</span>
-        </div>
-        <p className="mt-1 text-sm text-white/85">{hijri}</p>
-        <p className="mt-3 font-naskh text-sm italic text-white/80">«خيركم من تعلّم القرآن وعلّمه»</p>
-
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {chips.map((chip) => (
-            <div key={chip.label} className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-sm">
-              <div className="flex items-center gap-1.5 text-white/70">{chip.icon}</div>
-              <div className="tabular mt-1 text-xl font-bold">{chip.value}</div>
-              <div className="mt-0.5 text-xs text-white/75">{chip.label}</div>
+          {loading ? (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <SkeletonBlock key={i} className="h-32" />
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** نقش هندسي إسلامي خفيف جداً (نجمة ثمانية مكررة) — خلفية زخرفية بحتة، تحتفظ بهوية التطبيق رغم تغيير اللون */
-export function IslamicPattern() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <defs>
-        <pattern id="star8" width="56" height="56" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="white" strokeWidth="1.2">
-            <path d="M28 4 L34 16 L28 28 L22 16 Z" />
-            <path d="M28 28 L34 40 L28 52 L22 40 Z" />
-            <path d="M4 28 L16 22 L28 28 L16 34 Z" />
-            <path d="M28 28 L40 22 L52 28 L40 34 Z" />
-          </g>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#star8)" />
-    </svg>
-  );
-}
-
-/* ————— بطاقة إحصائية ————— */
-
-export function StatCard({
-  color,
-  icon,
-  label,
-  value,
-  delta,
-  progress,
-  progressLabel,
-}: {
-  color: string;
-  icon: React.ReactNode;
-  label: string;
-  value: number | null;
-  delta?: number | null;
-  progress?: number | null;
-  progressLabel?: string;
-}) {
-  const animated = useCountUp(value ?? 0);
-  const showDelta = delta !== undefined && delta !== null && delta !== 0;
-
-  return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm" style={{ border: `1px solid ${C.cardBorder}` }}>
-      <div className="flex items-start justify-between">
-        <div
-          className="flex h-11 w-11 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
-        >
-          {icon}
-        </div>
-        {showDelta && (
-          <span
-            className={`tabular flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-              delta! > 0 ? "bg-success-soft text-success" : "bg-stone-100 text-stone-500"
-            }`}
-          >
-            {delta! > 0 ? <ArrowUpIcon size={10} /> : <ArrowDownIcon size={10} />}
-            {Math.abs(delta!)}
-          </span>
-        )}
-      </div>
-
-      <div className="tabular mt-3 text-3xl font-bold" style={{ color: C.text }}>
-        {value === null ? "—" : animated.toLocaleString("en")}
-      </div>
-      <div className="mt-1 text-xs" style={{ color: C.textMuted }}>
-        {label}
-      </div>
-
-      {progress !== undefined && progress !== null && (
-        <div className="mt-3">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/5">
-            <div
-              className="h-full rounded-full"
-              style={{ width: `${Math.max(0, Math.min(100, progress))}%`, backgroundColor: color, transition: "width 600ms ease" }}
-            />
-          </div>
-          {progressLabel && (
-            <div className="mt-1 text-[11px]" style={{ color: C.textMuted }}>
-              {progressLabel}
-            </div>
+          ) : (
+            <section aria-labelledby="week-title">
+              <SectionTitle id="week-title">هذا الأسبوع</SectionTitle>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard
+                  label="الطلاب النشطون"
+                  value={active.length}
+                  progress={students.length > 0 ? Math.round((active.length / students.length) * 100) : 0}
+                  foot={
+                    students.length > 0 ? (
+                      <>
+                        <span>
+                          {active.length.toLocaleString("en")} من {students.length.toLocaleString("en")}
+                        </span>
+                        <span>{Math.round((active.length / students.length) * 100)}%</span>
+                      </>
+                    ) : (
+                      <span>لا طلاب بعد</span>
+                    )
+                  }
+                />
+                <StatCard
+                  label="صفحات محفوظة"
+                  value={stats.pagesThisWeek}
+                  progress={
+                    stats.pagesLastWeek > 0
+                      ? (stats.pagesThisWeek / stats.pagesLastWeek) * 100
+                      : stats.pagesThisWeek > 0
+                        ? 100
+                        : 0
+                  }
+                  foot={<DeltaFoot delta={stats.pagesDelta} />}
+                />
+                <StatCard
+                  label="الحلقات"
+                  value={stats.sessionsThisWeek}
+                  progress={stats.sessionsThisWeek !== null ? (stats.sessionsThisWeek / 5) * 100 : 0}
+                  foot={
+                    <>
+                      <span>
+                        {stats.sessionsThisWeek === null
+                          ? "لا جدول معتمَد"
+                          : `${stats.sessionsThisWeek.toLocaleString("en")} من 5 أيام`}
+                      </span>
+                      <DeltaFoot delta={stats.sessionsDelta} />
+                    </>
+                  }
+                />
+                <StatCard
+                  label="أيام متتالية"
+                  value={stats.streak}
+                  progress={(stats.streak / 7) * 100}
+                  foot={<span>{stats.streak > 0 ? "بلا انقطاع" : "ابدأ بورد اليوم"}</span>}
+                />
+              </div>
+            </section>
           )}
         </div>
-      )}
 
-      {showDelta && (
-        <div className="mt-2 text-[11px]" style={{ color: C.textMuted }}>
-          عن الأسبوع الماضي
+        <div className="contents lg:col-start-2 lg:row-start-1 lg:grid lg:gap-6">
+          {loading ? (
+            <>
+              {session("side")}
+              <SkeletonBlock className="h-44" />
+            </>
+          ) : (
+            <>
+              {session("side")}
+
+              <section aria-labelledby="stars-title">
+                <SectionTitle id="stars-title">نجوم الأسبوع</SectionTitle>
+                <StarsOfWeek stars={stats.starsOfWeek} />
+              </section>
+            </>
+          )}
         </div>
-      )}
-    </div>
-  );
-}
-
-/* ————— إجراءات سريعة ————— */
-
-export function QuickActions() {
-  // تدرّجات من رموز الهوية فقط — كلها بتباين AA للنص الأبيض في الوضعين
-  const items = [
-    { href: "/students", from: "var(--color-accent-ink)", to: "var(--color-primary-hover)", icon: <PlusIcon size={26} />, title: "إضافة طالب", desc: "أضف طالباً جديداً للحلقة" },
-    { href: "/reports", from: "var(--color-accent-hover)", to: "var(--color-accent-ink)", icon: <ChartIcon size={26} />, title: "تقرير الحلقة", desc: "أداء الحلقة الشهري" },
-    { href: "/schedule", from: "var(--color-primary-hover)", to: "var(--color-primary)", icon: <CalendarIcon size={26} />, title: "جدول الشهر", desc: "اعتمد جدول التسميع الشهري" },
-  ];
-
-  return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold" style={{ color: C.text }}>
-          إجراءات سريعة
-        </h2>
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-2xl p-5 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            style={{ background: `linear-gradient(135deg, ${item.from}, ${item.to})` }}
-          >
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">{item.icon}</div>
-            <div className="font-semibold">{item.title}</div>
-            <div className="mt-0.5 text-xs text-white/90">{item.desc}</div>
-          </Link>
-        ))}
       </div>
     </div>
   );
 }
 
-/* ————— نجوم الأسبوع — كقائمة متصدّرين (مربع ملوّن بالحروف + رقم الترتيب) ————— */
+function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="mb-2.5 text-[15px] font-semibold text-muted-foreground">
+      {children}
+    </h2>
+  );
+}
 
-export function StarsOfWeek({ stars }: { stars: { id: string; name: string; pages: number }[] }) {
-  // مراتب التصدّر: بيج فرنسي، راودو دست، ثم درجة البيج الغامقة — نص أسود يتباين معها جميعاً في الوضعين
-  const rankColors = ["var(--color-secondary)", "var(--color-sand)", "var(--color-accent-ink)"];
+/* ————— بطاقة إحصائية: رقم كبير، شريط تقدّم، سطر صغير من الطرفين ————— */
+
+function DeltaFoot({ delta }: { delta: number | null | undefined }) {
+  const label = deltaLabel(delta);
+  if (!label) return <span />;
+  return <span className={label.positive ? "font-semibold text-success" : ""}>{label.text}</span>;
+}
+
+function StatCard({
+  label,
+  value,
+  progress,
+  foot,
+}: {
+  label: string;
+  value: number | null;
+  progress: number;
+  foot: React.ReactNode;
+}) {
+  const animated = useCountUp(value ?? 0);
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm" style={{ border: `1px solid ${C.cardBorder}` }}>
-      <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold" style={{ color: C.text }}>
-        <span style={{ color: C.sand }}>
-          <StarIcon size={18} />
-        </span>
-        نجوم الأسبوع
-      </h2>
+    <div className="rounded-[20px] border border-border bg-surface px-4 py-3.5">
+      <p className="text-[13px] text-muted-foreground">{label}</p>
+      <p className="tabular mt-1 text-[28px] font-bold leading-tight">
+        {value === null ? "—" : animated.toLocaleString("en")}
+      </p>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-md bg-muted" aria-hidden="true">
+        <div
+          className="h-full rounded-md bg-accent-ink"
+          style={{ width: `${Math.max(0, Math.min(100, progress))}%`, transition: "width 600ms ease" }}
+        />
+      </div>
+      <p className="tabular mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">{foot}</p>
+    </div>
+  );
+}
+
+/* ————— نجوم الأسبوع: قائمة مرتّبة 1–3 ————— */
+
+function pagesWord(n: number): string {
+  return n >= 3 && n <= 10 ? "صفحات" : "صفحة";
+}
+
+function StarsOfWeek({ stars }: { stars: { id: string; name: string; pages: number }[] }) {
+  return (
+    <div className="rounded-[20px] border border-border bg-surface px-4 py-1">
       {stars.length === 0 ? (
-        <p className="py-6 text-center text-sm" style={{ color: C.textMuted }}>
+        <p className="py-5 text-center text-sm text-muted-foreground">
           ما فيه ورد محفوظ مُعتمَد هذا الأسبوع بعد — أول من يسمّع يظهر هنا.
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ol>
           {stars.map((s, i) => (
-            <li key={s.id} className="flex items-center gap-3">
-              <div className="relative shrink-0">
-                <div
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold"
-                  style={{ backgroundColor: rankColors[i] ?? C.secondary, color: "var(--color-on-secondary)" }}
-                >
-                  {s.name.trim().charAt(0) || "؟"}
-                </div>
-                <span
-                  className="tabular absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[10px] font-bold"
-                  style={{
-                    backgroundColor: C.text,
-                    color: "var(--color-background)",
-                    borderColor: "var(--color-surface)",
-                  }}
-                >
-                  {i + 1}
-                </span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium" style={{ color: C.text }}>
-                  {s.name}
-                </div>
-              </div>
-              <div className="tabular text-sm font-semibold" style={{ color: C.textMuted }}>
-                {s.pages} صفحة
-              </div>
+            <li key={s.id} className="flex items-center gap-3 border-border py-3 not-first:border-t">
+              <span
+                className={`tabular grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${
+                  i === 0 ? "bg-accent-ink text-background" : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+              <span className="tabular font-bold">
+                {s.pages.toLocaleString("en")}{" "}
+                <small className="text-xs font-normal text-muted-foreground">{pagesWord(s.pages)}</small>
+              </span>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
     </div>
   );
 }
 
-/* ————— حلقة اليوم ————— */
+/* ————— الحلقة: شريط الأسبوع + بطاقة حلقة اليوم أو الجاية ————— */
 
 export type SessionDay = SavedScheduleRecord["schedule"]["days"][number];
 
-export function TodaySession({ today, next }: { today: SessionDay | null; next: SessionDay | null }) {
-  const session = today ?? next;
-
+function WeekStrip({ days }: { days: WeekStripDay[] }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm" style={{ border: `1px solid ${C.cardBorder}` }}>
-      <h2 className="mb-4 font-display text-lg font-bold" style={{ color: C.text }}>
-        {today ? "حلقة اليوم" : "الجلسة القادمة"}
-      </h2>
-
-      {!session ? (
-        <div className="py-6 text-center">
-          <p className="text-sm" style={{ color: C.textMuted }}>
-            لا جدول معتمَد لهذا الشهر بعد.
-          </p>
-          <Link href="/schedule">
-            <Button className="mt-3">اذهب لجدول الشهر</Button>
-          </Link>
+    <div className="mb-3.5 grid grid-cols-5 gap-1.5" role="list">
+      {days.map((d) => (
+        <div
+          key={d.iso}
+          role="listitem"
+          aria-current={d.isToday ? "date" : undefined}
+          className="ink-day grid min-h-14 justify-items-center gap-0.5 rounded-[14px] pb-1.5 pt-2 text-xs text-muted-foreground aria-[current=date]:text-accent-ink"
+        >
+          <span>{d.weekdayName}</span>
+          <b className={`tabular text-lg font-semibold ${d.isToday ? "text-accent-ink" : "text-foreground"}`}>
+            {d.dayNumber}
+          </b>
+          <i
+            aria-hidden="true"
+            className={`h-[5px] w-[5px] rounded-full ${
+              d.isToday ? "bg-accent-ink" : d.hasSession ? "bg-secondary" : "bg-transparent"
+            }`}
+          />
+          {d.hasSession && <span className="sr-only">فيه حلقة</span>}
         </div>
-      ) : (
-        <div className="space-y-3">
-          <p className="text-sm" style={{ color: C.textMuted }}>
-            {session.weekdayName} · أزواج التسميع: {session.pairs.length}
-            {session.unmatched.length > 0 ? ` · ${session.unmatched.length} بلا شريك` : ""}
-          </p>
-          <Link href="/pairing">
-            <Button className="flex w-fit items-center gap-1.5">
-              <PlayIcon size={16} />
-              ابدأ التسميع
-            </Button>
-          </Link>
-        </div>
-      )}
+      ))}
     </div>
   );
 }
 
-/* ————— بانتظار المراجعة (أوراد جديدة) — بيانات حقيقية من /api/wards ————— */
-
-export function PendingReview({ count }: { count: number }) {
-  // بانتظار المراجعة = تحذير → لهجة accent وفق خريطة الشارات المعتمدة
+function SessionCard({
+  days,
+  hasSchedule,
+  today,
+  next,
+}: {
+  days: WeekStripDay[];
+  hasSchedule: boolean;
+  today: SessionDay | null;
+  next: SessionDay | null;
+}) {
   return (
-    <Link
-      href="/inbox"
-      className="flex items-center gap-4 rounded-2xl border border-accent/40 bg-accent-soft p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5"
-    >
-      <span className="tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary text-base font-bold text-on-secondary">
-        {count}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold" style={{ color: C.text }}>
-          أوراد بانتظار المراجعة
+    <div className="rounded-[20px] border border-border bg-surface p-4">
+      <WeekStrip days={days} />
+
+      {!hasSchedule ? (
+        <div className="flex min-h-11 items-center justify-between gap-3 rounded-[14px] bg-accent-soft p-3">
+          <span className="text-sm text-muted-foreground">لا جدول معتمَد لهذا الشهر بعد.</span>
+          <Link
+            href="/schedule"
+            className="shrink-0 py-2 text-sm font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            جدول الشهر
+          </Link>
         </div>
-        <div className="mt-0.5 text-xs" style={{ color: C.textMuted }}>
-          أوراد جديدة أرسلها الطلاب، بحاجة اطّلاعك أو اعتمادك
-        </div>
-      </div>
-      <Button className="shrink-0">مراجعة أوراد الطلاب</Button>
-    </Link>
+      ) : (
+        <>
+          <div className="flex items-stretch gap-3 rounded-[14px] bg-accent-soft p-3">
+            <span className="w-1 rounded bg-accent-ink" aria-hidden="true" />
+            <div>
+              <b className="block text-[15px]">{today ? `حلقة اليوم · ${today.weekdayName}` : "لا حلقة اليوم"}</b>
+              {today && (
+                <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                  أزواج التسميع: {today.pairs.length.toLocaleString("en")}
+                  {today.unmatched.length > 0 ? ` · ${today.unmatched.length.toLocaleString("en")} بلا شريك` : ""}
+                </span>
+              )}
+            </div>
+          </div>
+          {next && (
+            <p className="mt-2.5 text-[13px] text-muted-foreground">
+              الحلقة الجاية: {next.weekdayName} {dayMonthLabel(next.date)}
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
 /* ————— هيكل تحميل (Skeleton) ————— */
 
 function SkeletonBlock({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-2xl bg-black/5 ${className}`} />;
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <SkeletonBlock className="h-48" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonBlock key={i} className="h-28" />
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonBlock key={i} className="h-24" />
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SkeletonBlock className="h-48" />
-        <SkeletonBlock className="h-48" />
-      </div>
-    </div>
-  );
+  return <div className={`animate-pulse rounded-[20px] bg-muted ${className}`} aria-hidden="true" />;
 }

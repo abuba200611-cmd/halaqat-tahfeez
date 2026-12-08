@@ -448,3 +448,42 @@ body {
     transition: none !important;
   }
 }
+
+/* «اليوم» (004 / T124): صفوف المهام وأيام الأسبوع بنفس حركة «ضغطة ثم حبر» */
+.ink-row,
+.ink-day {
+  transition: box-shadow 120ms ease-out, background-color 200ms ease-out;
+}
+.ink-row svg,
+.ink-day svg {
+  transition: fill 250ms ease-out 120ms;
+}
+.ink-row:hover {
+  background: var(--color-muted);
+}
+.ink-row:active,
+.ink-row:focus-visible,
+.ink-day:active,
+.ink-day:focus-visible,
+.ink-day[aria-current="date"] {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.16),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-surface) 55%, white);
+}
+.ink-row:active,
+.ink-row:focus-visible {
+  background: transparent;
+}
+.ink-row:active svg,
+.ink-row:focus-visible svg,
+.ink-day[aria-current="date"] svg {
+  fill: color-mix(in srgb, var(--color-accent-ink) 18%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-row,
+  .ink-row svg,
+  .ink-day,
+  .ink-day svg {
+    transition: none !important;
+  }
+}
