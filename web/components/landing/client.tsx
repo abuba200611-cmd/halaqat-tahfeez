@@ -1,12 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MotionConfig, animate, motion, useInView } from "motion/react";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { INTRO_COOKIE, REGISTER_MOSQUE_PATH, safeNextPath } from "@/lib/landing";
+import { applyTheme } from "@/lib/theme";
+import { AtharWordmark } from "@/components/brand";
 import { CloseIcon, MenuIcon } from "@/components/icons";
-import { CTA_PRIMARY } from "./cta";
+import { CTA_GHOST, CTA_PRIMARY } from "./cta";
 
 /* مكوّنات التفاعل في /welcome — الصفحة نفسها خادمية، وهذي أوراق صغيرة فقط. */
 
@@ -55,61 +57,75 @@ export function Lift({ children, className = "" }: { children: ReactNode; classN
   );
 }
 
-/** العنوان الرئيسي: ظهور كلمة كلمة */
-export function HeroTitle({ words, accentFrom }: { words: string[]; accentFrom: number }) {
+/** العنوان الرئيسي (h1 واحد): سطر أساسي + سطر مميَّز بلون الحبر، يظهران بالتتابع */
+export function HeroTitle({ title, accent }: { title: string; accent: string }) {
   return (
-    <h1 className="font-display text-[2.85rem] leading-[1.28] tracking-tight text-white sm:text-6xl sm:leading-[1.25] lg:text-[5.2rem] lg:leading-[1.2]">
-      {words.map((w, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.18em] align-bottom">
-          <motion.span
-            className={`inline-block ${i >= accentFrom ? "bg-gradient-to-l from-[#AD7D56] via-[#CDB49E] to-[#e9d9c6] bg-clip-text text-transparent" : ""}`}
-            initial={{ y: "110%", opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.9, delay: 0.15 + i * 0.11, ease: EASE }}
-          >
-            {w}
-            {i < words.length - 1 ? " " : ""}
-          </motion.span>
-        </span>
-      ))}
+    <h1 className="font-display mt-3.5 text-[2.875rem] leading-[1.25] tracking-tight text-foreground lg:text-[4.75rem]">
+      <motion.span
+        className="block"
+        initial={{ y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
+      >
+        {title}
+      </motion.span>
+      <motion.span
+        className="mt-1.5 block text-[1.875rem] leading-[1.35] text-accent-ink lg:text-[2.75rem]"
+        initial={{ y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.8, delay: 0.25, ease: EASE }}
+      >
+        {accent}
+      </motion.span>
     </h1>
   );
 }
 
-/** عدّاد أرقام يرتفع عند ظهوره */
-export function Ticker({ to, suffix = "", className = "" }: { to: number; suffix?: string; className?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
-  const [value, setValue] = useState(to);
-  useEffect(() => {
-    if (!inView) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const controls = animate(0, to, {
-      duration: 1.6,
-      ease: EASE,
-      onUpdate: (v) => setValue(Math.round(v)),
-    });
-    return () => controls.stop();
-  }, [inView, to]);
-  return (
-    <span ref={ref} className={`tabular ${className}`}>
-      {value.toLocaleString("ar-EG")}
-      {suffix}
-    </span>
-  );
-}
+/* ————— بطاقة الاقتباس الدوّارة (آية/حديث) ————— */
 
-/** شريط تقدّم يمتلئ عند ظهوره */
-export function Bar({ pct, className = "" }: { pct: number; className?: string }) {
+const QUOTES = [
+  { tag: "حديث شريف", text: "«خيرُكم مَن تعلّم القرآنَ وعلّمه»", source: "رواه البخاري" },
+  { tag: "آية كريمة", text: "﴿وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ﴾", source: "سورة القمر: 17" },
+  { tag: "حديث شريف", text: "«اقرؤوا القرآنَ فإنه يأتي يومَ القيامة شفيعًا لأصحابه»", source: "رواه مسلم" },
+] as const;
+
+const QUOTE_MS = 6000;
+
+/** بطاقة عائمة تتبدّل كل ~٦ ثوانٍ؛ مع «تقليل الحركة» تثبت على الأولى */
+export function HeroQuote({ className = "" }: { className?: string }) {
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+
+  useEffect(() => {
+    if (reduce) return;
+    const id = window.setInterval(() => setI((v) => (v + 1) % QUOTES.length), QUOTE_MS);
+    return () => window.clearInterval(id);
+  }, [reduce]);
+
+  const q = QUOTES[reduce ? 0 : i];
   return (
-    <motion.div
-      className={`h-full origin-right rounded-full ${className}`}
-      style={{ width: `${pct}%` }}
-      initial={{ scaleX: 0 }}
-      whileInView={{ scaleX: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 1.3, delay: 0.3, ease: EASE }}
-    />
+    <div
+      aria-live="off"
+      className={`lp-shadow-qcard rounded-[20px] border border-border bg-surface/90 px-[18px] py-3.5 backdrop-blur-md ${className}`}
+    >
+        <motion.div
+          key={reduce ? 0 : i}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
+        >
+          <span className="inline-flex items-center rounded-full border border-secondary/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink">
+            {q.tag}
+          </span>
+          <p className="font-naskh mt-2 text-[19px] leading-[1.7] text-foreground">{q.text}</p>
+          <cite className="block text-xs not-italic text-muted-foreground">{q.source}</cite>
+        </motion.div>
+      <div className="mt-2.5 flex gap-1.5" aria-hidden>
+        {QUOTES.map((_, k) => (
+          <i key={k} className={`h-[7px] rounded-full transition-all duration-300 ${k === (reduce ? 0 : i) ? "w-[22px] bg-foreground" : "w-[7px] bg-border"}`} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -182,7 +198,7 @@ function BannerInner() {
       initial={{ opacity: 0, y: -16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: EASE }}
-      className="bg-[#AD7D56] text-black"
+      className="bg-secondary text-on-secondary"
       role="region"
       aria-label="متابعة التسجيل"
     >
@@ -190,7 +206,7 @@ function BannerInner() {
         <p className="text-sm font-semibold sm:text-base">تعرّفت على المنصة؟ أكمل من حيث توقفت.</p>
         <Link
           href={next}
-          className="inline-flex items-center gap-2 rounded-full bg-black px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#241b12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          className="lp-btn inline-flex min-h-11 items-center gap-2 rounded-2xl bg-foreground px-5 py-2.5 text-sm font-bold text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-secondary"
         >
           متابعة التسجيل
           <Arrow />
@@ -212,52 +228,67 @@ export function NextBanner() {
 
 const NAV = [
   { href: "#roles", label: "لمن المنصة" },
-  { href: "#all-features", label: "كل المزايا" },
-  { href: "#faq", label: "الأسئلة" },
+  { href: "#features", label: "المزايا" },
   { href: "#how", label: "كيف تبدأ" },
+  { href: "#faq", label: "الأسئلة" },
 ];
+
+/** زر مظهر: يبدّل فاتح/داكن حسب المظهر الفعلي الحالي (يحفظ الاختيار مثل صفحات الإعدادات) */
+function ThemeButton({ className = "", label }: { className?: string; label?: string }) {
+  function toggle() {
+    const root = document.documentElement;
+    const attr = root.getAttribute("data-theme");
+    const dark = attr ? attr === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(dark ? "light" : "dark");
+  }
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="تبديل الوضع الداكن"
+      className={`lp-btn inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border bg-surface px-0 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+      </svg>
+      {label && <span className="text-base font-semibold">{label}</span>}
+    </button>
+  );
+}
 
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
-        <Link href="/welcome" className="flex shrink-0 items-center gap-2.5" aria-label="السلام — الرئيسية">
-          <span className="flex flex-col leading-none">
-            <span className="font-display text-2xl text-white">السلام</span>
-            <span className="mt-1 text-[10px] tracking-[0.2em] text-[#CDB49E]">MOS</span>
-          </span>
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:h-[76px] lg:gap-7">
+        <Link href="/welcome" className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label="أثر — الرئيسية">
+          <AtharWordmark title="أثر" className="h-7 w-auto text-foreground lg:h-[34px]" />
         </Link>
 
-        <nav aria-label="أقسام الصفحة" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="أقسام الصفحة" className="hidden items-center gap-[26px] lg:ms-6 lg:flex">
           {NAV.map((n) => (
-            <a key={n.href} href={n.href} className="text-sm font-medium text-[#CDB49E] transition-colors hover:text-white">
+            <a
+              key={n.href}
+              href={n.href}
+              className="inline-flex min-h-11 items-center text-[15px] text-muted-foreground transition-colors hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
               {n.label}
             </a>
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5">
-          <Link
-            href="/login"
-            className="hidden rounded-full px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:inline-block"
-          >
-            دخول
+        <div className="ms-auto flex items-center gap-2.5">
+          <ThemeButton className="max-lg:hidden" />
+          <Link href="/student-join" className={`${CTA_GHOST} max-lg:hidden !px-[22px] !py-3 !text-[15px] !rounded-[14px]`}>
+            أنا طالب
           </Link>
-          <SignupCta
-            label="تسجيل جامع"
-            arrow={false}
-            className="hidden rounded-full px-4 py-2 text-sm font-semibold text-[#CDB49E] transition-colors hover:bg-white/10 hover:text-white lg:inline-block"
-          />
-          <Link
-            href="/signup"
-            className="inline-flex items-center rounded-full bg-[#AD7D56] px-5 py-2 text-sm font-bold text-black transition-colors hover:bg-[#c08d66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CDB49E]"
-          >
-            ابدأ كمعلّم
+          <Link href="/login" className={`${CTA_PRIMARY} !px-[22px] !py-3 !text-[15px] !rounded-[14px]`}>
+            دخول
           </Link>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10 md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
             aria-expanded={open}
             aria-controls="lp-menu"
             aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
@@ -274,7 +305,7 @@ export function LandingNav() {
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="border-t border-white/10 bg-black px-5 pb-6 pt-3 md:hidden"
+          className="border-t border-border bg-background px-5 pb-6 pt-3 lg:hidden"
         >
           <nav aria-label="قائمة الجوال" className="flex flex-col">
             {NAV.map((n) => (
@@ -282,19 +313,20 @@ export function LandingNav() {
                 key={n.href}
                 href={n.href}
                 onClick={() => setOpen(false)}
-                className="border-b border-white/10 py-4 text-lg font-semibold text-white"
+                className="flex min-h-12 items-center border-b border-border py-3 text-lg font-semibold text-foreground"
               >
                 {n.label}
               </a>
             ))}
-            <Link href="/login" onClick={() => setOpen(false)} className="py-4 text-lg font-semibold text-[#CDB49E]">
-              دخول المنصة
+            <Link href="/student-join" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border py-3 text-lg font-semibold text-foreground">
+              أنا طالب
             </Link>
             <SignupCta
               label="تسجيل جامع"
               arrow={false}
-              className="py-4 text-lg font-semibold text-[#CDB49E]"
+              className="flex min-h-12 items-center border-b border-border py-3 text-lg font-semibold text-accent-ink"
             />
+            <ThemeButton label="الوضع الداكن" className="mt-4 w-full justify-start rounded-2xl px-4" />
           </nav>
         </motion.div>
       )}

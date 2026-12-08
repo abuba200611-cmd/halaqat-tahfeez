@@ -108,7 +108,7 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
     items: [
       { icon: ChartIcon, title: "تقرير الابن", text: "حفظه وحضوره وتقييماته وإشعاراته في تقرير واحد محدّث لحظة بلحظة." },
       fromRegistry("whatsapp", MessageIcon),
-      { icon: BellIcon, title: "إشعارات الجوال", text: "إشعار فوري على جواله عند اعتماد الورد أو الغياب أو النتيجة." },
+      { icon: BellIcon, title: "إشعارات الجوال", text: "إشعار فوري على جواله عند اعتماد الورد أو تسجيل الغياب أو وصول رسالة." },
       fromRegistry("fees", ClipboardIcon),
       fromRegistry("discipline", BellIcon),
       fromRegistry("messaging", MessageIcon, "محادثة مباشرة مع معلّم ابنه نصاً فقط وبإشعارات فورية."),
@@ -143,7 +143,7 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
     blurb: "يعمل مع أدواتكم ويحمي بياناتكم",
     items: [
       { icon: ShuffleIcon, title: "الربط مع الأنظمة الأخرى", text: "تكامل مع كلاسيرا وخيركم لتبادل البيانات دون إدخال مزدوج." },
-      { icon: PlayIcon, title: "التطبيق على الجوال", text: "ثبّت السلام كتطبيق على الجوال يعمل بلا متجر تطبيقات." },
+      { icon: PlayIcon, title: "التطبيق على الجوال", text: "ثبّت «أثر» كتطبيق على الجوال يعمل بلا متجر تطبيقات." },
       { icon: EyeIcon, title: "الوضع الداكن", text: "مظهر داكن مريح للعين يتبع إعداد جهازك تلقائياً." },
       { icon: CheckCircleIcon, title: "صلاحيات لكل دور", text: "كل مستخدم يرى ما يخص دوره فقط، وبيانات القاصرين لا تُعرض للعامة." },
     ],
