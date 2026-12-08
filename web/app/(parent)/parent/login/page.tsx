@@ -20,7 +20,7 @@ function ParentLoginInner({ onDone }: { onDone: () => void }) {
   const searchParams = useSearchParams();
   return (
     <div className="mx-auto max-w-sm space-y-4">
-      <BrandLockup tone="onDark" size={40} href="/welcome" />
+      <BrandLockup tone="onDark" href="/welcome" />
       <h1 className="font-display mt-3 text-xl font-bold text-white">دخول ولي الأمر</h1>
       <p className="text-sm text-white/70">تابع حفظ ومراجعة أبنائك.</p>
       <ParentHowToCard id="how-to" />

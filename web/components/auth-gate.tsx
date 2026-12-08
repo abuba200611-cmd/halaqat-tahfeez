@@ -24,7 +24,6 @@ export type { TeacherNavItem };
 /* ————— لوحة ألوان الهيكل — هوية «أثر» (نموذج shells.html المعتمد): سايدبار فاتح من tokens، تفعيل سماوي خفيف بنص الحبر ————— */
 const B = {
   sidebar: "var(--color-surface)",
-  sidebarActive: "var(--color-accent-soft)",
   sidebarText: "var(--color-muted-foreground)",
 };
 
@@ -156,12 +155,8 @@ function Sidebar({
         href={item.href}
         onClick={onCloseDrawer}
         aria-current={active ? "page" : undefined}
-        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        style={{
-          backgroundColor: active ? B.sidebarActive : "transparent",
-          color: active ? "var(--color-accent-ink)" : B.sidebarText,
-          fontWeight: active ? 600 : 400,
-        }}
+        // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
+        className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {item.icon}
         <span className="flex-1">{item.label}</span>

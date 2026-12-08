@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MotionConfig, animate, motion, useInView } from "motion/react";
@@ -224,7 +223,6 @@ export function LandingNav() {
     <header className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
         <Link href="/welcome" className="flex shrink-0 items-center gap-2.5" aria-label="السلام — الرئيسية">
-          <Image src="/brand/logo-light.png" alt="" width={34} height={36} priority />
           <span className="flex flex-col leading-none">
             <span className="font-display text-2xl text-white">السلام</span>
             <span className="mt-1 text-[10px] tracking-[0.2em] text-[#CDB49E]">MOS</span>

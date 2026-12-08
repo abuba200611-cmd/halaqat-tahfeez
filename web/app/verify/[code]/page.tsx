@@ -47,7 +47,7 @@ export default function VerifyCertificatePage({ params }: { params: Promise<{ co
         <BackButton />
       </div>
       <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
-        <BrandLockup tone="onLight" size={44} />
+        <BrandLockup tone="onLight" />
         <h1 className="font-display mt-2 text-xl font-bold text-foreground">التحقق من الشهادات</h1>
 
         {data === null && <p className="mt-6 text-sm text-stone-500">جارٍ التحقق…</p>}

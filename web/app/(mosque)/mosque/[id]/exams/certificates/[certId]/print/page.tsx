@@ -4,7 +4,6 @@ import { BackButton } from "@/components/back-button";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CERTIFICATE_KIND_LABELS, hijriDateLabel, type CertificateKind } from "@/lib/mosque/exams";
-import { BrandLogo } from "@/components/brand";
 import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
@@ -89,8 +88,7 @@ export default function CertificatePrintPage() {
         style={{ aspectRatio: "210 / 297" }}
       >
         <header className="flex flex-col items-center space-y-1">
-          <BrandLogo size={56} />
-          <p className="mt-1 text-[10px] text-muted-foreground">السلام — MOS نظام تشغيل الجامع</p>
+          <p className="text-[10px] text-muted-foreground">السلام — MOS نظام تشغيل الجامع</p>
           <p className="text-lg font-bold text-foreground">المملكة العربية السعودية</p>
           <h1 className="font-display text-2xl font-bold text-foreground">{mosqueLabel(mosque?.name)}</h1>
           {mosque?.city && <p className="text-sm text-stone-600">{mosque.city}</p>}

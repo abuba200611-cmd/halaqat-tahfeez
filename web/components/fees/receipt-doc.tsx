@@ -1,4 +1,3 @@
-import { BrandLogo } from "@/components/brand";
 import { METHOD_LABELS, formatMoney, type FeeStatus, type PaymentMethod, STATUS_LABELS } from "@/lib/fees";
 
 /*
@@ -29,10 +28,7 @@ export function ReceiptDoc({ data }: { data: ReceiptData }) {
   return (
     <article dir="rtl" className="force-light mx-auto max-w-xl bg-white p-6 text-black print:p-0">
       <header className="mb-4 border-b-2 border-secondary pb-3 text-center">
-        <div className="flex justify-center">
-          <BrandLogo size={40} />
-        </div>
-        <p className="mt-1 text-sm font-semibold">{data.mosqueName}</p>
+        <p className="text-sm font-semibold">{data.mosqueName}</p>
         <h1 className="font-display text-2xl font-bold">إيصال دفع</h1>
         <p className="tabular text-sm">رقم الإيصال: {data.receiptNo || "—"}</p>
       </header>

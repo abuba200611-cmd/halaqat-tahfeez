@@ -56,7 +56,7 @@ function AdminLogin({ onIn }: { onIn: () => Promise<void> }) {
       <BackButton className="mb-3 self-start" />
       <Card className="p-5">
         <div className="mb-4 flex justify-center">
-          <BrandLockup tone="onLight" size={44} />
+          <BrandLockup tone="onLight" />
         </div>
         <h1 className="font-display mb-4 text-center text-xl font-bold">لوحة المطوّر</h1>
         <form onSubmit={submit} className="space-y-3">

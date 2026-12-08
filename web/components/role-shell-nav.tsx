@@ -13,7 +13,6 @@ export type RoleNavItem = { href: string; label: string; desc?: string; icon: Re
 /* نفس لوحة ألوان هيكل المعلّم بالضبط (components/auth-gate.tsx) — يتشاركها هيكلا الطالب وولي الأمر */
 export const SIDEBAR_COLORS = {
   sidebar: "var(--color-surface)",
-  sidebarActive: "var(--color-accent-soft)",
   sidebarText: "var(--color-muted-foreground)",
 };
 const B = SIDEBAR_COLORS;
@@ -58,12 +57,9 @@ export function RoleSidebar({
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              style={{
-                backgroundColor: active ? B.sidebarActive : "transparent",
-                color: active ? "var(--color-accent-ink)" : B.sidebarText,
-                fontWeight: active ? 600 : 400,
-              }}
+              aria-current={active ? "page" : undefined}
+              // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
+              className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {item.icon}
               <span className="flex-1">{item.label}</span>
@@ -160,11 +156,9 @@ export function RoleBottomNav({
   }, [moreOpen]);
 
   const sizeClass = size === "lg" ? "min-h-12 text-[13px]" : "text-[11px]";
-  const itemClass = (active: boolean) =>
-    `flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1.5 ${sizeClass} transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
-      active ? "font-semibold" : "text-muted-foreground"
-    }`;
-  // العنصر النشط: حبّة سماوية خفيفة بنص الحبر (نفس تفعيل القائمة الجانبية)
+  // خانة الشريط: حركة «ضغطة ثم حبر» (globals.css ‎.ink-tab) — التفعيل من data-active
+  const tabClass = `ink-tab flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0 rounded-2xl pb-1.5 ${sizeClass} focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring`;
+  // صفوف ورقة «المزيد»: حبّة سماوية خفيفة بنص الحبر
   const activeStyle = (active: boolean) =>
     active ? { color: "var(--color-accent-ink)", backgroundColor: "var(--color-accent-soft)" } : undefined;
 
@@ -220,8 +214,8 @@ export function RoleBottomNav({
 
       <nav
         aria-label="التنقّل الرئيسي"
-        // شريط زجاجي عائم (نموذج shells.html المعتمد): يبعد 10px عن الأطراف وفوق المنطقة الآمنة
-        className={`no-print fixed inset-x-2.5 z-30 flex items-center gap-1 rounded-3xl border border-secondary/35 bg-surface/80 px-1.5 py-1.5 shadow-[0_10px_30px_-12px_rgb(14_36_51/0.25)] backdrop-blur-xl backdrop-saturate-150 ${hideAt}`}
+        // حوض مطبوع عائم (globals.css ‎.ink-bar): يبعد 10px عن الأطراف وفوق المنطقة الآمنة
+        className={`ink-bar no-print fixed inset-x-2.5 z-30 flex items-stretch gap-1 px-1.5 py-1 ${hideAt}`}
         style={{ bottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
       >
         {primary.map((item) => {
@@ -231,12 +225,12 @@ export function RoleBottomNav({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={itemClass(active)}
-              style={activeStyle(active)}
+              data-active={active}
+              className={tabClass}
             >
-              <span className="relative">
+              <span className="ink-well">
                 {item.icon}
-                {item.badge && <span className="absolute -top-1.5 -left-2.5">{item.badge}</span>}
+                {item.badge && <span className="absolute top-0 -left-1.5">{item.badge}</span>}
               </span>
               <span className="truncate">{item.label}</span>
             </Link>
@@ -250,10 +244,12 @@ export function RoleBottomNav({
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             aria-controls={sheetId}
-            className={itemClass(moreActive || moreOpen)}
-            style={activeStyle(moreActive || moreOpen)}
+            data-active={moreActive || moreOpen}
+            className={tabClass}
           >
-            <MenuIcon size={19} />
+            <span className="ink-well">
+              <MenuIcon size={19} />
+            </span>
             <span className="truncate">المزيد</span>
           </button>
         )}

@@ -7,7 +7,6 @@
 */
 
 import type { DisciplineDocKind } from "@/lib/discipline";
-import { BrandLogo } from "./brand";
 import { mosqueLabel } from "@/lib/mosque-name";
 
 export type DisciplineDocData = {
@@ -82,10 +81,7 @@ export function DisciplineDoc({ doc }: { doc: DisciplineDocData }) {
 
       {/* ترويسة الجامع */}
       <header className="border-b-2 border-secondary pb-3 text-center">
-        <div className="flex justify-center">
-          <BrandLogo size={40} />
-        </div>
-        <p className="font-naskh mt-2 text-xl font-bold">بسم الله الرحمن الرحيم</p>
+        <p className="font-naskh text-xl font-bold">بسم الله الرحمن الرحيم</p>
         <p className="mt-2 text-lg font-bold">{mosqueLabel(doc.mosqueName)}</p>
         <p className="text-sm text-stone-600">السلام — MOS نظام تشغيل الجامع | الانضباط والمتابعة</p>
       </header>

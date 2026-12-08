@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   BellIcon,
@@ -472,7 +471,6 @@ export default function WelcomePage() {
       <footer className="bg-black">
         <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 py-14 sm:px-8 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
-            <Image src="/brand/logo-light.png" alt="شعار السلام" width={44} height={47} />
             <div>
               <p className="font-display text-2xl leading-none text-white">السلام</p>
               <p className="mt-1.5 text-xs text-[#CDB49E]">منصة المعلّم لحلقات الجامع</p>

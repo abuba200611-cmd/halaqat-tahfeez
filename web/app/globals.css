@@ -367,3 +367,84 @@ body {
   -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
   mask-image: linear-gradient(to bottom, #000 40%, transparent);
 }
+
+/* ————— حركة «ضغطة ثم حبر» (004، اختيار أبوبكر: الحركة 04 من سكِل ui-motion-prompts) —————
+   العنصر المختار بلا خلفية: مكانه ينضغط للداخل أولاً (120ms) ثم تتعبّى الأيقونة بالحبر
+   ويظهر خط صغير تحتها. ظلال الضغط من رموز الهوية فتعمل بالفاتح والداكن. */
+.ink-bar {
+  background: var(--color-surface);
+  border-radius: 1.5rem;
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.07),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-surface) 55%, white),
+    0 10px 24px -14px rgb(14 36 51 / 0.35);
+}
+.ink-tab {
+  position: relative;
+  color: var(--color-muted-foreground);
+}
+.ink-tab .ink-well {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  transition: box-shadow 120ms ease-out;
+}
+.ink-tab svg {
+  transition: fill 250ms ease-out 120ms, transform 250ms ease-out;
+}
+.ink-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0.2rem;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent-ink);
+  transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+.ink-tab[data-active="true"] {
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+.ink-tab[data-active="true"] .ink-well,
+.ink-side[aria-current="page"] {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.16),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-surface) 55%, white);
+}
+.ink-tab[data-active="true"] svg,
+.ink-side[aria-current="page"] svg {
+  fill: color-mix(in srgb, var(--color-accent-ink) 18%, transparent);
+}
+.ink-tab[data-active="true"]::after {
+  width: 1.125rem;
+}
+/* القائمة الجانبية: السطر المختار ينضغط بالكامل ويتحبّر، بلا لون خلفية */
+.ink-side {
+  color: var(--color-muted-foreground);
+  transition: box-shadow 120ms ease-out, color 200ms ease-out;
+}
+.ink-side svg {
+  transition: fill 250ms ease-out 120ms;
+}
+.ink-side:hover {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+}
+.ink-side[aria-current="page"] {
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-tab .ink-well,
+  .ink-tab svg,
+  .ink-tab::after,
+  .ink-side,
+  .ink-side svg {
+    transition: none !important;
+  }
+}

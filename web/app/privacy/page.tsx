@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { PRIVACY_POLICY_VERSION } from "@/lib/privacy-consent-shared";
 
@@ -157,7 +156,6 @@ export default function PrivacyPage() {
       </div>
 
       <Link href="/welcome" className="inline-flex items-center gap-2.5">
-        <Image src="/brand/logo.png" alt="شعار السلام" width={36} height={39} />
         <span className="font-display text-2xl leading-none text-foreground">السلام</span>
       </Link>
 

@@ -5,7 +5,6 @@ import {
   type EvalScores,
   type TeacherEvalConfig,
 } from "@/lib/teacher-eval";
-import { BrandLogo } from "./brand";
 
 /*
   A3 — تقرير تقييم معلّم قابل للطباعة (أبيض/أسود صديق للورق): الترويسة،
@@ -46,10 +45,7 @@ export function TeacherEvalDoc({ data }: { data: TeacherEvalDocData }) {
   return (
     <article dir="rtl" className="force-light mx-auto max-w-3xl bg-white p-6 text-black print:p-0">
       <header className="mb-4 border-b-2 border-secondary pb-3 text-center">
-        <div className="flex justify-center">
-          <BrandLogo size={40} />
-        </div>
-        <p className="mt-1 text-sm font-semibold">{data.mosqueName}</p>
+        <p className="text-sm font-semibold">{data.mosqueName}</p>
         <h1 className="font-display text-2xl font-bold">تقرير تقييم المعلّم</h1>
         <p className="text-sm">{data.periodLabel}</p>
       </header>

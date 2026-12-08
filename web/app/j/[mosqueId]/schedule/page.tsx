@@ -37,7 +37,7 @@ export default function PublicSchedulePage() {
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
       <BackButton className="mb-3" />
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onLight" size={44} context="الجدول الأسبوعي" />
+        <BrandLockup tone="onLight" context="الجدول الأسبوعي" />
       </div>
       <h1 className="font-display mb-1 text-center text-2xl font-bold text-primary">{data.name}</h1>
       <p className="mb-6 text-center text-sm text-muted-foreground">
