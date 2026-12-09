@@ -176,7 +176,7 @@ function TopBar({ parent, onLogout }: { parent: ParentSession; onLogout: () => v
       <div className="flex items-center gap-3 px-4 py-3 md:px-8">
         <BackButton />
         <div className="min-w-0">
-          <h1 className="font-display truncate whitespace-nowrap text-base font-bold text-foreground sm:text-lg">{active.title}</h1>
+          <p className="font-display truncate whitespace-nowrap text-base font-bold text-foreground sm:text-lg">{active.title}</p>
           {active.desc && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.desc}</p>}
         </div>
 

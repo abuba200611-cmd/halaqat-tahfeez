@@ -11,7 +11,7 @@ export default function ParentMessagesPage() {
   if (checking) return <Skeleton className="h-40" />;
   if (!parent) {
     return (
-      <div className="force-light">
+      <div>
         <EmptyState
           title="سجّل دخولك لعرض رسائلك."
           action={
@@ -23,5 +23,13 @@ export default function ParentMessagesPage() {
       </div>
     );
   }
-  return <Messenger role="parent" />;
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الرسائل</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">محادثاتك مع معلّمي أبنائك.</p>
+      </header>
+      <Messenger role="parent" />
+    </div>
+  );
 }

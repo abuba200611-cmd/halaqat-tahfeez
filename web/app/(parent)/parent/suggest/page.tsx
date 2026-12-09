@@ -12,7 +12,7 @@ export default function ParentSuggestPage() {
   if (checking) return <Skeleton className="h-40" />;
   if (!parent) {
     return (
-      <div className="force-light">
+      <div>
         <EmptyState
           title="سجّل دخولك لمتابعة أبنائك."
           action={

@@ -246,7 +246,7 @@ function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teach
 
         <BackButton />
         <div className="min-w-0">
-          <h1 className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.title}</h1>
+          <p className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.title}</p>
           {active.desc && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.desc}</p>}
         </div>
 

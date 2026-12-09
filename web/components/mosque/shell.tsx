@@ -144,7 +144,7 @@ export function DashboardShell({
             </button>
             <BackButton />
             <div className="min-w-0">
-              <h1 className="font-display truncate text-xl font-bold text-foreground">{title}</h1>
+              <p className="font-display truncate text-xl font-bold text-foreground">{title}</p>
               {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
             </div>
           </div>

@@ -16,7 +16,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (guard instanceof Response) return guard;
     if (!(await endpointBelongsToMosque(ctx.mosqueId, endpoint))) return paramNotFound();
 
-    const queued = await enqueueWebhookEvent(ctx.mosqueId, "ping", { message: "hello from salam" }, endpoint);
+    const queued = await enqueueWebhookEvent(ctx.mosqueId, "ping", { message: "hello from athar" }, endpoint);
     if (queued.length === 0) {
       return Response.json({ error: "النقطة موقوفة أو لا تشترك بحدث ping" }, { status: 409 });
     }
