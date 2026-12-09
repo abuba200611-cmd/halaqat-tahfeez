@@ -197,8 +197,8 @@ export async function mosqueCharts(mosqueId: number, today = riyadhTodayISO()): 
     // نفس حساب الحضور بمؤشرات الجمعية: (حاضر+متأخر) ÷ (كل التسجيلات عدا «مستأذن»)
     db().sql`
       SELECT h.name AS label,
-             COUNT(a.id) FILTER (WHERE a.status IN ('present', 'late'))::int AS good,
-             COUNT(a.id) FILTER (WHERE a.status <> 'excused')::int AS counted
+             COUNT(a.student_id) FILTER (WHERE a.status IN ('present', 'late'))::int AS good,
+             COUNT(a.student_id) FILTER (WHERE a.status <> 'excused')::int AS counted
       FROM halaqahs h
       LEFT JOIN attendance a ON a.halaqah_id = h.id AND a.date >= ${from30} AND a.date <= ${today}
       WHERE h.mosque_id = ${mosqueId}
