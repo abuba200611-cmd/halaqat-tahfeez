@@ -8,6 +8,7 @@ import {
   sessionSecret,
   setTeacherPasswordViaReset,
 } from "@/lib/db";
+import { logServerError } from "@/lib/dev-error-log";
 import { sendMail } from "@/lib/mail";
 import { checkRateLimit } from "@/lib/rate-limit";
 import type { ResetDeps } from "@/lib/reset-code";
@@ -26,4 +27,5 @@ export const realResetDeps: ResetDeps = {
   sendMail,
   setPassword: setTeacherPasswordViaReset,
   rateLimit: checkRateLimit,
+  logFailure: logServerError,
 };

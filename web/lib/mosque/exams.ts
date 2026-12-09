@@ -2,7 +2,7 @@
   حسابات الاختبارات والشهادات البحتة (بلا قاعدة بيانات ولا "server-only") —
   قواعد الخصم والنجاح وضبط إعدادات الجامع (config ميزة exams بجدول
   mosque_features) وتسميات العرض. كل رقم افتراضي هنا قابل للتجاوز لكل جامع
-  (ولاحقاً لكل جمعية) عبر JSON الإعدادات — الجمعيات تختلف أعرافها.
+  عبر JSON الإعدادات.
 */
 
 import { HIJRI_MONTH_NAMES, hijriPartsOfISO } from "@/lib/hijri";
@@ -78,7 +78,7 @@ function parseDeductions(value: unknown, fallback: DeductionRules): DeductionRul
 /**
  * إعدادات مُصحَّحة من JSON مخزَّن: القيم الغائبة/غير الصالحة تسقط على
  * الافتراضي، فلا يكسر JSON يدوي معدَّل المسارات أبداً. نقطة التخصيص
- * الوحيدة للجامع (ولاحقاً للجمعية فوقه).
+ * الوحيدة للجامع.
  */
 export function parseExamConfig(input: unknown): ExamConfig {
   const source = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};

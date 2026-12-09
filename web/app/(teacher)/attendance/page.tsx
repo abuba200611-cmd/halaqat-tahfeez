@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Card, Empty } from "@/components/ui";
+import Link from "next/link";
+import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { QrCheckinPanel } from "@/components/qr-checkin-panel";
 import {
   ATTENDANCE_LABEL,
@@ -12,14 +14,15 @@ import {
   type AttendanceStatus,
 } from "@/lib/attendance";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
+import { todayDateLabel } from "@/lib/today-tasks";
 
 type DayState = { date: string; rows: AttendanceRow[] };
 
 const TONE: Record<AttendanceStatus, { on: string; off: string }> = {
-  present: { on: "border-success bg-success text-white", off: "border-border bg-surface text-foreground hover:bg-success-soft" },
+  present: { on: "border-success bg-success text-on-primary", off: "border-border bg-surface text-foreground hover:bg-success-soft" },
   late: { on: "border-secondary bg-secondary text-on-secondary", off: "border-border bg-surface text-foreground hover:bg-accent-soft" },
-  excused: { on: "border-sand bg-sand text-on-secondary", off: "border-border bg-surface text-foreground hover:bg-accent-soft" },
-  absent: { on: "border-destructive bg-destructive text-white", off: "border-border bg-surface text-foreground hover:bg-destructive-soft" },
+  excused: { on: "border-secondary bg-secondary text-on-secondary", off: "border-border bg-surface text-foreground hover:bg-accent-soft" },
+  absent: { on: "border-destructive bg-destructive text-on-primary", off: "border-border bg-surface text-foreground hover:bg-destructive-soft" },
 };
 
 async function putAttendance(date: string, studentId: string, status: AttendanceStatus, note?: string): Promise<boolean> {
@@ -138,9 +141,14 @@ export default function AttendancePage() {
   const counts = countAttendance(rows);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">الحضور</h1>
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الحضور</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {date === today ? todayDateLabel(date) : `سجلّ يوم ${date}`}
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="date"
@@ -148,59 +156,79 @@ export default function AttendancePage() {
             max={today}
             onChange={(e) => e.target.value && setDate(e.target.value)}
             aria-label="تاريخ الحضور"
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="tabular min-h-11 rounded-xl border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
           {qrEnabled && date === today && (
             <button
               type="button"
               onClick={() => setQrOpen((v) => !v)}
               aria-pressed={qrOpen}
-              className="min-h-11 cursor-pointer rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={`${INK_PRESS} min-h-11 cursor-pointer rounded-xl border px-4 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                qrOpen
+                  ? "border-accent bg-accent-soft text-accent-ink"
+                  : "border-border bg-surface text-foreground hover:bg-muted"
+              }`}
             >
               حضور بالرمز
             </button>
           )}
-          <button
-            type="button"
-            onClick={markAll}
-            disabled={loading || rows.length === 0}
-            className="cursor-pointer rounded-md bg-success px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-success disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button onClick={markAll} disabled={loading || rows.length === 0} className="min-h-11 rounded-xl px-4">
             تحديد الكل حاضر
-          </button>
+          </Button>
         </div>
-      </div>
+      </header>
 
       {qrLive && <QrCheckinPanel rows={rows} onClose={() => setQrOpen(false)} />}
 
-      {error && <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {loading ? (
-        <Empty title="جارٍ تحميل الحضور…" />
+        <div className="space-y-3" aria-busy="true" aria-label="جارٍ تحميل الحضور">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-24" />
+            ))}
+          </div>
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
       ) : failed === date && day?.date !== date ? (
-        <Empty title="تعذّر تحميل الحضور." />
+        <EmptyState title="تعذّر تحميل الحضور." />
       ) : rows.length === 0 ? (
-        <Empty title="لا طلاب فعّالون في الحلقة." />
+        <EmptyState
+          title="لا طلاب فعّالون في الحلقة. أضف طلابك لتسجيل حضورهم."
+          action={
+            <Link href="/students">
+              <Button className="min-h-11 rounded-xl px-4">أضف أول طالب</Button>
+            </Link>
+          }
+        />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {ATTENDANCE_STATUSES.map((s) => (
-              <Card key={s} className="p-3 text-center">
-                <div className="tabular text-xl font-bold">{counts[s]}</div>
-                <div className="text-xs text-muted-foreground">{ATTENDANCE_LABEL[s]}</div>
-              </Card>
-            ))}
-            <Card className="p-3 text-center">
-              <div className="tabular text-xl font-bold">{counts.unmarked}</div>
-              <div className="text-xs text-muted-foreground">لم يُحدَّد</div>
-            </Card>
-          </div>
+          <section aria-labelledby="attendance-summary-title">
+            <SectionTitle id="attendance-summary-title">ملخّص اليوم</SectionTitle>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+              {ATTENDANCE_STATUSES.map((s) => (
+                <StatCard key={s} label={ATTENDANCE_LABEL[s]} value={counts[s]} />
+              ))}
+              <StatCard label="لم يُحدَّد" value={counts.unmarked} />
+            </div>
+          </section>
 
-          <ul className="space-y-2">
-            {rows.map((row) => (
-              <AttendanceItem key={`${date}:${row.studentId}`} row={row} onStatus={setStatus} onNote={saveNote} />
-            ))}
-          </ul>
+          <section aria-labelledby="attendance-list-title">
+            <SectionTitle id="attendance-list-title">الطلاب</SectionTitle>
+            <SurfaceCard padding="xs">
+              <ul>
+                {rows.map((row) => (
+                  <AttendanceItem key={`${date}:${row.studentId}`} row={row} onStatus={setStatus} onNote={saveNote} />
+                ))}
+              </ul>
+            </SurfaceCard>
+          </section>
         </>
       )}
     </div>
@@ -221,43 +249,49 @@ function AttendanceItem({
   const [savedNote, setSavedNote] = useState(row.note);
 
   return (
-    <li>
-      <Card className="space-y-2 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold">{row.name}</span>
-          {row.implicit && <span className="text-xs text-muted-foreground">حاضر — أرسل ورده</span>}
-          {row.viaQr && <span className="text-xs text-success">سجّل بالرمز</span>}
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          {ATTENDANCE_STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={row.status === s}
-              onClick={() => onStatus(row, s)}
-              className={`min-h-11 cursor-pointer rounded-lg border px-1 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                row.status === s ? TONE[s].on : TONE[s].off
-              }`}
-            >
-              {ATTENDANCE_LABEL[s]}
-            </button>
-          ))}
-        </div>
-        <input
-          value={note}
-          maxLength={ATTENDANCE_NOTE_MAX}
-          disabled={!row.status}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => {
-            if (note.trim() === savedNote.trim()) return;
-            setSavedNote(note);
-            onNote(row, note);
-          }}
-          placeholder={row.status ? "ملاحظة (اختياري)" : "حدّد الحالة أولاً لإضافة ملاحظة"}
-          aria-label={`ملاحظة ${row.name}`}
-          className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        />
-      </Card>
+    <li className="space-y-3 border-border px-3 py-3.5 not-first:border-t">
+      <div className="flex min-h-11 items-center gap-3.5">
+        <span
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink"
+        >
+          {row.name.trim().charAt(0)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-semibold leading-tight">{row.name}</span>
+          {row.implicit && <span className="mt-0.5 block text-[13px] text-muted-foreground">حاضر — أرسل ورده</span>}
+        </span>
+        {row.viaQr && <Pill tone="ok">سجّل بالرمز</Pill>}
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {ATTENDANCE_STATUSES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={row.status === s}
+            onClick={() => onStatus(row, s)}
+            className={`${INK_PRESS} min-h-11 cursor-pointer rounded-xl border px-1 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              row.status === s ? TONE[s].on : TONE[s].off
+            }`}
+          >
+            {ATTENDANCE_LABEL[s]}
+          </button>
+        ))}
+      </div>
+      <input
+        value={note}
+        maxLength={ATTENDANCE_NOTE_MAX}
+        disabled={!row.status}
+        onChange={(e) => setNote(e.target.value)}
+        onBlur={() => {
+          if (note.trim() === savedNote.trim()) return;
+          setSavedNote(note);
+          onNote(row, note);
+        }}
+        placeholder={row.status ? "ملاحظة (اختياري)" : "حدّد الحالة أولاً لإضافة ملاحظة"}
+        aria-label={`ملاحظة ${row.name}`}
+        className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      />
     </li>
   );
 }

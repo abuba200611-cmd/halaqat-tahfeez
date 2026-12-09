@@ -4,19 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import {
   DEFAULT_VISIT_CRITERIA,
   VISIT_STATUS_LABELS,
+  VISITOR_KIND_LABELS,
   type VisitCriterion,
+  type VisitorKind,
   type VisitStatus,
 } from "@/lib/supervisor-visits";
 
 /*
   B4 — زيارات المشرف التربوي لإدارة الجامع: جدولة زيارة جديدة (حلقة من
-  حلقات الجامع + موعد)، قائمة الزيارات بجميع حالاتها (لإدارة الجامع ومن
-  جمعيته)، وضبط معايير التقييم. النموذج في صفحة الزيارة نفسها.
+  حلقات الجامع + موعد)، قائمة الزيارات بجميع حالاتها، وضبط معايير التقييم. النموذج في صفحة الزيارة نفسها.
 */
 
 type VisitListData = {
@@ -24,7 +27,7 @@ type VisitListData = {
     id: number;
     status: VisitStatus;
     halaqahName: string;
-    visitorKind: "association_admin" | "mosque_admin";
+    visitorKind: VisitorKind;
     visitorName: string;
     scheduledFor: string;
     visitedAt: string | null;
@@ -48,49 +51,64 @@ export default function MosqueSupervisorVisitsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/supervisor-visits`} title="زيارات المشرف التربوي">
+      <PageHeader title="زيارات المشرف التربوي" subtitle="جدولة الزيارات وتقييمها بمعايير الجامع." />
       <ApiState loading={loading && !data} status={status} mosqueId={mosqueId} featureName="زيارات المشرف التربوي" />
       {data && (
-        <div className="space-y-5">
-          <ScheduleCard mosqueId={mosqueId} onScheduled={reload} />
+        <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
+          <div className="space-y-5 lg:col-span-3">
+            <ScheduleCard mosqueId={mosqueId} onScheduled={reload} />
 
-          <section className="space-y-2">
-            <h2 className="font-display text-lg font-bold">الزيارات ({data.visits.length})</h2>
-            {data.visits.length === 0 ? (
-              <Empty title="لا زيارات بعد — جدول أول زيارة من الأعلى." />
-            ) : (
-              data.visits.map((visit) => (
-                <Card key={visit.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="font-semibold">{visit.halaqahName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {visit.visitorKind === "association_admin" ? "مشرف الجمعية" : "إدارة الجامع"}
-                      {visit.visitorName ? ` · ${visit.visitorName}` : ""} · <span className="tabular">{visit.scheduledFor}</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={STATUS_TONE[visit.status]}>{VISIT_STATUS_LABELS[visit.status]}</Badge>
-                    {visit.overallScore !== null && <Badge tone="good">{visit.overallScore} من ١٠٠</Badge>}
-                    <Link
-                      href={`/mosque/${mosqueId}/supervisor-visits/${visit.id}`}
-                      className="rounded-xl border border-border px-3 py-1.5 text-sm font-semibold hover:bg-muted"
-                    >
-                      {visit.status === "scheduled" ? "تعبئة التقييم" : "التفاصيل"}
-                    </Link>
-                    {visit.status === "done" && (
-                      <Link
-                        href={`/mosque/${mosqueId}/supervisor-visits/${visit.id}/print`}
-                        className="rounded-xl border border-border px-3 py-1.5 text-sm font-semibold hover:bg-muted"
-                      >
-                        طباعة
-                      </Link>
-                    )}
-                  </div>
+            <section aria-labelledby="visits-list">
+              <SectionTitle id="visits-list">{`الزيارات (${data.visits.length})`}</SectionTitle>
+              {data.visits.length === 0 ? (
+                <Empty title="لا زيارات بعد — جدول أول زيارة من الأعلى." />
+              ) : (
+                <Card>
+                  <ul className="divide-y divide-border">
+                    {data.visits.map((visit) => (
+                      <li key={visit.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full ${visit.status === "done" ? "bg-success" : "bg-accent-ink"}`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold">{visit.halaqahName}</p>
+                            <p className="text-[13px] text-muted-foreground">
+                              {VISITOR_KIND_LABELS[visit.visitorKind]}
+                              {visit.visitorName ? ` · ${visit.visitorName}` : ""} · <span className="tabular">{visit.scheduledFor}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone={STATUS_TONE[visit.status]}>{VISIT_STATUS_LABELS[visit.status]}</Badge>
+                          {visit.overallScore !== null && <Badge tone="good">{visit.overallScore} من ١٠٠</Badge>}
+                          <Link
+                            href={`/mosque/${mosqueId}/supervisor-visits/${visit.id}`}
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
+                          >
+                            {visit.status === "scheduled" ? "تعبئة التقييم" : "التفاصيل"}
+                          </Link>
+                          {visit.status === "done" && (
+                            <Link
+                              href={`/mosque/${mosqueId}/supervisor-visits/${visit.id}/print`}
+                              className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
+                            >
+                              طباعة
+                            </Link>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </Card>
-              ))
-            )}
-          </section>
+              )}
+            </section>
+          </div>
 
-          <CriteriaCard mosqueId={mosqueId} initial={data.criteria} onSaved={reload} />
+          <div className="lg:col-span-2">
+            <CriteriaCard mosqueId={mosqueId} initial={data.criteria} onSaved={reload} />
+          </div>
         </div>
       )}
     </MosquePage>
@@ -122,11 +140,12 @@ function ScheduleCard({ mosqueId, onScheduled }: { mosqueId: number; onScheduled
   }
 
   return (
+    <section aria-labelledby="visits-schedule">
+    <SectionTitle id="visits-schedule">جدولة زيارة</SectionTitle>
     <Card className="space-y-3 p-4">
-      <h2 className="font-display text-lg font-bold">جدولة زيارة</h2>
       <form onSubmit={schedule} className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted-foreground">الحلقة</span>
+          <span className="mb-1 block text-[13px] text-muted-foreground">الحلقة</span>
           <select value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)} required className={inputClass}>
             <option value="">اختر حلقة</option>
             {(mosque?.halaqahs ?? []).map((h) => (
@@ -150,8 +169,9 @@ function ScheduleCard({ mosqueId, onScheduled }: { mosqueId: number; onScheduled
           {busy ? "لحظة…" : "جدولة"}
         </Button>
       </form>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </Card>
+    </section>
   );
 }
 
@@ -189,13 +209,14 @@ function CriteriaCard({
   }
 
   return (
+    <section aria-labelledby="visits-criteria">
+    <div className="flex items-center justify-between gap-2">
+      <SectionTitle id="visits-criteria">معايير التقييم</SectionTitle>
+      <Button variant="ghost" type="button" className="mb-2.5" onClick={() => setCriteria(DEFAULT_VISIT_CRITERIA)}>
+        الافتراضيات
+      </Button>
+    </div>
     <Card className="space-y-3 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-bold">معايير التقييم</h2>
-        <Button variant="ghost" type="button" onClick={() => setCriteria(DEFAULT_VISIT_CRITERIA)}>
-          الافتراضيات
-        </Button>
-      </div>
       {criteria.map((criterion, index) => (
         <div key={criterion.key} className="flex items-center gap-2">
           <input
@@ -208,7 +229,7 @@ function CriteriaCard({
           />
           <button
             type="button"
-            className="cursor-pointer rounded-lg px-2 py-1 text-xs text-destructive hover:bg-muted disabled:opacity-40"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-destructive hover:bg-muted disabled:opacity-40"
             disabled={criteria.length <= 1}
             onClick={() => setCriteria((prev) => prev.filter((_, i) => i !== index))}
           >
@@ -223,11 +244,12 @@ function CriteriaCard({
       >
         إضافة معيار
       </Button>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {saved && <p className="text-sm text-success">حُفظت المعايير.</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {saved && <p role="status" className="text-sm text-success">حُفظت المعايير.</p>}
       <Button type="button" disabled={busy} onClick={save}>
         {busy ? "لحظة…" : "حفظ المعايير"}
       </Button>
     </Card>
+    </section>
   );
 }

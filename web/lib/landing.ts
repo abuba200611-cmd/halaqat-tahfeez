@@ -6,8 +6,8 @@
 */
 
 /*
-  كوكيات جلسات الأدوار الخمسة (أسماء lib/auth.ts وparent-auth.ts
-  وmosque-auth.ts وassociation-auth.ts). وجود أيّها = زائر مسجّل دخوله.
+  كوكيات جلسات الأدوار الأربعة (أسماء lib/auth.ts وparent-auth.ts
+  وmosque-auth.ts). وجود أيّها = زائر مسجّل دخوله.
   الأسماء منسوخة نصاً لأن proxy لا يستطيع استيراد وحدات server-only.
 */
 export const SESSION_COOKIES: readonly string[] = [
@@ -15,7 +15,14 @@ export const SESSION_COOKIES: readonly string[] = [
   "halaqa_student", // الطالب
   "halaqa_parent", // وليّ الأمر
   "mosque_admin_session", // مدير الجامع
-  "association_admin_session", // مدير الجمعية
+];
+
+/**
+ * كوكيات أدوار أُزيلت من المنصة: لا تُعدّ جلسة دخول (لا تمنع الترحيب)،
+ * وتُمسح من المتصفحات القديمة عبر /api/auth/clear-stale.
+ */
+export const LEGACY_SESSION_COOKIES: readonly string[] = [
+  "association_admin_session", // مدير الجمعية (الدور أُزيل)
 ];
 
 /**
@@ -46,7 +53,6 @@ export function isRegistrationPath(pathname: string): boolean {
   return (
     pathname === "/signup" ||
     pathname === "/register-mosque" ||
-    pathname === "/register-association" ||
     pathname === "/student-join" ||
     pathname === "/student-link" ||
     pathname === "/parent/join" ||

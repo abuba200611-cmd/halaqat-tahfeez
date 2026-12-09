@@ -12,16 +12,16 @@ import { ImpersonationBannerBar } from "@/components/dev/banner-server";
 */
 
 export const metadata: Metadata = {
-  title: "لوحة المطوّر — السلام",
+  title: "لوحة المطوّر — أثر",
   description: "إدارة الجوامع والمستخدمين والمزايا وصحة النظام من مكان واحد.",
   applicationName: DEV_APP_SHORT_NAME,
   appleWebApp: { capable: true, title: DEV_APP_SHORT_NAME, statusBarStyle: "black-translucent" },
   icons: {
     icon: [
-      { url: "/brand/icons/dev-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/brand/icons/dev-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/brand/athar/icon-any-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/brand/athar/icon-any-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/brand/icons/dev-apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/brand/athar/apple-touch-icon-180.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

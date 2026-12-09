@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevAlert, DevHeader, DevLoadError, DevLoading } from "@/components/dev/parts";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { DeletionRequest } from "@/lib/data-requests";
 
@@ -28,7 +30,7 @@ const FILTERS = [
 ] as const;
 
 const inputClass =
-  "w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function DevDataRequestsPage() {
   const { data, loading, status, reload } = useApi<Data>("/api/dev/data-requests");
@@ -39,12 +41,10 @@ export default function DevDataRequestsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">طلبات حذف البيانات</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          طلبات «حذف بياناتي» الواردة من إعدادات الأدوار. نفّذ الحذف أولاً ثم وسم الطلب «تم التنفيذ»؛ والرفض يلزمه سبب.
-        </p>
-      </div>
+      <DevHeader
+        title="طلبات حذف البيانات"
+        sub="طلبات «حذف بياناتي» الواردة من إعدادات الأدوار. نفّذ الحذف أولاً ثم وسم الطلب «تم التنفيذ»؛ والرفض يلزمه سبب."
+      />
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="حالة الطلب">
         {FILTERS.map((f) => (
@@ -54,7 +54,7 @@ export default function DevDataRequestsPage() {
             role="tab"
             aria-selected={filter === f.key}
             onClick={() => setFilter(f.key)}
-            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors duration-200 ${
+            className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               filter === f.key ? "border-primary bg-primary text-on-primary" : "border-border bg-surface hover:bg-muted"
             }`}
           >
@@ -63,16 +63,26 @@ export default function DevDataRequestsPage() {
         ))}
       </div>
 
-      <RetentionCard />
+      <section aria-labelledby="dr-retention">
+        <SectionTitle id="dr-retention">الصيانة</SectionTitle>
+        <RetentionCard />
+      </section>
 
-      {loading && !data && <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>}
+      {loading && !data && <DevLoading />}
       {!loading && !data && (
-        <Card className="p-4 text-sm text-destructive">
-          {status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}
-        </Card>
+        <DevLoadError>{status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}</DevLoadError>
       )}
-      {data && shown.length === 0 && <Card className="p-4 text-sm text-muted-foreground">لا طلبات في هذه الحالة.</Card>}
-      {data && shown.map((r) => <RequestCard key={r.id} request={r} onChanged={reload} />)}
+      {data && shown.length === 0 && <EmptyState title="لا طلبات في هذه الحالة." />}
+      {data && shown.length > 0 && (
+        <section aria-labelledby="dr-list">
+          <SectionTitle id="dr-list">الطلبات</SectionTitle>
+          <div className="space-y-3">
+            {shown.map((r) => (
+              <RequestCard key={r.id} request={r} onChanged={reload} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -102,15 +112,19 @@ function RetentionCard() {
   const total = results?.reduce((sum, r) => sum + r.deleted, 0) ?? 0;
 
   return (
-    <Card className="p-4">
+    <SurfaceCard className="p-4">
       <p className="text-base font-semibold">تنظيف البيانات المنتهية</p>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         يحذف رموز الاسترجاع والتأكيد والربط المنتهية، وعدّادات المحاولات الأقدم من أسبوع، وطلبات الحذف المبتوت فيها منذ
         ١٨٠ يوماً، وأحداث الأمان الأقدم من ١٨٠ يوماً. الطلبات المعلّقة لا تُمسّ.
       </p>
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <div className="mt-2">
+          <DevAlert>{error}</DevAlert>
+        </div>
+      )}
       {results && (
-        <div className="mt-3 rounded-md bg-muted px-3 py-2 text-sm leading-relaxed">
+        <div className="mt-3 rounded-xl bg-muted px-3 py-2 text-sm leading-relaxed">
           <p className="font-semibold">
             حُذف <span className="tabular">{total}</span> صفاً.
           </p>
@@ -127,21 +141,21 @@ function RetentionCard() {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {!confirming ? (
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(true)}>
+          <Button type="button" className="min-h-11 px-4" variant="ghost" disabled={busy} onClick={() => setConfirming(true)}>
             تنظيف الآن
           </Button>
         ) : (
           <>
-            <Button type="button" variant="danger" disabled={busy} onClick={run}>
+            <Button type="button" className="min-h-11 px-4" variant="danger" disabled={busy} onClick={run}>
               {busy ? "لحظة…" : "تأكيد الحذف"}
             </Button>
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
+            <Button type="button" className="min-h-11 px-4" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
               تراجع
             </Button>
           </>
         )}
       </div>
-    </Card>
+    </SurfaceCard>
   );
 }
 
@@ -165,7 +179,7 @@ function RequestCard({ request: r, onChanged }: { request: DeletionRequest; onCh
   }
 
   return (
-    <Card className="p-4">
+    <SurfaceCard className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-base font-semibold leading-snug">
@@ -179,42 +193,42 @@ function RequestCard({ request: r, onChanged }: { request: DeletionRequest; onCh
         <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
       </div>
 
-      {r.note && <p className="mt-3 rounded-md bg-muted px-3 py-2 text-sm leading-relaxed">ملاحظة المستخدم: {r.note}</p>}
+      {r.note && <p className="mt-3 rounded-xl bg-muted px-3 py-2 text-sm leading-relaxed">ملاحظة المستخدم: {r.note}</p>}
       {r.status !== "pending" && r.decisionNote && (
-        <p className="mt-3 rounded-md bg-muted px-3 py-2 text-sm leading-relaxed">ملاحظة القرار: {r.decisionNote}</p>
+        <p className="mt-3 rounded-xl bg-muted px-3 py-2 text-sm leading-relaxed">ملاحظة القرار: {r.decisionNote}</p>
       )}
 
       {r.status === "pending" && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
           {rejecting && (
-            <label className="block text-sm">
-              <span className="text-xs text-muted-foreground">سبب الرفض</span>
+            <label className="block">
+              <span className="text-sm font-medium text-foreground">سبب الرفض</span>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
                 maxLength={500}
-                className={`${inputClass} mt-1 leading-relaxed`}
+                className={`${inputClass} mt-1.5 leading-relaxed`}
               />
             </label>
           )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <DevAlert>{error}</DevAlert>}
           <div className="flex flex-wrap gap-2">
             {!rejecting ? (
               <>
-                <Button type="button" disabled={busy} onClick={() => decide("done", "")}>
+                <Button type="button" className="min-h-11 px-4" disabled={busy} onClick={() => decide("done", "")}>
                   {busy ? "لحظة…" : "تم التنفيذ"}
                 </Button>
-                <Button type="button" variant="danger" disabled={busy} onClick={() => setRejecting(true)}>
+                <Button type="button" className="min-h-11 px-4" variant="danger" disabled={busy} onClick={() => setRejecting(true)}>
                   رفض
                 </Button>
               </>
             ) : (
               <>
-                <Button type="button" variant="danger" disabled={busy || reason.trim().length < 3} onClick={() => decide("rejected", reason)}>
+                <Button type="button" className="min-h-11 px-4" variant="danger" disabled={busy || reason.trim().length < 3} onClick={() => decide("rejected", reason)}>
                   {busy ? "لحظة…" : "تأكيد الرفض"}
                 </Button>
-                <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>
+                <Button type="button" className="min-h-11 px-4" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>
                   تراجع
                 </Button>
               </>
@@ -222,6 +236,6 @@ function RequestCard({ request: r, onChanged }: { request: DeletionRequest; onCh
           </div>
         </div>
       )}
-    </Card>
+    </SurfaceCard>
   );
 }

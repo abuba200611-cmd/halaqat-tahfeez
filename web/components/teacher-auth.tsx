@@ -1,10 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import Link from "next/link";
-import { AuthCard, AuthShell } from "./auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authDivider,
+  authDividerLine,
+  authError,
+  authEyeButton,
+  authField,
+  authFieldIcon,
+  authH1,
+  authLabel,
+  authLink,
+  authLinkBlock,
+  authMuted,
+  authNote,
+  authPrimary,
+  authSecondaryBtn,
+} from "./auth-shell";
 import { BrandLockup } from "./brand";
 import { EyeIcon, EyeOffIcon, UserIcon } from "./icons";
+import { Button } from "./ui";
 import { PrivacyConsentField } from "./privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
 
@@ -22,6 +41,8 @@ export type TeacherAuthUser = {
   halaqahName: string;
   role: "supervisor" | "assistant";
   emailVerified: boolean;
+  /** صورة حساب جوجل (https، نطاق googleusercontent) أو null */
+  avatarUrl?: string | null;
 };
 
 /*
@@ -67,6 +88,7 @@ export function TeacherAuthScreen({
     typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("email") ?? "",
   );
   const [password, setPassword] = useState("");
+  const userHint = useLatinUsername();
   const [teacherName, setTeacherName] = useState("");
   const [halaqahName, setHalaqahName] = useState("");
   const [error, setError] = useState<string | null>(() =>
@@ -155,27 +177,26 @@ export function TeacherAuthScreen({
     }
   }
 
-  const field =
-    "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+  const field = `${authField} pr-11`;
 
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-black text-white">
+      <h1 className={`${authH1} mb-1`}>
         {mode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
       </h1>
-      <p className="mb-6 text-center text-sm text-white/60">
+      <p className={`mb-6 text-center ${authMuted}`}>
         {mode === "login" ? "أهلًا بعودتك، سجّل دخولك لمتابعة حلقتك" : "أنشئ حسابك وابدأ إدارة حلقتك الآن"}
       </p>
 
       <AuthCard>
         {joinCode && (
-          <p className="mb-4 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-center text-sm text-white/80">
+          <p className={`${authNote} mb-4 text-center`}>
             {joinHalaqah ? (
               <>
-                ستنضم كمساعد مشرف لحلقة <span className="font-semibold text-white">{joinHalaqah}</span>
+                ستنضم كمعلّم مساعد لحلقة <span className="font-semibold text-foreground">{joinHalaqah}</span>
               </>
             ) : (
               "التحقق من رابط الدعوة…"
@@ -183,10 +204,10 @@ export function TeacherAuthScreen({
           </p>
         )}
 
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-4">
           {mode === "register" && (
-            <label className="block text-sm">
-              <span className="text-xs text-white/60">اسم المعلّم</span>
+            <label className="block">
+              <span className={authLabel}>اسم المعلّم</span>
               <div className="relative">
                 <input
                   value={teacherName}
@@ -194,48 +215,50 @@ export function TeacherAuthScreen({
                   placeholder="اسمك الكامل"
                   className={field}
                 />
-                <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+                <UserIcon size={18} className={authFieldIcon} />
               </div>
             </label>
           )}
 
           {mode === "register" && !joinCode && (
-            <label className="block text-sm">
-              <span className="text-xs text-white/60">اسم الحلقة</span>
+            <label className="block">
+              <span className={authLabel}>اسم الحلقة</span>
               <input
                 value={halaqahName}
                 onChange={(e) => setHalaqahName(e.target.value)}
                 placeholder="مثال: حلقة الفجر"
-                className="mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10"
+                className={authField}
               />
             </label>
           )}
 
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">البريد الإلكتروني</span>
+          <label className="block">
+            <span className={authLabel}>البريد الإلكتروني</span>
             <div className="relative">
               <input
                 type="email"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(userHint.clean(e.target.value))}
                 autoComplete="email"
                 required
                 readOnly={googleHandoff}
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
-              <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <UserIcon size={18} className={authFieldIcon} />
             </div>
+            <UsernameHint show={userHint.stripped} />
           </label>
 
           {googleHandoff && (
-            <p className="rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-center text-xs text-white/80">
+            <p className={`${authNote} text-center`}>
               تم التحقق من بريدك عبر جوجل — أكمل بياناتك وسيُربط حسابك بجوجل
             </p>
           )}
 
           {!googleHandoff && (
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">كلمة المرور</span>
+          <label className="block">
+            <span className={authLabel}>كلمة المرور</span>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -244,29 +267,35 @@ export function TeacherAuthScreen({
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
                 minLength={mode === "register" ? 8 : undefined}
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/50 transition-colors duration-200 hover:text-white"
+                className={authEyeButton}
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
           )}
 
           {mode === "register" && <PrivacyConsentField checked={privacyConsent} onChange={setPrivacyConsent} />}
 
           {mode === "login" && (
-            <Link href="/forgot-password" className="block text-left text-xs text-white/60 hover:text-white hover:underline">
+            <Link href="/forgot-password" className={authLinkBlock}>
               نسيت كلمة المرور؟
             </Link>
           )}
 
-          {error && <p className="text-sm text-destructive-light">{error}</p>}
+          {error && (
+            <p role="alert" className={authError}>
+              {error}
+            </p>
+          )}
           {errorCode === "no_account" && (
             <button
               type="button"
@@ -275,7 +304,7 @@ export function TeacherAuthScreen({
                 setError(null);
                 setErrorCode(null);
               }}
-              className="w-full cursor-pointer rounded-xl border border-white/30 px-3 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
+              className={authSecondaryBtn}
             >
               أنشئ حساباً جديداً
             </button>
@@ -289,44 +318,39 @@ export function TeacherAuthScreen({
                   setError(null);
                   setErrorCode(null);
                 }}
-                className="flex-1 cursor-pointer rounded-xl border border-white/30 px-3 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
+                className={`${authSecondaryBtn} flex-1`}
               >
                 تسجيل الدخول
               </button>
               <a
                 href="/api/auth/google/start"
-                className="flex-1 rounded-xl border border-white/30 px-3 py-2.5 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
+                className={`${authSecondaryBtn} flex-1`}
               >
                 الدخول بجوجل
               </a>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-          >
+          <Button type="submit" disabled={busy} className={authPrimary}>
             {busy ? "لحظة…" : mode === "login" ? "دخول" : "إنشاء الحساب"}
-          </button>
+          </Button>
         </form>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-white/40">
-          <span className="h-px flex-1 bg-white/15" />
+        <div className={authDivider}>
+          <span className={authDividerLine} />
           أو
-          <span className="h-px flex-1 bg-white/15" />
+          <span className={authDividerLine} />
         </div>
 
         <a
           href="/api/auth/google/start"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/10"
+          className={authSecondaryBtn}
         >
           <GoogleIcon />
           الدخول بحساب جوجل
         </a>
 
-        <p className="mt-4 text-center text-xs text-white/60">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           {mode === "login" ? (
             <>
               ما عندك حساب؟{" "}
@@ -337,7 +361,7 @@ export function TeacherAuthScreen({
                   setError(null);
                   setErrorCode(null);
                 }}
-                className="cursor-pointer font-semibold text-white hover:underline"
+                className={authLink}
               >
                 أنشئ حساب جديد
               </button>
@@ -352,16 +376,16 @@ export function TeacherAuthScreen({
                   setError(null);
                   setErrorCode(null);
                 }}
-                className="cursor-pointer font-semibold text-white hover:underline"
+                className={authLink}
               >
                 سجّل دخولك
               </button>
             </>
           )}
         </p>
-        <p className="mt-2 text-center text-xs text-white/60">
+        <p className="mt-1 text-center text-sm text-muted-foreground">
           أنت طالب؟{" "}
-          <Link href="/student" className="font-semibold text-white hover:underline">
+          <Link href="/student" className={authLink}>
             ادخل من صفحة الطلاب
           </Link>
         </p>

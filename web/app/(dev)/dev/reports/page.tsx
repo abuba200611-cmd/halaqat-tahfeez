@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevAlert, DevHeader, DevLoading } from "@/components/dev/parts";
 
 /*
   قسم «البلاغات»: كل اقتراحات/بلاغات كل الأدوار (معلّم، طالب، ولي أمر،
@@ -92,21 +94,19 @@ export default function DevReportsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">البلاغات</h1>
-        <p className="text-sm text-muted-foreground">
-          اقتراحات وبلاغات كل الأدوار — {reports === null ? "…" : `${reports.length} بلاغ`} · {newCount} جديد
-        </p>
-      </div>
+      <DevHeader
+        title="البلاغات"
+        sub={`اقتراحات وبلاغات كل الأدوار — ${reports === null ? "…" : `${reports.length} بلاغ`} · ${newCount} جديد`}
+      />
 
       <div className="flex flex-wrap gap-2">
-        <div className="flex gap-1 rounded-lg border border-border p-1">
+        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
           {SOURCES.map((value) => (
             <button
               key={value || "all"}
               type="button"
               onClick={() => setSource(value)}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors duration-200 ${
+              className={`min-h-11 cursor-pointer rounded-lg px-3 text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 source === value ? "bg-primary font-semibold text-on-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -114,13 +114,13 @@ export default function DevReportsPage() {
             </button>
           ))}
         </div>
-        <div className="flex gap-1 rounded-lg border border-border p-1">
+        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
           {STATUSES.map((value) => (
             <button
               key={value || "all"}
               type="button"
               onClick={() => setStatus(value)}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors duration-200 ${
+              className={`min-h-11 cursor-pointer rounded-lg px-3 text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 status === value ? "bg-primary font-semibold text-on-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -130,13 +130,16 @@ export default function DevReportsPage() {
         </div>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {reports !== null && reports.length === 0 && !error && (
-        <Card className="p-4 text-sm text-muted-foreground">لا بلاغات بهذه الفلاتر.</Card>
-      )}
+      {error && <DevAlert>{error}</DevAlert>}
+      {reports === null && !error && <DevLoading />}
+      {reports !== null && reports.length === 0 && !error && <EmptyState title="لا بلاغات بهذه الفلاتر." />}
 
-      {reports?.map((report) => (
-        <Card key={report.key} className="p-4">
+      {reports !== null && reports.length > 0 && (
+        <section aria-labelledby="reports-list">
+          <SectionTitle id="reports-list">البلاغات</SectionTitle>
+          <div className="space-y-3">
+      {reports.map((report) => (
+        <SurfaceCard key={report.key} className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="font-semibold">{report.senderLabel}</span>
@@ -158,7 +161,7 @@ export default function DevReportsPage() {
                     variant="ghost"
                     disabled={busyKey === report.key}
                     onClick={() => changeStatus(report, s)}
-                    className="text-xs"
+                    className="min-h-11 px-3 text-xs"
                   >
                     → {STATUS_LABEL[s]}
                   </Button>
@@ -176,7 +179,7 @@ export default function DevReportsPage() {
                   href={`/api/admin/suggestions/attachments/${attachment.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="block h-20 w-20 overflow-hidden rounded-md border border-border"
+                  className="block h-20 w-20 overflow-hidden rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- مرفق إداري خلف جلسة الأدمن، لا يدعمه next/image */}
                   <img
@@ -188,8 +191,11 @@ export default function DevReportsPage() {
               ))}
             </div>
           )}
-        </Card>
+        </SurfaceCard>
       ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

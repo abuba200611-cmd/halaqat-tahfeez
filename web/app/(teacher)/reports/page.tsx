@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Empty } from "@/components/ui";
+import { EmptyState, Skeleton } from "@/components/ds";
 import { BarChart, HBarChart, Panel, TONES } from "@/components/charts";
 import { MONTH_NAMES } from "@/lib/schedule";
 import { monthlyBars } from "@/lib/monthly-report";
@@ -46,18 +46,21 @@ export default function ReportsPage() {
   }, [refresh]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">أداء الحلقة الشهري</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="space-y-5">
+      <header className="min-w-0">
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">أداء الحلقة الشهري</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">
           مجموع صفحات الحفظ والمراجعة كل شهر، من كل الطلاب المرتبطين + وارد النظام الداخلي.
         </p>
-      </div>
+      </header>
 
       {loading || !months ? (
-        <Empty title="جارٍ التحميل…" />
+        <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
+          <Skeleton className="h-16" />
+          <Skeleton className="h-40" />
+        </div>
       ) : months.length === 0 ? (
-        <Empty title="ما فيه ورد مسجّل بعد لعرض تقرير شهري. اربط طلابك بتسجيل الطلاب أولاً." />
+        <EmptyState title="ما فيه ورد مسجّل بعد لعرض تقرير شهري. اربط طلابك بتسجيل الطلاب أولاً." />
       ) : (
         <ReportsCharts months={months} />
       )}

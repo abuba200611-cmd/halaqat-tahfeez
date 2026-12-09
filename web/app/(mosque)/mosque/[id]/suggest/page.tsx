@@ -4,6 +4,7 @@ import { BackButton } from "@/components/back-button";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Skeleton } from "@/components/ds";
 import { SuggestionForm } from "@/components/suggestion-form";
 
 type Role = "mosque" | "super" | null;
@@ -31,13 +32,13 @@ export default function MosqueSuggestPage() {
     check().catch(() => setRole(null));
   }, [mosqueId]);
 
-  if (role === "checking") return <p className="p-6 text-sm text-muted-foreground">جارٍ التحقق…</p>;
+  if (role === "checking") return <Skeleton className="m-4 h-40" />;
   if (!role) {
     return (
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10 text-center">
         <BackButton force href="/welcome" className="mb-4 self-start" />
         <p className="mb-3 text-sm text-muted-foreground">سجّل دخولك أولاً.</p>
-        <Link href="/mosque-login" className="text-sm text-accent-ink hover:underline">
+        <Link href="/mosque-login" className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
           دخول مدير الجامع
         </Link>
       </main>

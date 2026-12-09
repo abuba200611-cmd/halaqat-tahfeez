@@ -257,6 +257,12 @@ export async function listConversationsFor(actor: MessagingActor): Promise<Conve
       WHERE conversation_id = c.id AND deleted_at IS NULL
       ORDER BY id DESC LIMIT 1
     ) lm ON TRUE
+    WHERE (${actor.role} <> 'parent' OR c.kind <> 'teacher_parent' OR EXISTS (
+      SELECT 1 FROM parent_children pcl
+      JOIN students stl ON stl.teacher_id = pcl.halaqah_id AND stl.id = pcl.student_id
+      WHERE pcl.parent_id = ${actor.parentId ?? null} AND pcl.halaqah_id = c.halaqah_id
+        AND pcl.student_id = c.student_id AND stl.deleted_at IS NULL
+    ))
     ORDER BY c.last_message_at DESC NULLS LAST, c.id DESC
   `) as (RawConversation & { unread?: number | string })[];
 
@@ -281,6 +287,12 @@ export async function totalUnreadFor(actor: MessagingActor): Promise<number> {
       ON msg.conversation_id = c.id AND msg.deleted_at IS NULL
      AND msg.created_at > COALESCE(me.last_read_at, to_timestamp(0))
      AND NOT (msg.sender_kind = ${actor.role} AND msg.sender_id = ${actor.participantId})
+    WHERE (${actor.role} <> 'parent' OR c.kind <> 'teacher_parent' OR EXISTS (
+      SELECT 1 FROM parent_children pcl
+      JOIN students stl ON stl.teacher_id = pcl.halaqah_id AND stl.id = pcl.student_id
+      WHERE pcl.parent_id = ${actor.parentId ?? null} AND pcl.halaqah_id = c.halaqah_id
+        AND pcl.student_id = c.student_id AND stl.deleted_at IS NULL
+    ))
     GROUP BY c.mosque_id
   `;
   const cache: FeatureCache = new Map();
@@ -327,6 +339,12 @@ export async function openConversationFor(
     LEFT JOIN parents p ON p.id = c.parent_id
     LEFT JOIN mosques m ON m.id = c.mosque_id
     WHERE c.id = ${conversationId}
+      AND (${actor.role} <> 'parent' OR c.kind <> 'teacher_parent' OR EXISTS (
+        SELECT 1 FROM parent_children pcl
+        JOIN students stl ON stl.teacher_id = pcl.halaqah_id AND stl.id = pcl.student_id
+        WHERE pcl.parent_id = ${actor.parentId ?? null} AND pcl.halaqah_id = c.halaqah_id
+          AND pcl.student_id = c.student_id AND stl.deleted_at IS NULL
+      ))
     LIMIT 1
   `) as RawConversation[];
   const row = rows[0];
@@ -334,7 +352,15 @@ export async function openConversationFor(
   if (!(await messagingEnabled(cache ?? new Map(), Number(row.mosque_id)))) return null;
 
   const participantRows = await db().sql`
-    SELECT kind, participant_id FROM conversation_participants WHERE conversation_id = ${conversationId}
+    SELECT cp.kind, cp.participant_id FROM conversation_participants cp
+    JOIN conversations cv ON cv.id = cp.conversation_id
+    WHERE cp.conversation_id = ${conversationId}
+      AND (cp.kind <> 'parent' OR cv.kind <> 'teacher_parent' OR EXISTS (
+        SELECT 1 FROM parent_children pcl
+        JOIN students stl ON stl.teacher_id = pcl.halaqah_id AND stl.id = pcl.student_id
+        WHERE pcl.parent_id::text = cp.participant_id AND pcl.halaqah_id = cv.halaqah_id
+          AND pcl.student_id = cv.student_id AND stl.deleted_at IS NULL
+      ))
   `;
   const { title } = conversationTitle(row, actor.role);
   return {
@@ -365,6 +391,20 @@ export async function listMessages(
   before?: number | null,
 ): Promise<{ messages: MessageRow[]; nextBefore: number | null }> {
   const cursor = typeof before === "number" && Number.isSafeInteger(before) && before > 0 ? before : null;
+  // ولي الأمر: لا قراءة لخيط معلّم–ولي إلا بربط حالي بطالب غير محذوف (حماية ثانية خلف openConversationFor)
+  if (actor.role === "parent") {
+    const allowed = await db().sql`
+      SELECT 1 FROM conversations c
+      WHERE c.id = ${conversationId}
+        AND (c.kind <> 'teacher_parent' OR EXISTS (
+          SELECT 1 FROM parent_children pcl
+          JOIN students stl ON stl.teacher_id = pcl.halaqah_id AND stl.id = pcl.student_id
+          WHERE pcl.parent_id = ${actor.parentId ?? null} AND pcl.halaqah_id = c.halaqah_id
+            AND pcl.student_id = c.student_id AND stl.deleted_at IS NULL
+        ))
+    `;
+    if (!allowed[0]) return { messages: [], nextBefore: null };
+  }
   const rows = cursor
     ? await db().sql`
         SELECT id, sender_kind, sender_id, body, created_at FROM messages

@@ -679,6 +679,14 @@ export async function upsertStudent(teacherId: number, student: Student, sortOrd
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
+    // معرّف يخص طالباً محذوفاً ناعماً: لا نحدّث الصف بصمت (يبقى مخفياً)؛ الاسترجاع له مساره
+    const prior = await client.query(
+      "SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NOT NULL FOR UPDATE",
+      [teacherId, student.id],
+    );
+    if (prior?.rows?.length) {
+      throw new Error("هذا المعرّف يخص طالباً محذوفاً — استرجعه من قائمة المحذوفين أو استخدم معرّفاً جديداً");
+    }
     const upserted = await client.query(
       `INSERT INTO students (id, teacher_id, name, group_name, ranges, mastery, active, rating, sort_order, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
@@ -776,14 +784,41 @@ export async function restoreStudent(teacherId: number, id: string): Promise<boo
   return rows.length > 0;
 }
 
-/** يستبدل قائمة الطلاب كاملة — تُستخدم للحلقة التجريبية ولمسح البيانات.
- * كل طالب مدرج يحصل على هويته الموحّدة (M5) بنفس الترانزاكشن؛ صفوف من
- * استُبدلوا تبقى عضوياتهم القديمة بلا إسناد (لا FK عمداً) ولا تُفتح شيئاً. */
+/** تُرمى حين يُطلب إدراج قائمة في حلقة فيها صفوف طلاب (ولو محذوفة حذفاً ناعماً) */
+export class StudentsNotEmptyError extends Error {
+  readonly code = "STUDENTS_NOT_EMPTY";
+  constructor() {
+    super("الحلقة فيها طلاب سابقون (بما فيهم المحذوفون)، فلا يمكن استبدال القائمة");
+  }
+}
+
+/** يُدرج قائمة طلاب في حلقة لا صفوف فيها إطلاقاً (ترحيل قديم/تجريبي)، أو يمسح الحلقة حذفاً ناعماً.
+ * لا DELETE فعلي لصفوف الطلاب أبداً (الجداول التابعة تتسلسل عند الحذف الفعلي).
+ * - قائمة فارغة: حذف ناعم لكل طلاب الحلقة الأحياء بنفس دلالات deleteStudent (وتعطيل عضوياتهم).
+ * - قائمة غير فارغة: يرمي StudentsNotEmptyError إن وُجد أي صف للحلقة (ولو محذوف)؛
+ *   وإلا إدراج فقط، وكل طالب يحصل على هويته الموحّدة (M5) بنفس الترانزاكشن. */
 export async function replaceStudents(teacherId: number, students: Student[]): Promise<void> {
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("DELETE FROM students WHERE teacher_id = $1", [teacherId]);
+    if (students.length === 0) {
+      const res = await client.query(
+        "UPDATE students SET deleted_at = now() WHERE teacher_id = $1 AND deleted_at IS NULL RETURNING id",
+        [teacherId],
+      );
+      for (const row of res.rows as { id: string }[]) {
+        await client.query(
+          "UPDATE memberships SET active = FALSE WHERE legacy_kind = 'student' AND legacy_id = $1",
+          [`${teacherId}:${row.id}`],
+        );
+      }
+      await client.query("COMMIT");
+      return;
+    }
+    // قفل استشاري لمنع سباق إدراجين متزامنين على نفس الحلقة
+    await client.query("SELECT pg_advisory_xact_lock($1)", [teacherId]);
+    const existing = await client.query("SELECT 1 FROM students WHERE teacher_id = $1 LIMIT 1", [teacherId]);
+    if ((existing.rows?.length ?? 0) > 0) throw new StudentsNotEmptyError();
     for (let i = 0; i < students.length; i++) {
       const s = students[i];
       await client.query(
@@ -899,7 +934,7 @@ export async function setStudentCredentials(
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
-    const exists = await client.query(`SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2`, [
+    const exists = await client.query(`SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NULL`, [
       teacherId,
       studentId,
     ]);
@@ -910,7 +945,7 @@ export async function setStudentCredentials(
 
     const taken = await client.query(
       `SELECT 1 FROM students
-       WHERE username = $1 AND NOT (teacher_id = $2 AND id = $3)`,
+       WHERE lower(username) = lower($1) AND NOT (teacher_id = $2 AND id = $3)`,
       [username, teacherId, studentId],
     );
     if ((taken.rowCount ?? 0) > 0) {
@@ -920,7 +955,7 @@ export async function setStudentCredentials(
 
     const updated = await client.query(
       `UPDATE students SET username = $1, password_hash = $2, session_version = session_version + 1
-       WHERE teacher_id = $3 AND id = $4
+       WHERE teacher_id = $3 AND id = $4 AND deleted_at IS NULL
        RETURNING name, active`,
       [username, passwordHash, teacherId, studentId],
     );
@@ -956,7 +991,7 @@ export async function findStudentByUsername(
 ): Promise<{ teacherId: number; id: string; name: string; passwordHash: string; sessionVersion: number } | null> {
   const rows = await db().sql`
     SELECT teacher_id, id, name, password_hash, session_version FROM students
-    WHERE username = ${username} AND deleted_at IS NULL
+    WHERE lower(username) = lower(${username}) AND deleted_at IS NULL
   `;
   const row = rows[0];
   if (!row || !row.password_hash) return null;
@@ -2279,7 +2314,7 @@ export async function findHalaqahByInviteCode(
     SELECT h.id, h.name AS halaqah_name,
            string_agg(t.teacher_name, '، ' ORDER BY (t.role = 'supervisor') DESC) AS teacher_names
     FROM halaqahs h LEFT JOIN teachers t ON t.halaqah_id = h.id AND t.teacher_name != ''
-    WHERE h.invite_code = ${code}
+    WHERE h.invite_code = ${code.trim().toLowerCase()}
     GROUP BY h.id, h.name
   `;
   const row = rows[0];

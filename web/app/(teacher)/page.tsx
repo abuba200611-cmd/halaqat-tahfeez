@@ -2,41 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui";
-import {
-  CalendarIcon,
-  ChartIcon,
-  PlayIcon,
-  PlusIcon,
-  ShuffleIcon,
-  SproutIcon,
-  StarIcon,
-} from "@/components/icons";
+import { SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { TeacherOnboarding } from "@/components/teacher-onboarding";
+import { TeacherToday } from "@/components/teacher-today";
 import { AreaChart, BarChart, Donut, Panel, PanelEmpty, TONES, type Tone } from "@/components/charts";
 import type { DailyPoint } from "@/lib/chart-series";
 import { attendanceTotals, masteryDistribution, type MasteryBucketKey } from "@/lib/students-stats";
 import { useStudents } from "@/lib/store";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 import type { SavedScheduleInfo, SavedScheduleRecord } from "@/lib/schedule";
+import { dayMonthLabel, weekStripDays, type WeekStripDay } from "@/lib/today-tasks";
 import type { AttendanceSummary } from "@/lib/attendance";
 import type { Student, WardLog } from "@/lib/types";
-
-/* ————— لوحة ألوان الصفحة — كل القيم من رموز الهوية في globals.css ما عدا
-   الهيرو الأسود: سطح أسود دائم بنص أبيض في الوضعين (كالقوائم الجانبية) ————— */
-const C = {
-  heroFrom: "#000000",
-  heroTo: "#241B12",
-  sand: "var(--color-sand)",
-  cardBorder: "var(--color-border)",
-  text: "var(--color-foreground)",
-  textMuted: "var(--color-muted-foreground)",
-};
-
 
 /* ————— تواريخ وأسابيع — كل الحسابات بتوقيت UTC لتطابق date المخزَّنة (YYYY-MM-DD UTC) ————— */
 
 function todayUTC(): Date {
-  const n = new Date();
-  return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+  // «اليوم» بتوقيت الرياض (كالحضور والخطط)، مُمثَّل كمنتصف ليل UTC لنفس التاريخ
+  return new Date(`${riyadhTodayISO()}T00:00:00Z`);
 }
 function isoUTC(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -61,13 +44,9 @@ function pagesInRange(range: { from: number; to: number } | null): number {
   return range ? range.to - range.from + 1 : 0;
 }
 
-type Teacher = { teacherName: string; halaqahName: string };
-
-/** يجمع بيانات لوحة المعلّم من أربعة مسارات قائمة أصلاً (me/wards/schedules/attendance-summary) — بلا أي endpoint جديد */
+/** يجمع بيانات لوحة المعلّم من مساراته القائمة (wards/schedules/attendance-summary) — بلا أي endpoint جديد */
 function useDashboardData() {
-  const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [wards, setWards] = useState<WardLog[] | null>(null);
-  const [newCount, setNewCount] = useState(0);
   const [scheduleDays, setScheduleDays] = useState<SavedScheduleRecord["schedule"]["days"] | null>(null);
   // ملخصات الحضور والأوراد اليومية (مواصفة 003) — سلاسل رسوم اللوحة
   const [attendance, setAttendance] = useState<Record<string, AttendanceSummary>>({});
@@ -78,17 +57,14 @@ function useDashboardData() {
     let cancelled = false;
 
     async function load() {
-      const [meRes, wardsRes, schedulesRes, summaryRes] = await Promise.all([
-        fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      const [wardsRes, schedulesRes, summaryRes] = await Promise.all([
         fetch("/api/wards").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch("/api/schedules").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch("/api/attendance/summary").then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       if (cancelled) return;
 
-      if (meRes?.teacher) setTeacher(meRes.teacher);
       setWards((wardsRes?.wards as WardLog[]) ?? []);
-      setNewCount((wardsRes?.newCount as number) ?? 0);
       setAttendance((summaryRes?.summaries as Record<string, AttendanceSummary>) ?? {});
       setWardsDaily((summaryRes?.wardsDaily as DailyPoint[]) ?? []);
 
@@ -114,13 +90,12 @@ function useDashboardData() {
     };
   }, []);
 
-  return { teacher, wards, newCount, scheduleDays, attendance, wardsDaily, loading };
+  return { wards, scheduleDays, attendance, wardsDaily, loading };
 }
 
 export default function DashboardPage() {
-  const { students, loading: studentsLoading, clear } = useStudents();
-  const { teacher, wards, newCount, scheduleDays, attendance, wardsDaily, loading: dataLoading } = useDashboardData();
-  const hasStudents = students.length > 0;
+  const { students, loading: studentsLoading } = useStudents();
+  const { scheduleDays, wards, attendance, wardsDaily, loading: dataLoading } = useDashboardData();
 
   const loading = studentsLoading || dataLoading;
 
@@ -152,139 +127,71 @@ export default function DashboardPage() {
       ?.filter((d) => d.date > todayIso)
       .sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
 
-    return { starsOfWeek, todaySession, nextSession };
+    return { todayIso, starsOfWeek, todaySession, nextSession };
   }, [wards, scheduleDays]);
 
-  if (loading) return <DashboardSkeleton />;
-
-  // الهيكل الكامل يبقى ظاهراً دائماً حتى بلا طلاب (STEP 42) — الرسوم تُظهر
-  // حالتها الفارغة بدل استبدال اللوحة كلها برسالة فراغ؛ بطاقة onboarding
-  // تظهر أعلى الصفحة تحديداً.
-  return (
-    <div className="space-y-6">
-      {!hasStudents && (
-        <OnboardingBanner />
-      )}
-
-      <Hero teacherName={teacher?.teacherName} />
-
-      {/* رسوم اللوحة (مواصفة 003) — مباشرةً تحت الهيرو */}
-      <DashboardCharts students={students} attendance={attendance} wardsDaily={wardsDaily} />
-
-      <QuickActions clearAction={clear} hasStudents={hasStudents} />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <StarsOfWeek stars={stats.starsOfWeek} />
-        <TodaySession today={stats.todaySession} next={stats.nextSession} />
-      </div>
-
-      {newCount > 0 && <PendingReview count={newCount} />}
-    </div>
+  const weekDays = useMemo(
+    () => weekStripDays(stats.todayIso, new Set((scheduleDays ?? []).map((d) => d.date))),
+    [stats.todayIso, scheduleDays],
   );
-}
 
-/* ————— بطاقة onboarding — تظهر أعلى اللوحة بدل استبدالها بالكامل، طالما لا طلاب بعد ————— */
-
-/**
- * أزرار الخطوة التالية فعلية لا كلامية: الاستيراد يظهر إن فعّله جامع الحلقة،
- * والانضمام للجامع يظهر فقط لمن حلقته ما زالت مستقلة (بلا جامع).
- */
-export function OnboardingBanner() {
-  const [importEnabled, setImportEnabled] = useState(false);
-  const [mosqueJoined, setMosqueJoined] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/teacher/import")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { enabled?: boolean } | null) => {
-        if (!cancelled && data?.enabled) setImportEnabled(true);
-      })
-      .catch(() => {});
-    fetch("/api/teacher/mosque")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { mosque?: { name: string } | null } | null) => {
-        if (!cancelled) setMosqueJoined(Boolean(data?.mosque));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // «اليوم» تظهر فوراً (رأس + مهام) حتى قبل اكتمال بقية اللوحة؛ الباقي هيكل بنفس الأماكن.
+  // الجوال: عمود واحد بترتيب الكود نفسه (رأس، مهام، حلقة، نظرة عامة، نجوم) فيقرأه قارئ الشاشة
+  // كما يُرى؛ من 1024px: عمود رئيسي + جانبي 360px. «الحلقة» تُرسم مرتين (lg:hidden / hidden lg:block)
+  // لأن مكانها يختلف بين العمودين، والنسخة المخفية خارج شجرة الوصول.
+  const session = (where: "main" | "side") =>
+    loading ? (
+      <Skeleton className={where === "main" ? "h-52 lg:hidden" : "hidden h-52 lg:block"} />
+    ) : (
+      <section className={where === "main" ? "lg:hidden" : "hidden lg:block"} aria-labelledby={`session-title-${where}`}>
+        <SectionTitle id={`session-title-${where}`}>الحلقة</SectionTitle>
+        <SessionCard days={weekDays} hasSchedule={scheduleDays !== null} today={stats.todaySession} next={stats.nextSession} />
+      </section>
+    );
 
   return (
-    <div
-      className="flex flex-col items-center gap-4 rounded-2xl bg-white p-6 text-center shadow-sm sm:flex-row sm:text-right"
-      style={{ border: `1px solid ${C.cardBorder}` }}
-    >
-      <span className="shrink-0" style={{ color: C.heroTo }}>
-        <SproutIcon size={44} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-display text-lg font-bold" style={{ color: C.text }}>
-          ابدأ رحلة حلقتك 🌱
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: C.textMuted }}>
-          لا يوجد طلاب بعد — اللوحة أدناه تعرض الهيكل الكامل بأصفار حتى تضيف طلابك.
-        </p>
-        {mosqueJoined === false && (
-          <p className="mt-1 text-xs" style={{ color: C.textMuted }}>
-            حلقتك ما زالت مستقلة — انضم لجامعك لتظهر في إدارته وتُفعَّل مزاياه.
-          </p>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
-        <Link href="/students">
-          <Button>إضافة طالب</Button>
-        </Link>
-        {importEnabled && (
-          <Link
-            href="/students/import"
-            className="flex items-center rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            استورد من Excel
-          </Link>
-        )}
-        {mosqueJoined === false && (
-          <Link
-            href="/settings"
-            className="flex items-center rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            انضم لجامع
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-}
+    <div className="space-y-5">
+      <TeacherOnboarding />
 
-/* ————— بطاقة الترحيب (Hero) — الترحيب والتواريخ والآية فقط؛ الأرقام صارت بالبطاقات والرسوم أدناه ————— */
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+        <div className="contents lg:col-start-1 lg:row-start-1 lg:grid lg:gap-6">
+          <TeacherToday key="today" />
 
-export function Hero({ teacherName }: { teacherName?: string }) {
-  const gregorian = new Intl.DateTimeFormat("ar", { day: "numeric", month: "long", year: "numeric", weekday: "long" }).format(
-    new Date(),
-  );
-  const hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
+          {session("main")}
 
-  return (
-    <div
-      className="relative overflow-hidden rounded-2xl p-6 text-white sm:p-8"
-      style={{ background: `linear-gradient(135deg, ${C.heroFrom}, ${C.heroTo})` }}
-    >
-      <IslamicPattern />
-      <div className="relative">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-2xl font-bold sm:text-3xl">
-            السلام عليكم{teacherName ? `، أ. ${teacherName}` : ""}
-          </h1>
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90">{gregorian}</span>
+          {loading ? (
+            <div className="space-y-3" aria-hidden="true">
+              <Skeleton className="h-64" />
+              <div className="grid gap-3 lg:grid-cols-2">
+                <Skeleton className="h-48" />
+                <Skeleton className="h-48" />
+              </div>
+            </div>
+          ) : (
+            <section aria-labelledby="overview-title">
+              <SectionTitle id="overview-title">نظرة عامة</SectionTitle>
+              <DashboardCharts students={students} attendance={attendance} wardsDaily={wardsDaily} />
+            </section>
+          )}
         </div>
-        <p className="mt-1 text-sm text-white/85">{hijri}</p>
-        <p className="mt-3 font-naskh text-sm italic text-white/80">«خيركم من تعلّم القرآن وعلّمه»</p>
+
+        <div className="contents lg:col-start-2 lg:row-start-1 lg:grid lg:gap-6">
+          {loading ? (
+            <>
+              {session("side")}
+              <Skeleton className="h-44" />
+            </>
+          ) : (
+            <>
+              {session("side")}
+
+              <section aria-labelledby="stars-title">
+                <SectionTitle id="stars-title">نجوم الأسبوع</SectionTitle>
+                <StarsOfWeek stars={stats.starsOfWeek} />
+              </section>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -301,7 +208,7 @@ const MASTERY_TONES: Record<MasteryBucketKey, Tone> = {
 };
 
 /** المساحي بعرض كامل ثم الإتقان والحضور جنباً إلى جنب من lg، عموديان على الجوّال */
-export function DashboardCharts({
+function DashboardCharts({
   students,
   attendance,
   wardsDaily,
@@ -359,216 +266,120 @@ export function DashboardCharts({
   );
 }
 
-/** نقش هندسي إسلامي خفيف جداً (نجمة ثمانية مكررة) — خلفية زخرفية بحتة، تحتفظ بهوية التطبيق رغم تغيير اللون */
-export function IslamicPattern() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <defs>
-        <pattern id="star8" width="56" height="56" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="white" strokeWidth="1.2">
-            <path d="M28 4 L34 16 L28 28 L22 16 Z" />
-            <path d="M28 28 L34 40 L28 52 L22 40 Z" />
-            <path d="M4 28 L16 22 L28 28 L16 34 Z" />
-            <path d="M28 28 L40 22 L52 28 L40 34 Z" />
-          </g>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#star8)" />
-    </svg>
-  );
+/* ————— نجوم الأسبوع: قائمة مرتّبة 1–3 ————— */
+
+function pagesWord(n: number): string {
+  return n >= 3 && n <= 10 ? "صفحات" : "صفحة";
 }
 
-/* ————— إجراءات سريعة ————— */
-
-export function QuickActions({ clearAction, hasStudents }: { clearAction: () => void; hasStudents: boolean }) {
-  // تدرّجات من رموز الهوية فقط — كلها بتباين AA للنص الأبيض في الوضعين
-  const items = [
-    { href: "/students", from: "var(--color-accent-ink)", to: "var(--color-primary-hover)", icon: <PlusIcon size={26} />, title: "إضافة طالب", desc: "أضف طالباً جديداً للحلقة" },
-    { href: "/pairing", from: "var(--color-success)", to: "var(--color-success-hover)", icon: <ShuffleIcon size={26} />, title: "مطابقة حلقة", desc: "ولّد ثنائيات تسميع هذا الأسبوع" },
-    { href: "/reports", from: "var(--color-accent-hover)", to: "var(--color-accent-ink)", icon: <ChartIcon size={26} />, title: "تقرير الحلقة", desc: "أداء الحلقة الشهري" },
-    { href: "/schedule", from: "var(--color-primary-hover)", to: "var(--color-primary)", icon: <CalendarIcon size={26} />, title: "جدول الشهر", desc: "اعتمد جدول التسميع الشهري" },
-  ];
-
+function StarsOfWeek({ stars }: { stars: { id: string; name: string; pages: number }[] }) {
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold" style={{ color: C.text }}>
-          إجراءات سريعة
-        </h2>
-        {hasStudents && (
-          <Button variant="danger" onClick={clearAction} className="no-print">
-            مسح البيانات
-          </Button>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-2xl p-5 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-            style={{ background: `linear-gradient(135deg, ${item.from}, ${item.to})` }}
-          >
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">{item.icon}</div>
-            <div className="font-semibold">{item.title}</div>
-            <div className="mt-0.5 text-xs text-white/90">{item.desc}</div>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ————— نجوم الأسبوع — كقائمة متصدّرين (مربع ملوّن بالحروف + رقم الترتيب) ————— */
-
-export function StarsOfWeek({ stars }: { stars: { id: string; name: string; pages: number }[] }) {
-  // مراتب التصدّر: بيج فرنسي، راودو دست، ثم درجة البيج الغامقة — نص أسود يتباين معها جميعاً في الوضعين
-  const rankColors = ["var(--color-secondary)", "var(--color-sand)", "var(--color-accent-ink)"];
-
-  return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm" style={{ border: `1px solid ${C.cardBorder}` }}>
-      <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold" style={{ color: C.text }}>
-        <span style={{ color: C.sand }}>
-          <StarIcon size={18} />
-        </span>
-        نجوم الأسبوع
-      </h2>
+    <SurfaceCard className="px-4 py-1">
       {stars.length === 0 ? (
-        <p className="py-6 text-center text-sm" style={{ color: C.textMuted }}>
+        <p className="py-5 text-center text-sm text-muted-foreground">
           ما فيه ورد محفوظ مُعتمَد هذا الأسبوع بعد — أول من يسمّع يظهر هنا.
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ol>
           {stars.map((s, i) => (
-            <li key={s.id} className="flex items-center gap-3">
-              <div className="relative shrink-0">
-                <div
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold"
-                  style={{ backgroundColor: rankColors[i] ?? rankColors[2], color: "var(--color-on-secondary)" }}
-                >
-                  {s.name.trim().charAt(0) || "؟"}
-                </div>
-                <span
-                  className="tabular absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[10px] font-bold"
-                  style={{
-                    backgroundColor: C.text,
-                    color: "var(--color-background)",
-                    borderColor: "var(--color-surface)",
-                  }}
-                >
-                  {i + 1}
-                </span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium" style={{ color: C.text }}>
-                  {s.name}
-                </div>
-              </div>
-              <div className="tabular text-sm font-semibold" style={{ color: C.textMuted }}>
-                {s.pages} صفحة
-              </div>
+            <li key={s.id} className="flex items-center gap-3 border-border py-3 not-first:border-t">
+              <span
+                className={`tabular grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${
+                  i === 0 ? "bg-accent-ink text-background" : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+              <span className="tabular font-bold">
+                {s.pages.toLocaleString("en")}{" "}
+                <small className="text-xs font-normal text-muted-foreground">{pagesWord(s.pages)}</small>
+              </span>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-    </div>
+    </SurfaceCard>
   );
 }
 
-/* ————— حلقة اليوم ————— */
+/* ————— الحلقة: شريط الأسبوع + بطاقة حلقة اليوم أو الجاية ————— */
 
 export type SessionDay = SavedScheduleRecord["schedule"]["days"][number];
 
-export function TodaySession({ today, next }: { today: SessionDay | null; next: SessionDay | null }) {
-  const session = today ?? next;
-
+function WeekStrip({ days }: { days: WeekStripDay[] }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm" style={{ border: `1px solid ${C.cardBorder}` }}>
-      <h2 className="mb-4 font-display text-lg font-bold" style={{ color: C.text }}>
-        {today ? "حلقة اليوم" : "الجلسة القادمة"}
-      </h2>
+    <div className="mb-3.5 grid grid-cols-5 gap-1.5" role="list">
+      {days.map((d) => (
+        <div
+          key={d.iso}
+          role="listitem"
+          aria-current={d.isToday ? "date" : undefined}
+          className="ink-day grid min-h-14 justify-items-center gap-0.5 rounded-[14px] pb-1.5 pt-2 text-xs text-muted-foreground aria-[current=date]:text-accent-ink"
+        >
+          <span>{d.weekdayName}</span>
+          <b className={`tabular text-lg font-semibold ${d.isToday ? "text-accent-ink" : "text-foreground"}`}>
+            {d.dayNumber}
+          </b>
+          <i
+            aria-hidden="true"
+            className={`h-[5px] w-[5px] rounded-full ${
+              d.isToday ? "bg-accent-ink" : d.hasSession ? "bg-secondary" : "bg-transparent"
+            }`}
+          />
+          {d.hasSession && <span className="sr-only">فيه حلقة</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
-      {!session ? (
-        <div className="py-6 text-center">
-          <p className="text-sm" style={{ color: C.textMuted }}>
-            لا جدول معتمَد لهذا الشهر بعد.
-          </p>
-          <Link href="/schedule">
-            <Button className="mt-3">اذهب لجدول الشهر</Button>
+function SessionCard({
+  days,
+  hasSchedule,
+  today,
+  next,
+}: {
+  days: WeekStripDay[];
+  hasSchedule: boolean;
+  today: SessionDay | null;
+  next: SessionDay | null;
+}) {
+  return (
+    <SurfaceCard padding="md">
+      <WeekStrip days={days} />
+
+      {!hasSchedule ? (
+        <div className="flex min-h-11 items-center justify-between gap-3 rounded-[14px] bg-accent-soft p-3">
+          <span className="text-sm text-muted-foreground">لا جدول معتمَد لهذا الشهر بعد.</span>
+          <Link
+            href="/schedule"
+            className="shrink-0 py-2 text-sm font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            جدول الشهر
           </Link>
         </div>
       ) : (
-        <div className="space-y-3">
-          <p className="text-sm" style={{ color: C.textMuted }}>
-            {session.weekdayName} · {session.pairs.length} ثنائية
-            {session.unmatched.length > 0 ? ` · ${session.unmatched.length} بلا شريك` : ""}
-          </p>
-          <Link href="/pairing">
-            <Button className="flex w-fit items-center gap-1.5">
-              <PlayIcon size={16} />
-              ابدأ التسميع
-            </Button>
-          </Link>
-        </div>
+        <>
+          <div className="flex items-stretch gap-3 rounded-[14px] bg-accent-soft p-3">
+            <span className="w-1 rounded bg-accent-ink" aria-hidden="true" />
+            <div>
+              <b className="block text-[15px]">{today ? `حلقة اليوم · ${today.weekdayName}` : "لا حلقة اليوم"}</b>
+              {today && (
+                <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                  أزواج التسميع: {today.pairs.length.toLocaleString("en")}
+                  {today.unmatched.length > 0 ? ` · ${today.unmatched.length.toLocaleString("en")} بلا شريك` : ""}
+                </span>
+              )}
+            </div>
+          </div>
+          {next && (
+            <p className="mt-2.5 text-[13px] text-muted-foreground">
+              الحلقة الجاية: {next.weekdayName} {dayMonthLabel(next.date)}
+            </p>
+          )}
+        </>
       )}
-    </div>
-  );
-}
-
-/* ————— بانتظار المراجعة (أوراد جديدة) — بيانات حقيقية من /api/wards ————— */
-
-export function PendingReview({ count }: { count: number }) {
-  // بانتظار المراجعة = تحذير → لهجة accent وفق خريطة الشارات المعتمدة
-  return (
-    <Link
-      href="/inbox"
-      className="flex items-center gap-4 rounded-2xl border border-accent/40 bg-accent-soft p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5"
-    >
-      <span className="tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary text-base font-bold text-on-secondary">
-        {count}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold" style={{ color: C.text }}>
-          أوراد بانتظار المراجعة
-        </div>
-        <div className="mt-0.5 text-xs" style={{ color: C.textMuted }}>
-          أوراد جديدة أرسلها الطلاب، بحاجة اطّلاعك أو اعتمادك
-        </div>
-      </div>
-      <Button className="shrink-0">مراجعة الوارد</Button>
-    </Link>
-  );
-}
-
-/* ————— هيكل تحميل (Skeleton) ————— */
-
-function SkeletonBlock({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-2xl bg-black/5 ${className}`} />;
-}
-
-function DashboardSkeleton() {
-  // يطابق ترتيب اللوحة: الهيرو، الرسم المساحي، لوحتا الإتقان والحضور، الإجراءات
-  return (
-    <div className="space-y-6">
-      <SkeletonBlock className="h-36" />
-      <SkeletonBlock className="h-64" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SkeletonBlock className="h-48" />
-        <SkeletonBlock className="h-48" />
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonBlock key={i} className="h-24" />
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SkeletonBlock className="h-48" />
-        <SkeletonBlock className="h-48" />
-      </div>
-    </div>
+    </SurfaceCard>
   );
 }

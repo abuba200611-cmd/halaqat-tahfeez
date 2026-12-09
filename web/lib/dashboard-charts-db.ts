@@ -19,7 +19,7 @@ import type { Student } from "./types";
   مواصفة 003 — استعلامات تجميع رسوم اللوحات (قراءة فقط، لا مايقريشن).
   الأيام نصوص YYYY-MM-DD محسوبة بتوقيت الرياض (riyadhTodayISO) وتُقارن
   نصّياً مثل باقي استعلامات ward_logs/attendance (أعمدة date مخزَّنة محلياً).
-  لوحتا المطوّر والجمعية لا تُرجعان إلا أرقاماً مجمّعة — لا أسماء طلاب
+  لوحة المطوّر لا تُرجع إلا أرقاماً مجمّعة — لا أسماء طلاب
   ولا أولياء أمور (مبدأ الخصوصية II).
 */
 
@@ -197,8 +197,8 @@ export async function mosqueCharts(mosqueId: number, today = riyadhTodayISO()): 
     // نفس حساب الحضور بمؤشرات الجمعية: (حاضر+متأخر) ÷ (كل التسجيلات عدا «مستأذن»)
     db().sql`
       SELECT h.name AS label,
-             COUNT(a.id) FILTER (WHERE a.status IN ('present', 'late'))::int AS good,
-             COUNT(a.id) FILTER (WHERE a.status <> 'excused')::int AS counted
+             COUNT(a.student_id) FILTER (WHERE a.status IN ('present', 'late'))::int AS good,
+             COUNT(a.student_id) FILTER (WHERE a.status <> 'excused')::int AS counted
       FROM halaqahs h
       LEFT JOIN attendance a ON a.halaqah_id = h.id AND a.date >= ${from30} AND a.date <= ${today}
       WHERE h.mosque_id = ${mosqueId}
@@ -235,76 +235,5 @@ export async function mosqueCharts(mosqueId: number, today = riyadhTodayISO()): 
       })),
     ),
     mastery: masteryDistribution(students as Student[]),
-  };
-}
-
-// ————— لوحة الجمعية (القصة 4) —————
-
-export type AssociationCharts = {
-  /** أوراد كل جوامع الجمعية يومياً ضمن الفترة [from, to] */
-  wardsDaily: DailyPoint[];
-  /** مقارنة الجوامع: الطلاب الفعّالون (عدد) ونسبة الحضور (٪) */
-  mosqueComparison: { activeStudents: CategoryPoint[]; attendanceRate: CategoryPoint[] };
-};
-
-/** رسوم لوحة الجمعية — الجوامع المرتبطة بجمعية الجلسة فقط، ضمن فترة الفلتر الحالية */
-export async function associationCharts(
-  associationId: number,
-  range: { from: string; to: string },
-): Promise<AssociationCharts> {
-  const [wardRows, mosqueRows, studentRows, attendanceRows] = await Promise.all([
-    db().sql`
-      SELECT w.date, COUNT(*)::int AS value
-      FROM ward_logs w
-      JOIN halaqahs h ON h.id = w.teacher_id
-      JOIN mosques m ON m.id = h.mosque_id
-      WHERE m.association_id = ${associationId} AND w.date >= ${range.from} AND w.date <= ${range.to}
-      GROUP BY w.date
-    `,
-    db().sql`SELECT id, name FROM mosques WHERE association_id = ${associationId} ORDER BY name`,
-    db().sql`
-      SELECT h.mosque_id, COUNT(*)::int AS active_students
-      FROM students s
-      JOIN halaqahs h ON h.id = s.teacher_id
-      JOIN mosques m ON m.id = h.mosque_id
-      WHERE m.association_id = ${associationId} AND s.active AND s.deleted_at IS NULL
-      GROUP BY h.mosque_id
-    `,
-    db().sql`
-      SELECT h.mosque_id,
-             COUNT(*) FILTER (WHERE a.status IN ('present', 'late'))::int AS good,
-             COUNT(*) FILTER (WHERE a.status <> 'excused')::int AS counted
-      FROM attendance a
-      JOIN halaqahs h ON h.id = a.halaqah_id
-      JOIN mosques m ON m.id = h.mosque_id
-      WHERE m.association_id = ${associationId} AND a.date >= ${range.from} AND a.date <= ${range.to}
-      GROUP BY h.mosque_id
-    `,
-  ]);
-
-  const studentsBy = new Map(studentRows.map((r) => [Number(r.mosque_id), Number(r.active_students ?? 0)]));
-  const attendanceBy = new Map(
-    attendanceRows.map((r) => [Number(r.mosque_id), { good: Number(r.good ?? 0), counted: Number(r.counted ?? 0) }]),
-  );
-
-  return {
-    wardsDaily: fillDailySeries(
-      wardRows.map((r) => ({ date: r.date as string, value: Number(r.value ?? 0) })),
-      range.from,
-      range.to,
-    ),
-    mosqueComparison: {
-      activeStudents: topNWithOther(
-        mosqueRows.map((r) => ({ label: r.name as string, value: studentsBy.get(Number(r.id)) ?? 0 })),
-        TOP_N,
-        OTHER_LABEL,
-      ),
-      attendanceRate: topRates(
-        mosqueRows.map((r) => ({
-          label: r.name as string,
-          ...(attendanceBy.get(Number(r.id)) ?? { good: 0, counted: 0 }),
-        })),
-      ),
-    },
   };
 }

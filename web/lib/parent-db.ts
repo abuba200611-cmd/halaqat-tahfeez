@@ -184,6 +184,11 @@ export async function consumeParentLinkToken(
     WITH t AS (
       UPDATE parent_link_tokens SET used_at = now()
       WHERE token_hash = ${hashParentToken(token)} AND used_at IS NULL AND expires_at > now()
+        AND EXISTS (
+          SELECT 1 FROM students s
+          WHERE s.teacher_id = parent_link_tokens.halaqah_id AND s.id = parent_link_tokens.student_id
+            AND s.deleted_at IS NULL
+        )
       RETURNING halaqah_id, student_id
     ), ins AS (
       INSERT INTO parent_children (parent_id, halaqah_id, student_id)

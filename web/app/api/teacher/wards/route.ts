@@ -8,17 +8,13 @@ import {
 } from "@/lib/db";
 import { getHalaqahStage } from "@/lib/halaqah-stage-db";
 import { profileFor } from "@/lib/halaqah-stage";
-import { canTeacherRecord, findSameDayDuplicate, MAX_BACKDATE_DAYS } from "@/lib/ward-policy";
+import { canTeacherRecord, findSameDayDuplicate, wardDateError } from "@/lib/ward-policy";
 import { wholeSurahRange, formatWardByUnit } from "@/lib/ward-units";
 import { buildLog, parseRange, parseReviewBody } from "@/lib/ward-log-body";
 import { emitApprovedWardEvents, notifyWardDecision } from "@/lib/ward-notify";
 import { pageRangeOfAyahRange, SURAH_COUNT } from "@/lib/quran-surahs";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { logServerError } from "@/lib/dev-error-log";
-
-function isValidDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
-}
 
 /**
  * المعلّم (مشرف أو مساعد) يسجّل ورداً عن طالب في حلقة ابتدائي (001 US2،
@@ -52,10 +48,8 @@ export async function POST(request: Request) {
     // التاريخ: افتراضي اليوم بتوقيت الرياض — لا مستقبل ولا رجوع أكثر من ٣ أيام
     const today = riyadhTodayISO();
     const date = body.date == null || body.date === "" ? today : String(body.date).trim();
-    if (!isValidDate(date)) throw new Error("تاريخ غير صحيح");
-    const backDays = Math.floor((Date.parse(today) - Date.parse(date)) / 86400000);
-    if (backDays < 0) throw new Error("لا يمكن التسجيل لتاريخ مستقبلي");
-    if (backDays > MAX_BACKDATE_DAYS) throw new Error("الرجوع بالتاريخ محدود ب٣ أيام");
+    const dateError = wardDateError(date, today);
+    if (dateError) throw new Error(dateError);
 
     // الحفظ: نطاق سورة/آية أو «سورة كاملة» — لا يجتمعان
     const hasHifz = body.hifz != null;

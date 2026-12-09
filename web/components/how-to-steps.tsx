@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SurfaceCard } from "@/components/ds";
 
 /*
   «كيف أستخدم المنصة؟» — قالب مساعدة موحّد لكل الأدوار: ٤–٦ خطوات مرقّمة
@@ -23,32 +24,31 @@ export function HowToSteps({
   steps: HowToStep[];
 }) {
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-bold">{title}</h1>
-        {intro && <p className="mt-1 text-sm text-muted-foreground">{intro}</p>}
-      </div>
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">{title}</h1>
+        {intro && <p className="mt-1 text-[13px] text-muted-foreground">{intro}</p>}
+      </header>
       <ol className="space-y-3">
         {steps.map((step, i) => (
-          <li
-            key={step.title}
-            className="flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-surface p-4"
-          >
-            <span className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-on-secondary">
-              {i + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground">{step.title}</p>
-              {step.hint && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.hint}</p>}
-            </div>
-            {step.cta && (
-              <Link
-                href={step.cta.href}
-                className="shrink-0 self-center rounded-full bg-primary px-4 py-2 text-xs font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {step.cta.label}
-              </Link>
-            )}
+          <li key={step.title}>
+            <SurfaceCard className="flex flex-wrap items-start gap-3.5 p-4">
+              <span className="tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink">
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1 self-center">
+                <p className="text-base font-semibold leading-tight text-foreground">{step.title}</p>
+                {step.hint && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{step.hint}</p>}
+              </div>
+              {step.cta && (
+                <Link
+                  href={step.cta.href}
+                  className="ink-press inline-flex min-h-11 shrink-0 items-center self-center rounded-full bg-primary px-5 text-[13px] font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {step.cta.label}
+                </Link>
+              )}
+            </SurfaceCard>
           </li>
         ))}
       </ol>

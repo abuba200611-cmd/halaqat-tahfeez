@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { INK_PRESS, Switch } from "@/components/ds";
 import { Button } from "@/components/ui";
 import { ReviewSegmentsField } from "@/components/review-segments-field";
 import { BookIcon, CalendarIcon } from "@/components/icons";
@@ -17,7 +18,7 @@ import { parseAyahRange, parseReviewSegments, type AyahRangeInput } from "@/lib/
 const SURAHS_SHORT_FIRST = [...allSurahs()].reverse();
 
 const FIELD =
-  "tabular mt-1 w-full rounded-xl border border-border bg-surface px-3 py-3 text-base text-foreground outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tabular mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 py-3 text-base text-foreground outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function surahOptionText(number: number): string {
   return `${number}. ${SURAHS_SHORT_FIRST.find((s) => s.number === number)!.name}`;
@@ -39,6 +40,7 @@ export type TeacherWardFormProps = {
 
 export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
   const [surah, setSurah] = useState<number | null>(null);
+  const wholeSurahLabelId = useId();
   const [surahText, setSurahText] = useState("");
   const [wholeSurah, setWholeSurah] = useState(false);
   const [fromAyah, setFromAyah] = useState("");
@@ -173,26 +175,26 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
         </label>
 
         {/* «سورة كاملة»: بضغطة واحدة — يخفي حقلي الآيات */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={wholeSurah}
-          disabled={!surah}
-          onClick={() => {
-            const next = !wholeSurah;
-            setWholeSurah(next);
-            if (next && surah) {
-              setFromAyah("1");
-              setToAyah(String(surahAyahCount(surah)));
-            }
-          }}
-          className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-4 py-3.5 text-base font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
-            wholeSurah ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-surface text-foreground"
-          }`}
+        <label
+          className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-base font-semibold transition-colors duration-200 ${
+            surah ? "cursor-pointer" : "cursor-not-allowed opacity-50"
+          } ${wholeSurah ? "border-accent bg-accent-soft text-accent-ink" : "border-border bg-background text-foreground"}`}
         >
-          <span>سورة كاملة</span>
-          <span className="text-sm text-muted-foreground">{wholeSurah ? "مفعّل ✓" : "أو حدّد الآيات"}</span>
-        </button>
+          <span id={wholeSurahLabelId}>سورة كاملة</span>
+          <span className="ms-auto text-sm text-muted-foreground">{wholeSurah ? "مفعّل ✓" : "أو حدّد الآيات"}</span>
+          <Switch
+            checked={wholeSurah}
+            disabled={!surah}
+            aria-labelledby={wholeSurahLabelId}
+            onCheckedChange={(next) => {
+              setWholeSurah(next);
+              if (next && surah) {
+                setFromAyah("1");
+                setToAyah(String(surahAyahCount(surah)));
+              }
+            }}
+          />
+        </label>
 
         {!wholeSurah && (
           <div className="grid grid-cols-2 gap-3">
@@ -262,22 +264,26 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
           </p>
           <p className="text-xs text-muted-foreground">هل تريد تسجيل ورد إضافي مع ذلك؟</p>
           <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => submit(true)} disabled={busy} className="flex-1 py-2.5">
+            <Button type="button" variant="ghost" onClick={() => submit(true)} disabled={busy} className="min-h-11 flex-1 rounded-xl py-2.5">
               {busy ? "لحظة…" : "نعم، سجّل مع ذلك"}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setDuplicate(null)} disabled={busy} className="flex-1 py-2.5">
+            <Button type="button" variant="ghost" onClick={() => setDuplicate(null)} disabled={busy} className="min-h-11 flex-1 rounded-xl py-2.5">
               رجوع
             </Button>
           </div>
         </div>
       )}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
         disabled={disabled}
-        className="w-full cursor-pointer rounded-xl bg-primary px-3 py-4 text-base font-bold text-on-primary shadow-sm transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+        className={`${INK_PRESS} min-h-14 w-full cursor-pointer rounded-xl bg-primary px-3 py-4 text-base font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {busy ? "يُحفظ…" : "اعتماد الورد"}
       </button>

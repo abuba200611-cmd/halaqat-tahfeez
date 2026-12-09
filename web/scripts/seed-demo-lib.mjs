@@ -177,9 +177,9 @@ const EXAM_DEDUCTIONS = { jali: 5, khafi: 2, taraddud: 1, nisyan: 3 };
 // ————— هيكل الجوامع والحلقات —————
 
 const MOSQUES = [
-  { key: "noor", name: `${DEMO_PREFIX} جامع النور`, association: true },
-  { key: "huda", name: `${DEMO_PREFIX} جامع الهدى`, association: true },
-  { key: "furqan", name: `${DEMO_PREFIX} جامع الفرقان`, association: false },
+  { key: "noor", name: `${DEMO_PREFIX} جامع النور` },
+  { key: "huda", name: `${DEMO_PREFIX} جامع الهدى` },
+  { key: "furqan", name: `${DEMO_PREFIX} جامع الفرقان` },
 ];
 
 /** halaqah 'noor-1' هي حلقة المعلّم 70 القائمة (تُربط ولا تُنشأ) */
@@ -244,11 +244,9 @@ export function buildPlan({ today, seed = DEFAULT_SEED }) {
     today,
     seed,
     month,
-    association: { name: `${DEMO_PREFIX} جمعية تحفيظ القرآن` },
     mosques: MOSQUES.map((m) => ({
       key: m.key,
       name: m.name,
-      linkedToAssociation: m.association,
       featuresOn: [...FEATURES_ON],
       featuresOff: [...FEATURES_OFF],
     })),
@@ -458,15 +456,15 @@ export function buildPlan({ today, seed = DEFAULT_SEED }) {
   // — الزيارات الإشرافية —
   plan.visits.push(
     {
-      key: "visit-done", mosque: "noor", halaqah: "noor-2", association: true, visitorKind: "association_admin",
-      visitorName: `${DEMO_PREFIX} مشرف الجمعية`, scheduledFor: addDays(today, -9), visitedAt: isoAt(addDays(today, -9), "10:00:00"),
+      key: "visit-done", mosque: "noor", halaqah: "noor-2",
+      visitorName: `${DEMO_PREFIX} مدير الجامع`, scheduledFor: addDays(today, -9), visitedAt: isoAt(addDays(today, -9), "10:00:00"),
       status: "done", overallScore: 84,
       notes: "حلقة منضبطة وتفاعل جيد من الطلاب، والسجلات محدّثة.",
       recommendations: "زيادة وقت المراجعة الجماعية ومتابعة الطلاب المتأخرين في الحضور.",
       scores: VISIT_CRITERIA.map((key, i) => ({ key, score: [5, 4, 4, 4, 5, 4, 3][i], note: "" })),
     },
     {
-      key: "visit-scheduled", mosque: "huda", halaqah: "huda-1", association: true, visitorKind: "mosque_admin",
+      key: "visit-scheduled", mosque: "huda", halaqah: "huda-1",
       visitorName: `${DEMO_PREFIX} مدير الجامع`, scheduledFor: addDays(today, 6), visitedAt: null,
       status: "scheduled", overallScore: null, notes: "", recommendations: "", scores: [],
     },
@@ -489,7 +487,6 @@ export function summarizePlan(plan) {
   for (const a of plan.attendance) attByStatus[a.status] = (attByStatus[a.status] ?? 0) + 1;
   return {
     counts: {
-      associations: 1,
       mosques: plan.mosques.length,
       mosque_features: plan.mosques.length * (plan.mosques[0].featuresOn.length + plan.mosques[0].featuresOff.length),
       halaqahs_new: plan.halaqat.filter((h) => !h.existingTeacherId).length,

@@ -3,6 +3,7 @@ import { logServerError } from "@/lib/dev-error-log";
 import { buildFeesCsv } from "@/lib/fees";
 import { listFees } from "@/lib/fees-db";
 import { feesGate } from "@/lib/fees-api";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 
 /** تصدير CSV للمستحقات بنفس مرشّحات القائمة (?halaqah=&status=&period=) — جامع المسار فقط. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       status: query.get("status"),
       period: query.get("period"),
     });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = riyadhTodayISO();
     return new Response(buildFeesCsv(fees), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

@@ -51,7 +51,7 @@ export function BackButton({
 
   const colors =
     tone === "onDark"
-      ? "border-white/25 text-sand/90 hover:bg-white/10 hover:text-white"
+      ? "border-white/25 text-white/80 hover:bg-white/10 hover:text-white"
       : "border-border bg-surface text-foreground hover:bg-muted";
 
   return (

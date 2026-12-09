@@ -1,19 +1,48 @@
 "use client";
 
 import { InstallBanner } from "@/components/install-banner";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AuthCard, AuthShell } from "./auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authDivider,
+  authDividerLine,
+  authError,
+  authEyeButton,
+  authField,
+  authFieldIcon,
+  authH1,
+  authLabel,
+  authLink,
+  authMuted,
+  authPrimary,
+  authSecondaryBtn,
+} from "./auth-shell";
+import { Button } from "./ui";
 import { BrandLockup } from "./brand";
 import { RoleSwitcherList } from "./role-switcher";
 import { BackButton } from "./back-button";
 import { BellIcon, EyeIcon, EyeOffIcon, UserIcon } from "./icons";
 import { RoleBottomNav, RoleSidebar, type RoleNavItem } from "./role-shell-nav";
+import { StudentNavProvider } from "./student-nav-context";
+import { studentBadge, studentIcon } from "./student-nav-ui";
+import {
+  isChildStudent,
+  primaryItems,
+  primaryKeyForPath,
+  titleForPath,
+  type PrimaryKey,
+  type StudentNavCtx,
+} from "@/lib/student-nav";
 
 export type StudentSession = { id: string; name: string; halaqahName: string };
 export type StudentNavItem = RoleNavItem;
+
+const DEFAULT_NAV_CTX: StudentNavCtx = { stage: null, classmatesEnabled: false };
 
 type StudentContextValue = { student: StudentSession; logout: () => Promise<void> };
 const StudentContext = createContext<StudentContextValue | null>(null);
@@ -34,19 +63,13 @@ export function useStudentLogout(): () => Promise<void> {
  * إن لم يكن مسجّلاً — وإلا الهيكل الكامل (قائمة جانبية + شريط علوي على
  * الكمبيوتر، شريط تنقّل سفلي على الجوال) بنفس هوية هيكل المعلّم (STEP 58).
  */
-export function StudentGate({
-  nav: baseNav,
-  classmatesItem,
-  children,
-}: {
-  nav: StudentNavItem[];
-  /** يظهر في القائمة فقط حين يفعّل معلّم الحلقة ميزة الزملاء */
-  classmatesItem?: StudentNavItem;
-  children: React.ReactNode;
-}) {
+export function StudentGate({ children }: { children: React.ReactNode }) {
   const [student, setStudent] = useState<StudentSession | null>(null);
-  const [classmatesEnabled, setClassmatesEnabled] = useState(false);
+  // سياق التنقّل مربوط بالطالب الذي جُلب له: قبل وصوله لا تُرسم عناصر القائمة
+  // (فلا يرى الطفل قائمة الكبير لحظةً)، وتبدّل الطالب يعيده تلقائياً لـ«لم يصل بعد»
+  const [loadedNav, setLoadedNav] = useState<{ forId: string; ctx: StudentNavCtx } | null>(null);
   const [checking, setChecking] = useState(true);
+  const pathname = usePathname();
 
   useEffect(() => {
     let cancelled = false;
@@ -70,24 +93,39 @@ export function StudentGate({
   useEffect(() => {
     if (studentId === null) return;
     let cancelled = false;
-    fetch("/api/student/classmates/status")
-      .then((res) => (res.ok ? res.json() : { enabled: false }))
-      .then((data: { enabled?: boolean }) => {
-        if (!cancelled) setClassmatesEnabled(data.enabled === true);
+    fetch("/api/student/nav-context")
+      .then((res) => (res.ok ? res.json() : DEFAULT_NAV_CTX))
+      .then((data: Partial<StudentNavCtx>) => {
+        if (!cancelled) {
+          setLoadedNav({ forId: studentId, ctx: { stage: data.stage ?? null, classmatesEnabled: data.classmatesEnabled === true } });
+        }
       })
       .catch(() => {
-        if (!cancelled) setClassmatesEnabled(false);
+        // فشل الجلب: نرجع للافتراضي (طالب كبير) بدل قائمة فارغة
+        if (!cancelled) setLoadedNav({ forId: studentId, ctx: DEFAULT_NAV_CTX });
       });
     return () => {
       cancelled = true;
     };
   }, [studentId]);
 
-  // قبل «الإعدادات» (آخر عنصر)؛ ما زاد على خانات الشريط السفلي يصل عبر «المزيد»
-  const nav =
-    classmatesEnabled && classmatesItem
-      ? [...baseNav.slice(0, -1), classmatesItem, ...baseNav.slice(-1)]
-      : baseNav;
+  const navReady = loadedNav !== null && loadedNav.forId === studentId;
+  const navCtx = navReady ? loadedNav.ctx : DEFAULT_NAV_CTX;
+
+  // القائمة الأساسية من سجل lib/student-nav.ts (حدّ أقصى 5 عناصر: لا ورقة «مزيد» سفلية أبداً،
+  // و«المزيد» رابط عادي لصفحته)
+  const items = useMemo<(RoleNavItem & { key: PrimaryKey })[]>(
+    () =>
+      (navReady ? primaryItems(navCtx) : []).map((item) => ({
+        key: item.key,
+        href: item.href,
+        label: item.label,
+        desc: item.desc,
+        icon: studentIcon(item.icon),
+        badge: studentBadge(item.badge),
+      })),
+    [navReady, navCtx],
+  );
 
   const logout = useCallback(async () => {
     await fetch("/api/student-auth/logout", { method: "POST" });
@@ -106,44 +144,58 @@ export function StudentGate({
     return <StudentLogin onAuthenticated={setStudent} />;
   }
 
+  const activeKey = primaryKeyForPath(pathname, navCtx);
+  const isActive = (item: RoleNavItem) => (item as RoleNavItem & { key: PrimaryKey }).key === activeKey;
+
   return (
     <StudentContext.Provider value={{ student, logout }}>
-      <div className="flex min-h-full flex-1">
-        <RoleSidebar
-          nav={nav}
-          homeHref="/student"
-          brandContext="وردي"
-          user={{ name: student.name, sub: student.halaqahName || "وردي" }}
-          fallbackInitial="ط"
-          onLogout={logout}
-        />
+      <StudentNavProvider value={navReady ? navCtx : null}>
+        <div className="flex min-h-full flex-1">
+          <RoleSidebar
+            nav={items}
+            isActive={isActive}
+            homeHref="/student"
+            brandContext="وردي"
+            user={{ name: student.name, sub: student.halaqahName || "وردي" }}
+            fallbackInitial="ط"
+            onLogout={logout}
+          />
 
-        <div className="min-w-0 flex-1 pb-20 md:pb-0 md:mr-64">
-          <TopBar nav={nav} student={student} onLogout={logout} />
-          <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 md:px-8">
-            <InstallBanner />
-            {children}
-          </main>
+          <div className="min-w-0 flex-1 pb-28 md:pb-0 md:mr-64">
+            <TopBar student={student} onLogout={logout} />
+            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 md:px-8">
+              <InstallBanner />
+              {children}
+            </main>
+          </div>
+
+          {navReady && (
+            <RoleBottomNav
+              nav={items}
+              homeHref="/student"
+              sheetId="student-more-sheet"
+              isActive={isActive}
+              size={isChildStudent(navCtx) ? "lg" : "md"}
+            />
+          )}
         </div>
-
-        <RoleBottomNav nav={nav} homeHref="/student" sheetId="student-more-sheet" />
-      </div>
+      </StudentNavProvider>
     </StudentContext.Provider>
   );
 }
 
 /**
  * الشريط العلوي (على كل الأحجام — تحت md وحده BottomNav يغطي التنقّل
- * الأساسي أيضاً): عنوان الصفحة الحالية (من nav حسب المسار)، اسم الطالب
+ * الأساسي أيضاً): عنوان الصفحة الحالية (من titleForPath حسب المسار)، اسم الطالب
  * وحلقته، جرس الإشعارات → الإعدادات، وأفاتار قابل للنقر يفتح قائمة
  * صغيرة "الإعدادات"/"تسجيل خروج" — هذا الأفاتار هو منفذ الجوال الوحيد
  * الصريح للإعدادات وتسجيل الخروج (بدل استبدال أحد الروابط الخمسة
  * بالشريط السفلي، فتبقى كلها بمكانها ويُضاف منفذ واضح بدلاً من تحميل
  * جرس الإشعارات معنى مزدوجاً STEP 58).
  */
-function TopBar({ nav, student, onLogout }: { nav: StudentNavItem[]; student: StudentSession; onLogout: () => void }) {
+function TopBar({ student, onLogout }: { student: StudentSession; onLogout: () => void }) {
   const pathname = usePathname();
-  const active = nav.find((item) => (item.href === "/student" ? pathname === "/student" : pathname.startsWith(item.href))) ?? nav[0];
+  const active = titleForPath(pathname);
   const initial = (student.name || "ط").trim().charAt(0);
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -163,7 +215,7 @@ function TopBar({ nav, student, onLogout }: { nav: StudentNavItem[]; student: St
       <div className="flex items-center gap-3 px-4 py-3 md:px-8">
         <BackButton />
         <div className="min-w-0">
-          <h1 className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.label}</h1>
+          <p className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.title}</p>
           {active.desc && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.desc}</p>}
         </div>
 
@@ -229,6 +281,7 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
   const googleError = searchParams.get("googleError");
   // تعبئة مسبقة من مبدّل الأدوار (M5) عند تحويل المستخدم لإثبات كلمة مرور الطالب
   const [username, setUsername] = useState(searchParams.get("username") ?? "");
+  const userHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -261,30 +314,29 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
     }
   }
 
-  const field =
-    "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+  const field = `${authField} pr-11`;
 
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-black text-white">وردي</h1>
-      <p className="mb-6 text-center text-sm text-white/60">
+      <h1 className={`${authH1} mb-1`}>وردي</h1>
+      <p className={`mb-6 text-center ${authMuted}`}>
         سجّل حفظك ومراجعتك، ويصل معلّمك أنك أنجزت ورد اليوم.
       </p>
 
       <AuthCard>
         {googleError && (
-          <p className="mb-3 text-center text-sm text-destructive-light">
+          <p role="alert" className={`${authError} mb-3 text-center`}>
             {GOOGLE_ERROR_MESSAGES[googleError] ?? GOOGLE_ERROR_MESSAGES.failed}
           </p>
         )}
 
         {googleError === "not_linked" && (
-          <p className="mb-3 text-center text-xs text-white/70">
+          <p className="mb-3 text-center text-sm text-muted-foreground">
             إذا كنت معلّماً، ادخل من{" "}
-            <Link href="/login" className="font-semibold text-white hover:underline">
+            <Link href="/login" className={authLink}>
               صفحة المعلّمين
             </Link>
           </p>
@@ -292,35 +344,37 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
 
         <a
           href="/api/student-auth/google/link/start?mode=login"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/10"
+          className={authSecondaryBtn}
         >
           <GoogleIcon />
           الدخول بحساب Google
         </a>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-white/40">
-          <span className="h-px flex-1 bg-white/15" />
+        <div className={authDivider}>
+          <span className={authDividerLine} />
           أو
-          <span className="h-px flex-1 bg-white/15" />
+          <span className={authDividerLine} />
         </div>
 
-        <form onSubmit={submit} className="space-y-3">
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">اسم المستخدم</span>
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block">
+            <span className={authLabel}>اسم المستخدم</span>
             <div className="relative">
               <input
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(userHint.clean(e.target.value))}
                 autoComplete="username"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
-              <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <UserIcon size={18} className={authFieldIcon} />
             </div>
+            <UsernameHint show={userHint.stripped} />
           </label>
 
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">كلمة المرور</span>
+          <label className="block">
+            <span className={authLabel}>كلمة المرور</span>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -328,37 +382,38 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/50 transition-colors duration-200 hover:text-white"
+                className={authEyeButton}
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
 
-          {error && <p className="text-sm text-destructive-light">{error}</p>}
+          {error && (
+            <p role="alert" className={authError}>
+              {error}
+            </p>
+          )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-          >
+          <Button type="submit" disabled={busy} className={authPrimary}>
             {busy ? "لحظة…" : "دخول"}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-white/60">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           لا تملك حساباً؟ اطلب من معلّم حلقتك أن ينشئ لك اسم مستخدم وكلمة مرور.
         </p>
-        <p className="mt-2 text-center text-xs text-white/60">
+        <p className="mt-1 text-center text-sm text-muted-foreground">
           أنت معلّم؟{" "}
-          <Link href="/login" className="font-semibold text-white hover:underline">
+          <Link href="/login" className={authLink}>
             ادخل من صفحة المعلّمين
           </Link>
         </p>

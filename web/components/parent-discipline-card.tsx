@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SectionTitle, SurfaceCard } from "@/components/ds";
 import { eventLabel, type DisciplineEventKind } from "@/lib/discipline";
 
 /*
@@ -40,20 +41,22 @@ export function ParentDisciplineCard({ child }: { child: ChildRef }) {
   if (events === null || events.length === 0) return null;
 
   return (
-    <section className="space-y-2">
-      <h2 className="text-sm font-semibold text-stone-700">الانضباط والمتابعة</h2>
-      <ul className="space-y-2">
-        {events.map((event) => (
-          <li key={event.id} className="rounded-2xl border border-stone-200 bg-white p-3.5">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-stone-800">{eventLabel(event.kind, event.level)}</span>
-              <span className="tabular text-xs text-stone-500">{event.createdAt.slice(0, 10)}</span>
-            </div>
-            {event.reason && <p className="text-sm text-stone-600">{event.reason}</p>}
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-stone-400">للتواصل والتفاصيل، راجع معلّم الحلقة.</p>
+    <section aria-labelledby="parent-discipline-title">
+      <SectionTitle id="parent-discipline-title">الانضباط والمتابعة</SectionTitle>
+      <SurfaceCard padding="xs">
+        <ul className="divide-y divide-border">
+          {events.map((event) => (
+            <li key={event.id} className="px-3 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-foreground">{eventLabel(event.kind, event.level)}</span>
+                <span className="tabular text-xs text-muted-foreground">{event.createdAt.slice(0, 10)}</span>
+              </div>
+              {event.reason && <p className="mt-1 text-sm text-muted-foreground">{event.reason}</p>}
+            </li>
+          ))}
+        </ul>
+      </SurfaceCard>
+      <p className="mt-2 text-xs text-muted-foreground">للتواصل والتفاصيل، راجع معلّم الحلقة.</p>
     </section>
   );
 }

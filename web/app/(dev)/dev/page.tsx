@@ -1,6 +1,7 @@
 "use client";
 
-import { Card } from "@/components/ui";
+import { SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevHeader, DevLoadError, DevLoading } from "@/components/dev/parts";
 import { useApi } from "@/components/mosque/use-api";
 import { AreaChart, BarChart, Donut, HBarChart, Panel, TONES } from "@/components/charts";
 import { safePct, type CategoryPoint, type DailyPoint } from "@/lib/chart-series";
@@ -29,35 +30,39 @@ type Overview = {
 export default function DevOverviewPage() {
   const { data, loading, status } = useApi<Overview>("/api/dev/overview");
 
-  if (loading) return <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>;
+  if (loading) return <DevLoading />;
   if (!data) {
     return (
-      <Card className="p-4 text-sm text-destructive">
-        {status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}
-      </Card>
+      <DevLoadError>{status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}</DevLoadError>
     );
   }
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">نظرة عامة</h1>
-        <p className="text-sm text-muted-foreground">نشاط المنصة — قاعدة البيانات {data.dbName}</p>
-      </div>
+      <DevHeader title="نظرة عامة" sub={`نشاط المنصة — قاعدة البيانات ${data.dbName}`} />
 
-      {data.charts && <DevChartsSection charts={data.charts} />}
+      {data.charts && (
+        <section aria-labelledby="overview-charts">
+          <SectionTitle id="overview-charts">اتجاه المنصة</SectionTitle>
+          <DevChartsSection charts={data.charts} />
+        </section>
+      )}
 
-      <Card className="p-4">
-        <h2 className="mb-2 text-sm font-semibold">آخر نشر</h2>
-        {data.deploy.commitSha ? (
-          <p className="text-sm text-muted-foreground" dir="ltr">
-            <span className="font-mono">{data.deploy.commitSha.slice(0, 10)}</span>
-            {data.deploy.commitMessage ? ` — ${data.deploy.commitMessage}` : ""}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">لا يوجد معلومات نشر بهذه البيئة (ليست Vercel أو بلا متغيراتها).</p>
-        )}
-      </Card>
+      <section aria-labelledby="overview-deploy">
+        <SectionTitle id="overview-deploy">آخر نشر</SectionTitle>
+        <SurfaceCard className="p-4">
+          {data.deploy.commitSha ? (
+            <p className="text-sm text-muted-foreground" dir="ltr">
+              <span className="font-mono">{data.deploy.commitSha.slice(0, 10)}</span>
+              {data.deploy.commitMessage ? ` — ${data.deploy.commitMessage}` : ""}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              لا يوجد معلومات نشر بهذه البيئة (ليست Vercel أو بلا متغيراتها).
+            </p>
+          )}
+        </SurfaceCard>
+      </section>
     </div>
   );
 }

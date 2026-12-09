@@ -87,21 +87,21 @@ export function ReviewSegmentsField({
       </legend>
 
       {tracks && (
-        <p className="text-xs text-stone-400">
+        <p className="text-xs text-muted-foreground">
           {termsText ?? reviewTrackTermsText(DEFAULT_REVIEW_TRACK_CONFIG)} — التصنيف اختياري.
         </p>
       )}
 
       {segments.length === 0 && (
-        <p className="text-xs text-stone-400">لا مراجعة اليوم — اضغط «أضف مقطع مراجعة» لو راجعت.</p>
+        <p className="text-xs text-muted-foreground">لا مراجعة اليوم — اضغط «أضف مقطع مراجعة» لو راجعت.</p>
       )}
 
       <div className="space-y-3">
         {segments.map((segment, i) => (
-          <div key={i} className="rounded-xl border border-stone-100 bg-stone-50/50 p-3">
+          <div key={i} className="rounded-xl border border-border bg-muted/50 p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-stone-500">مقطع {i + 1}</span>
+                <span className="text-xs font-semibold text-muted-foreground">مقطع {i + 1}</span>
                 {tracks && onTracksChange && (
                   <ReviewTrackSelect
                     id={`review-track-${i}`}
@@ -114,7 +114,7 @@ export function ReviewSegmentsField({
               <button
                 type="button"
                 onClick={() => removeSegment(i)}
-                className="cursor-pointer rounded-md p-1 text-stone-400 transition-colors duration-200 hover:bg-destructive-soft hover:text-destructive"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 hover:bg-destructive-soft hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label={`حذف مقطع ${i + 1}`}
               >
                 <CloseIcon size={16} />
@@ -135,14 +135,14 @@ export function ReviewSegmentsField({
         type="button"
         onClick={addSegment}
         disabled={segments.length >= MAX_REVIEW_SEGMENTS}
-        className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-stone-300 py-2.5 text-sm font-medium text-stone-500 transition-colors duration-200 hover:border-accent/60 hover:bg-accent-soft/50 hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-2.5 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:border-accent/60 hover:bg-accent-soft/50 hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
       >
         <PlusIcon size={16} />
         أضف مقطع مراجعة {segments.length > 0 && `(${segments.length}/${MAX_REVIEW_SEGMENTS})`}
       </button>
 
       {pagesTotal !== null && pagesTotal > 0 && (
-        <p className="tabular text-xs text-stone-400">≈ {pagesTotal} صفحة إجمالاً</p>
+        <p className="tabular text-xs text-muted-foreground">≈ {pagesTotal} صفحة إجمالاً</p>
       )}
     </fieldset>
   );

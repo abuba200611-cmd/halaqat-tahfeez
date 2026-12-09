@@ -84,6 +84,8 @@ describe("consumeParentLinkToken — لمرة واحدة وبصلاحية", () =
     expect(text).toContain("used_at IS NULL");
     expect(text).toContain("expires_at > now()");
     expect(text).toContain("INSERT INTO parent_children");
+    // طالب محذوف ناعماً لا يُربط ولا يُستهلك رمزه (كما في peek)
+    expect(text).toContain("s.deleted_at IS NULL");
     expect(values).toContain(hashParentToken("raw-token"));
     expect(values).not.toContain("raw-token");
   });

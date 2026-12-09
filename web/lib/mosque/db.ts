@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import { toLatinDigits } from "@/lib/latin-input";
 import { ensureMosqueAdminIdentity, syncMosqueAdminUserHandle } from "@/lib/identity";
 import { FEATURES, type Feature } from "./features";
 import { MAX_PHOTOS_PER_MOSQUE, type TagKind } from "./archive";
@@ -86,10 +87,6 @@ export async function getHalaqah(id: number): Promise<Halaqah | null> {
   return row ? rowToHalaqah(row) : null;
 }
 
-export type LinkHalaqahResult =
-  | { ok: true; alreadyLinked: boolean; halaqah: Halaqah }
-  | { ok: false; reason: "invalid" | "conflict" };
-
 /**
  * يربط حلقة بجامع بتحديث halaqahs.mosque_id مباشرة (لا جدول روابط). الشرط
  * `mosque_id IS NULL` ذرّي: يتغلّب على سباق ربطين متزامنين ويمنع نقل حلقة
@@ -106,34 +103,6 @@ export async function attachHalaqahToMosque(
   const rows = await db().sql`SELECT mosque_id FROM halaqahs WHERE id = ${halaqahId}`;
   if (!rows[0]) return "missing";
   return rows[0].mosque_id === mosqueId ? "already" : "conflict";
-}
-
-/**
- * يربط حلقة حقيقية بجامع عبر رمز دعوة طلابها (إضافة يدوية من المدير) —
- * لا صف يُنشأ، فقط halaqahs.mosque_id. idempotent لنفس الجامع، ورفض لحلقة
- * مربوطة أصلاً بجامع آخر.
- */
-export async function linkHalaqahByInviteCode(mosqueId: number, inviteCode: string): Promise<LinkHalaqahResult> {
-  const rows = await db().sql`
-    SELECT h.id, h.mosque_id, h.name AS halaqah_name, h.created_at,
-           COALESCE((
-             SELECT string_agg(t.teacher_name, '، ' ORDER BY (t.role = 'supervisor') DESC)
-             FROM teachers t WHERE t.halaqah_id = h.id AND t.teacher_name != ''
-           ), '') AS teacher_names
-    FROM halaqahs h
-    WHERE h.invite_code = ${inviteCode}
-  `;
-  const row = rows[0];
-  if (!row) return { ok: false, reason: "invalid" };
-  const halaqah = rowToHalaqah(row);
-
-  const outcome = await attachHalaqahToMosque(mosqueId, halaqah.id);
-  if (outcome === "conflict" || outcome === "missing") return { ok: false, reason: "conflict" };
-  return {
-    ok: true,
-    alreadyLinked: outcome === "already",
-    halaqah: { ...halaqah, mosqueId },
-  };
 }
 
 export type JoinMosqueResult =
@@ -243,6 +212,50 @@ export async function addMosqueRegistration(
   return Number(rows[0].id);
 }
 
+/** رقم هاتف مطبَّع للمقارنة: أرقام لاتينية فقط (يزيل المسافات والرموز و+). */
+export function normalizeRegistrationPhone(phone: string): string {
+  return toLatinDigits(phone).replace(/\D/g, "");
+}
+
+/** اسم مطبَّع للمقارنة: بلا تشكيل/تطويل، همزات الألف موحّدة، مسافات مفردة. */
+export function normalizeRegistrationName(name: string): string {
+  return name
+    .replace(/[ً-ٰٟـ]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * تسجيل سابق معلّق/بالانتظار في نفس الجامع بنفس الهاتف المطبَّع **ونفس الاسم** خلال
+ * آخر 24 ساعة (يمنع تكرار الإرسال العام). الهاتف وحده لا يكفي: إخوة يُسجَّلون من رقم
+ * ولي أمر واحد. بلا هاتف لا يُعدّ تكراراً.
+ */
+export async function findRecentDuplicateRegistration(
+  mosqueId: number,
+  phone: string,
+  name: string,
+): Promise<{ id: number; status: "pending" | "waitlisted" } | null> {
+  const wanted = normalizeRegistrationPhone(phone);
+  const wantedName = normalizeRegistrationName(name);
+  if (!wanted || !wantedName) return null;
+  const rows = await db().sql`
+    SELECT id, name, phone, status FROM mosque_registrations
+    WHERE mosque_id = ${mosqueId} AND status IN ('pending', 'waitlisted')
+      AND created_at > now() - interval '24 hours'
+    ORDER BY created_at DESC LIMIT 500
+  `;
+  const hit = rows.find(
+    (r) =>
+      normalizeRegistrationPhone(String(r.phone ?? "")) === wanted &&
+      normalizeRegistrationName(String(r.name ?? "")) === wantedName,
+  );
+  return hit ? { id: Number(hit.id), status: hit.status as "pending" | "waitlisted" } : null;
+}
+
 export async function listMosqueRegistrations(mosqueId: number): Promise<MosqueRegistration[]> {
   const rows = await db().sql`
     SELECT id, mosque_id, name, phone, status, halaqah_id, student_id, created_at, assigned_at
@@ -267,25 +280,32 @@ export async function getMosqueRegistration(id: number): Promise<MosqueRegistrat
 export async function claimRegistration(id: number, halaqahId: number): Promise<boolean> {
   const rows = await db().sql`
     UPDATE mosque_registrations
-    SET status = 'assigned', halaqah_id = ${halaqahId}, assigned_at = now(),
-        waitlist_order = NULL, waitlisted_at = NULL
+    SET status = 'assigned', halaqah_id = ${halaqahId}, assigned_at = now()
     WHERE id = ${id} AND status IN ('pending', 'waitlisted')
     RETURNING id
   `;
   return rows.length > 0;
 }
 
-/** يربط التسجيل الموزَّع بالطالب الحقيقي الذي أُنشئ بالحلقة */
+/** يربط التسجيل الموزَّع بالطالب الحقيقي الذي أُنشئ بالحلقة، ويمسح ترتيب الانتظار (لم يعد منتظراً) */
 export async function setRegistrationStudent(id: number, studentId: string): Promise<void> {
-  await db().sql`UPDATE mosque_registrations SET student_id = ${studentId} WHERE id = ${id}`;
-}
-
-/** يتراجع عن الحجز (فشل إنشاء الطالب بالحلقة) فيعود التسجيل بانتظار التوزيع */
-export async function releaseRegistration(id: number): Promise<void> {
   await db().sql`
     UPDATE mosque_registrations
-    SET status = 'pending', halaqah_id = NULL, student_id = NULL, assigned_at = NULL
+    SET student_id = ${studentId}, waitlist_order = NULL, waitlisted_at = NULL
     WHERE id = ${id}
+  `;
+}
+
+/**
+ * يتراجع عن الحجز (فشل إنشاء الطالب بالحلقة) فيعود التسجيل لحالته السابقة:
+ * المنتظر يبقى منتظراً بترتيبه ووقته (الحجز لا يمسحهما)، وغيره بانتظار التوزيع.
+ */
+export async function releaseRegistration(id: number, previousStatus: "pending" | "waitlisted" = "pending"): Promise<void> {
+  await db().sql`
+    UPDATE mosque_registrations
+    SET status = ${previousStatus === "waitlisted" ? "waitlisted" : "pending"},
+        halaqah_id = NULL, student_id = NULL, assigned_at = NULL
+    WHERE id = ${id} AND status = 'assigned'
   `;
 }
 
@@ -303,7 +323,9 @@ export async function upsertMosqueAdmin(mosqueId: number, username: string, pass
     const rows = await client.query(
       `INSERT INTO mosque_admins (mosque_id, username, password_hash)
        VALUES ($1, $2, $3)
-       ON CONFLICT (mosque_id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash
+       ON CONFLICT (mosque_id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash,
+         session_version = CASE WHEN mosque_admins.password_hash IS DISTINCT FROM excluded.password_hash
+                                THEN mosque_admins.session_version + 1 ELSE mosque_admins.session_version END
        RETURNING id, username`,
       [mosqueId, username, passwordHash],
     );

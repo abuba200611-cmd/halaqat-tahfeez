@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Empty } from "@/components/ui";
+import { EmptyState, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
+import { useStudentNav } from "@/components/student-nav-context";
+import { isChildStudent } from "@/lib/student-nav";
+import { StudentWardsTabs } from "@/components/student-wards-tabs";
 import { WardInputByUnit, EMPTY_WARD_HIFZ, describeWardHifz, isWardHifzTouched, wardHifzBody, type WardHifzFormValue } from "@/components/ward-input-by-unit";
 import { ReviewSegmentsField } from "@/components/review-segments-field";
 import { WardListItem } from "@/components/ward-list";
@@ -62,6 +66,8 @@ export default function StudentLogPage() {
   const editParam = searchParams.get("edit");
   const formRef = useRef<HTMLDivElement>(null);
   const { logs, loadingLogs, reload, reviewTrackConfig, unit } = useStudentWards();
+  const nav = useStudentNav();
+  const child = nav ? isChildStudent(nav) : false;
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingDate, setEditingDate] = useState<string | null>(null);
@@ -260,130 +266,156 @@ export default function StudentLogPage() {
     void send(false);
   }
 
-  const field =
-    "tabular mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm outline-none transition-colors duration-200 focus-visible:border-accent focus-visible:bg-white";
+  const field = `tabular mt-1.5 w-full rounded-xl border border-border bg-background px-3 text-foreground transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+    child ? "min-h-14 text-lg" : "min-h-12 text-base"
+  }`;
+  const label = `block font-medium text-foreground ${child ? "text-base" : "text-[13px]"}`;
+  const hint = `mt-1 block text-muted-foreground ${child ? "text-sm" : "text-xs"}`;
 
   const recent = logs.slice(0, 5);
 
   return (
     <div className="space-y-5">
-      <div ref={formRef} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-        {editingId !== null && (
-          <div className="mb-3 flex items-center justify-between rounded-xl bg-accent-soft px-3 py-1.5 text-xs text-accent-ink">
-            <span>تعديل ورد يوم {editingDate}</span>
-            <button type="button" onClick={resetForm} className="cursor-pointer font-semibold underline hover:no-underline">
-              إلغاء التعديل
-            </button>
-          </div>
-        )}
-        <form onSubmit={submit} className="space-y-4">
-          <WardInputByUnit unit={unit} value={hifz} onChange={setHifz} error={hifzInfo.error} />
-
-          <ReviewSegmentsField
-            label="المراجعة"
-            icon={<CalendarIcon size={16} />}
-            colorClass="text-accent-ink"
-            segments={reviewSegments}
-            onChange={setReviewSegments}
-            segmentErrors={reviewInfo.errors}
-            pagesTotal={reviewInfo.pagesTotal}
-            tracks={reviewTrackConfig.enabled ? reviewTracks : undefined}
-            onTracksChange={reviewTrackConfig.enabled ? setReviewTracks : undefined}
-            suggestFor={reviewTrackConfig.enabled ? (_, segment) => suggestTrackFor(segment) : undefined}
-            labels={trackLabels}
-            termsText={trackTerms}
-          />
-
-          <label className="block">
-            <span className="text-xs text-stone-500">راجعت مع زميل؟ (اختياري)</span>
-            <select
-              value={buddyId}
-              onChange={(e) => setBuddyId(e.target.value)}
-              className={field}
-            >
-              <option value="">بلا زميل</option>
-              {mates.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-            {editingId !== null && editingBuddy && (
-              <span className="mt-1 block text-xs text-stone-400">
-                {editingBuddy.status === "confirmed" && "✓ أكّد الزميل المراجعة معك"}
-                {editingBuddy.status === "pending" && "بانتظار تأكيد الزميل"}
-                {editingBuddy.status === "declined" && "رفض الزميل — اختر غيره أو احذفه"}
-              </span>
-            )}
-          </label>
-
-          <label className="block">
-            <span className="text-xs text-stone-500">ملاحظة (اختياري)</span>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              maxLength={500}
-              placeholder="مثال: تعثّرت في آخر صفحة"
-              className={field}
-            />
-          </label>
-
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          {duplicate && (
-            <div role="alert" className="space-y-2 rounded-xl border border-accent bg-accent-soft p-3.5">
-              <p className="text-sm font-semibold text-accent-ink">
-                سجّل معلّمك ورداً لك هذا اليوم بالفعل{duplicate.summary ? `: ${duplicate.summary}` : ""}
-              </p>
-              <p className="text-xs text-muted-foreground">هل تريد إرسال ورد إضافي مع ذلك؟</p>
-              <div className="flex gap-2">
+      <header>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[38px]" : "text-[34px]"}`}>سجّل وردي</h1>
+        <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>سجّل حفظك ومراجعتك اليوم.</p>
+      </header>
+      <StudentWardsTabs />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <section aria-labelledby="log-form-title" ref={formRef} className="scroll-mt-4">
+          <SectionTitle id="log-form-title">{editingId !== null ? "تعديل الورد" : "ورد اليوم"}</SectionTitle>
+          <SurfaceCard padding="md">
+            {editingId !== null && (
+              <div className="mb-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-1.5 text-[13px] text-accent-ink">
+                <span>تعديل ورد يوم {editingDate}</span>
                 <button
                   type="button"
-                  onClick={() => void send(true)}
-                  disabled={busy}
-                  className="min-h-11 flex-1 cursor-pointer rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={resetForm}
+                  className="min-h-11 cursor-pointer px-1 font-semibold underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  {busy ? "لحظة…" : "نعم، أرسل مع ذلك"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDuplicate(null)}
-                  disabled={busy}
-                  className="min-h-11 flex-1 cursor-pointer rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground underline hover:no-underline disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  رجوع
+                  إلغاء التعديل
                 </button>
               </div>
+            )}
+            <form onSubmit={submit} className="space-y-4">
+              <WardInputByUnit unit={unit} value={hifz} onChange={setHifz} error={hifzInfo.error} />
+
+              <ReviewSegmentsField
+                label="المراجعة"
+                icon={<CalendarIcon size={16} />}
+                colorClass="text-accent-ink"
+                segments={reviewSegments}
+                onChange={setReviewSegments}
+                segmentErrors={reviewInfo.errors}
+                pagesTotal={reviewInfo.pagesTotal}
+                tracks={reviewTrackConfig.enabled ? reviewTracks : undefined}
+                onTracksChange={reviewTrackConfig.enabled ? setReviewTracks : undefined}
+                suggestFor={reviewTrackConfig.enabled ? (_, segment) => suggestTrackFor(segment) : undefined}
+                labels={trackLabels}
+                termsText={trackTerms}
+              />
+
+              <label className="block">
+                <span className={label}>راجعت مع زميل؟ (اختياري)</span>
+                <select value={buddyId} onChange={(e) => setBuddyId(e.target.value)} className={field}>
+                  <option value="">بلا زميل</option>
+                  {mates.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+                {editingId !== null && editingBuddy && (
+                  <span className={hint}>
+                    {editingBuddy.status === "confirmed" && "✓ أكّد الزميل المراجعة معك"}
+                    {editingBuddy.status === "pending" && "بانتظار تأكيد الزميل"}
+                    {editingBuddy.status === "declined" && "رفض الزميل — اختر غيره أو احذفه"}
+                  </span>
+                )}
+              </label>
+
+              <label className="block">
+                <span className={label}>ملاحظة (اختياري)</span>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  maxLength={500}
+                  placeholder="مثال: تعثّرت في آخر صفحة"
+                  className={`${field} py-2.5`}
+                />
+              </label>
+
+              {error && <p className={`text-destructive ${child ? "text-base" : "text-sm"}`}>{error}</p>}
+              {duplicate && (
+                <div role="alert" className="space-y-2 rounded-xl border border-accent bg-accent-soft p-3.5">
+                  <p className={`font-semibold text-accent-ink ${child ? "text-base" : "text-sm"}`}>
+                    سجّل معلّمك ورداً لك هذا اليوم بالفعل{duplicate.summary ? `: ${duplicate.summary}` : ""}
+                  </p>
+                  <p className={`text-muted-foreground ${child ? "text-sm" : "text-xs"}`}>هل تريد إرسال ورد إضافي مع ذلك؟</p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={() => void send(true)}
+                      disabled={busy}
+                      className={`flex-1 rounded-xl px-3 font-semibold ${child ? "min-h-14 text-base" : "min-h-12"}`}
+                    >
+                      {busy ? "لحظة…" : "نعم، أرسل مع ذلك"}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setDuplicate(null)}
+                      disabled={busy}
+                      className={`flex-1 cursor-pointer rounded-xl px-3 font-semibold text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${
+                        child ? "min-h-14 text-base" : "min-h-12 text-sm"
+                      }`}
+                    >
+                      رجوع
+                    </button>
+                  </div>
+                </div>
+              )}
+              {sent && (
+                <p role="status" className={`text-success ${child ? "text-base" : "text-sm"}`}>
+                  {editingId !== null ? "تم حفظ التعديل ✓" : "تم إرسال وردك إلى معلّمك ✓"}
+                </p>
+              )}
+
+              <Button
+                type="submit"
+                disabled={submitDisabled}
+                className={`w-full rounded-xl px-3 font-bold ${child ? "min-h-14 text-lg" : "min-h-12 text-base"}`}
+              >
+                {busy ? "يُحفظ…" : editingId !== null ? "حفظ التعديل" : "أرسل وردي"}
+              </Button>
+              {editingId === null && (
+                <p className={`text-center text-muted-foreground ${child ? "text-sm" : "text-xs"}`}>
+                  سجّل حفظاً أو مراجعة أو كليهما، ثم أرسل.
+                </p>
+              )}
+            </form>
+          </SurfaceCard>
+        </section>
+
+        <section aria-labelledby="log-recent-title">
+          <SectionTitle id="log-recent-title">أورادي الأخيرة</SectionTitle>
+          {loadingLogs ? (
+            <div role="status" className="space-y-2">
+              <span className="sr-only">جارٍ التحميل…</span>
+              <Skeleton className="h-20" />
+              <Skeleton className="h-20" />
             </div>
+          ) : recent.length === 0 ? (
+            <EmptyState title="لم ترسل أي ورد بعد." />
+          ) : (
+            <ul className="space-y-2">
+              {recent.map((log) => (
+                <WardListItem key={log.id} log={log} onEdit={startEdit} onDelete={deleteLog} trackConfig={reviewTrackConfig} unit={unit} />
+              ))}
+            </ul>
           )}
-          {sent && <p className="text-sm text-success">{editingId !== null ? "تم حفظ التعديل ✓" : "تم إرسال وردك إلى معلّمك ✓"}</p>}
-
-          <button
-            type="submit"
-            disabled={submitDisabled}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-sm transition-shadow duration-200 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ background: "linear-gradient(90deg, #241B12, #000000)" }}
-          >
-            {busy ? "يُحفظ…" : editingId !== null ? "حفظ التعديل" : "أرسل وردي"}
-          </button>
-          {editingId === null && <p className="text-center text-xs text-stone-400">سجّل حفظاً أو مراجعة أو كليهما، ثم أرسل.</p>}
-        </form>
+        </section>
       </div>
-
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-stone-700">أورادي الأخيرة</h2>
-        {loadingLogs ? (
-          <p className="text-sm text-stone-400">جارٍ التحميل…</p>
-        ) : recent.length === 0 ? (
-          <Empty title="لم ترسل أي ورد بعد." />
-        ) : (
-          <ul className="space-y-2">
-            {recent.map((log) => (
-              <WardListItem key={log.id} log={log} onEdit={startEdit} onDelete={deleteLog} trackConfig={reviewTrackConfig} unit={unit} />
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

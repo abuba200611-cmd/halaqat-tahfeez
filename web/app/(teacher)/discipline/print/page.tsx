@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Button, Empty } from "@/components/ui";
+import { EmptyState, Skeleton } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { DisciplineDoc } from "@/components/discipline-doc";
 import { DISCIPLINE_NOTE_MAX, DOC_KIND_LABEL, docKindsForEvent, type DisciplineDocKind } from "@/lib/discipline";
 import type { DisciplineConfig, DisciplineEventKind } from "@/lib/discipline";
@@ -56,26 +57,41 @@ function PrintDoc() {
     };
   }, []);
 
-  if (failed) return <Empty title="تعذّر تحميل المستند." />;
-  if (!data) return <Empty title="جارٍ التحميل…" />;
+  if (failed) return <EmptyState title="تعذّر تحميل المستند." />;
+  if (!data) {
+    return (
+      <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
+        <Skeleton className="h-12" />
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
 
   const event = data.events.find((e) => e.id === eventId);
-  if (!event || !docKind) return <Empty title="المستند غير موجود." />;
+  if (!event || !docKind) return <EmptyState title="المستند غير موجود." />;
   if (!docKindsForEvent(event.kind as DisciplineEventKind, event.level).includes(docKind)) {
-    return <Empty title="هذا المستند غير متاح لهذا الحدث." />;
+    return <EmptyState title="هذا المستند غير متاح لهذا الحدث." />;
   }
 
   return (
-    <div className="space-y-4">
-      <div className="discipline-doc-print-hidden flex flex-wrap items-center justify-between gap-2">
-        <Link href="/discipline" className="text-sm text-accent-ink hover:underline">
-          ← العودة للانضباط
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">{DOC_KIND_LABEL[docKind]}</span>
-          <Button onClick={() => window.print()}>طباعة</Button>
+    <div className="space-y-5">
+      <header className="discipline-doc-print-hidden flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            href="/discipline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            ← العودة للانضباط
+          </Link>
+          <p className="text-[13px] text-muted-foreground">معاينة المستند قبل الطباعة</p>
         </div>
-      </div>
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-semibold text-muted-foreground">{DOC_KIND_LABEL[docKind]}</span>
+          <Button className="min-h-11 rounded-xl px-5" onClick={() => window.print()}>
+            طباعة
+          </Button>
+        </div>
+      </header>
 
       <DisciplineDoc
         doc={{

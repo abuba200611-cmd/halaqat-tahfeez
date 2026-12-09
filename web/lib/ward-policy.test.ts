@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReopen, canTeacherRecord, clampBackdateDays, findSameDayDuplicate, initialStatusFor } from "./ward-policy";
+import { canReopen, canTeacherRecord, clampBackdateDays, findSameDayDuplicate, initialStatusFor, wardDateError } from "./ward-policy";
 import { profileFor } from "./halaqah-stage";
 import type { SameDayWard } from "./ward-policy";
 
@@ -100,5 +100,22 @@ describe("clampBackdateDays — أقصى رجوع بالتاريخ ٣ أيام",
   it("نص رقمي أو كسر يُقرَّب للأسفل", () => {
     expect(clampBackdateDays("2")).toBe(2);
     expect(clampBackdateDays(2.9)).toBe(2);
+  });
+});
+
+describe("wardDateError — نافذة تاريخ الورد", () => {
+  const today = "2026-09-27";
+  it("يقبل اليوم والرجوع حتى ٣ أيام", () => {
+    expect(wardDateError("2026-09-27", today)).toBeNull();
+    expect(wardDateError("2026-09-24", today)).toBeNull();
+  });
+  it("يرفض الصيغة والتواريخ غير التقويمية", () => {
+    expect(wardDateError("2026-13-45", today)).toBe("تاريخ غير صحيح");
+    expect(wardDateError("2026-02-31", today)).toBe("تاريخ غير صحيح");
+    expect(wardDateError("abc", today)).toBe("تاريخ غير صحيح");
+  });
+  it("يرفض المستقبل والرجوع أكثر من ٣ أيام", () => {
+    expect(wardDateError("2026-09-28", today)).toMatch(/مستقبلي/);
+    expect(wardDateError("2026-09-23", today)).toMatch(/٣ أيام/);
   });
 });

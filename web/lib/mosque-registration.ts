@@ -6,7 +6,6 @@
 export const REG_MOSQUE_NAME_MAX = 100;
 export const REG_CITY_MAX = 60;
 export const REG_APPLICANT_MAX = 80;
-export const REG_ASSOCIATION_MAX = 100;
 export const REG_REASON_MAX = 300;
 
 export type MosqueRegistrationInput = {
@@ -17,9 +16,6 @@ export type MosqueRegistrationInput = {
   email: string;
   username: string;
   password: string;
-  associationName: string;
-  /** جمعية قائمة اختارها مقدّم الطلب (ربط معلّق حتى توافق عليه الجمعية) */
-  associationId?: number | null;
 };
 
 export type ParsedMosqueRegistration =
@@ -38,15 +34,6 @@ export function parseMosqueRegistrationBody(body: unknown): ParsedMosqueRegistra
   const username = str(raw.username).trim().toLowerCase();
   const password = str(raw.password);
   const confirm = str(raw.confirmPassword);
-  const associationName = str(raw.associationName).trim();
-  let associationId: number | null = null;
-  if (raw.associationId !== undefined && raw.associationId !== null && raw.associationId !== "") {
-    const n = Number(raw.associationId);
-    if (!Number.isSafeInteger(n) || n <= 0) {
-      return { ok: false, field: "associationId", error: "الجمعية المختارة غير صالحة" };
-    }
-    associationId = n;
-  }
 
   if (mosqueName.length < 2 || mosqueName.length > REG_MOSQUE_NAME_MAX) {
     return { ok: false, field: "mosqueName", error: `اسم الجامع من ٢ إلى ${REG_MOSQUE_NAME_MAX} حرفاً` };
@@ -66,12 +53,9 @@ export function parseMosqueRegistrationBody(body: unknown): ParsedMosqueRegistra
     return { ok: false, field: "password", error: "كلمة المرور من ٨ أحرف إلى ٢٠٠" };
   }
   if (password !== confirm) return { ok: false, field: "confirm", error: "تأكيد كلمة المرور غير مطابق" };
-  if (associationName.length > REG_ASSOCIATION_MAX) {
-    return { ok: false, field: "associationName", error: `اسم الجمعية حتى ${REG_ASSOCIATION_MAX} حرفاً` };
-  }
   return {
     ok: true,
-    value: { mosqueName, city, applicantName, phone, email, username, password, associationName, associationId },
+    value: { mosqueName, city, applicantName, phone, email, username, password },
   };
 }
 

@@ -108,7 +108,7 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
     items: [
       { icon: ChartIcon, title: "تقرير الابن", text: "حفظه وحضوره وتقييماته وإشعاراته في تقرير واحد محدّث لحظة بلحظة." },
       fromRegistry("whatsapp", MessageIcon),
-      { icon: BellIcon, title: "إشعارات الجوال", text: "إشعار فوري على جواله عند اعتماد الورد أو الغياب أو النتيجة." },
+      { icon: BellIcon, title: "إشعارات الجوال", text: "إشعار فوري على جواله عند اعتماد الورد أو تسجيل الغياب أو وصول رسالة." },
       fromRegistry("fees", ClipboardIcon),
       fromRegistry("discipline", BellIcon),
       fromRegistry("messaging", MessageIcon, "محادثة مباشرة مع معلّم ابنه نصاً فقط وبإشعارات فورية."),
@@ -131,20 +131,10 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
       fromRegistry("families", HomeIcon),
       fromRegistry("committees", UsersIcon, "لجان الجامع وأعضاؤها ومهامها بلوحة متابعة بسيطة."),
       fromRegistry("reports", ClipboardIcon),
+      fromRegistry("supervisor_visits", CalendarIcon),
       fromRegistry("archive", PlayIcon),
       fromRegistry("agent", HelpIcon),
       fromRegistry("integrations", ClipboardIcon),
-    ],
-  },
-  {
-    id: "association",
-    title: "للجمعية",
-    blurb: "صورة كاملة لأثر كل جوامعها",
-    items: [
-      { icon: ChartIcon, title: "مؤشرات كل الجوامع", text: "لوحة مؤشرات مجمّعة: حضور وحفظ واختبارات وتصاريح لكل جامع." },
-      { icon: ClipboardIcon, title: "تقارير مجمّعة", text: "تقرير واحد لأثر الجمعية كاملاً بتصدير CSV." },
-      fromRegistry("supervisor_visits", CalendarIcon),
-      { icon: UsersIcon, title: "ربط الجوامع", text: "ربط كل جامع بالجمعية بطلب وموافقة من الطرفين، بلا وسطاء." },
     ],
   },
   {
@@ -153,7 +143,7 @@ export const TOUR_GROUPS: readonly TourGroup[] = [
     blurb: "يعمل مع أدواتكم ويحمي بياناتكم",
     items: [
       { icon: ShuffleIcon, title: "الربط مع الأنظمة الأخرى", text: "تكامل مع كلاسيرا وخيركم لتبادل البيانات دون إدخال مزدوج." },
-      { icon: PlayIcon, title: "التطبيق على الجوال", text: "ثبّت السلام كتطبيق على الجوال يعمل بلا متجر تطبيقات." },
+      { icon: PlayIcon, title: "التطبيق على الجوال", text: "ثبّت «أثر» كتطبيق على الجوال يعمل بلا متجر تطبيقات." },
       { icon: EyeIcon, title: "الوضع الداكن", text: "مظهر داكن مريح للعين يتبع إعداد جهازك تلقائياً." },
       { icon: CheckCircleIcon, title: "صلاحيات لكل دور", text: "كل مستخدم يرى ما يخص دوره فقط، وبيانات القاصرين لا تُعرض للعامة." },
     ],
@@ -167,11 +157,6 @@ export const FAQ: readonly FaqItem[] = [
     q: "كيف أسجّل جامعي؟",
     a: "اضغط «ابدأ تسجيل جامعك» واملأ نموذج تسجيل الجامع باسمه ومدينته واسم مستخدم وكلمة مرور لمديره. بعد مراجعة الطلب والموافقة عليه تدخل بحساب مدير الجامع، وتنشئ حلقاتك وترسل لمعلّميك رموز الدعوة.",
     link: { href: "/register-mosque", label: "تسجيل جامع" },
-  },
-  {
-    q: "كيف أسجّل جمعيتي؟",
-    a: "من صفحة تسجيل الجمعيات: أرسل طلباً باسم الجمعية وبيانات مسؤولها. بعد الموافقة يُنشأ حساب مدير الجمعية، فتربطون الجوامع بالجمعية وتتابعون مؤشراتها وتقاريرها المجمّعة.",
-    link: { href: "/register-association", label: "تسجيل جمعية" },
   },
   {
     q: "كيف يدخل ولي الأمر؟",

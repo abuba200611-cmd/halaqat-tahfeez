@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/ui";
 import { useStudents } from "@/lib/store";
+import { useTeacherNav } from "@/components/teacher-nav-context";
 import { NOMINATION_STATUS_LABELS, juzRangeLabel, type NominationStatus } from "@/lib/mosque/exams";
 
 /*
@@ -37,6 +38,7 @@ type ExamsData = { types: ExamType[]; nominations: Nomination[]; sessions: Scori
 
 export default function TeacherExamsPage() {
   const { students, loading: studentsLoading } = useStudents();
+  const { hasMosque } = useTeacherNav();
   const [data, setData] = useState<{ key: string; data: ExamsData; status: number } | null>(null);
 
   useEffect(() => {
@@ -59,12 +61,7 @@ export default function TeacherExamsPage() {
   if (data.status === 404) {
     return (
       <Empty
-        title="الاختبارات غير مفعّلة لجامع حلقتك."
-        action={
-          <Link href="/join-mosque" className="text-sm text-accent-ink hover:underline">
-            ربط حلقتك بجامع من هنا
-          </Link>
-        }
+        title={hasMosque ? "الاختبارات غير مفعّلة لجامع حلقتك." : "الاختبارات غير متاحة لحلقتك حالياً."}
       />
     );
   }

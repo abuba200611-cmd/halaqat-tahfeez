@@ -12,14 +12,16 @@ import {
   parseVisitScoresBody,
   type VisitCriterion,
   type VisitScores,
+  type VisitorKind,
   type VisitStatus,
 } from "./supervisor-visits";
 
 /*
   B4 — الوصول لزيارات المشرفين (supervisor_visits ودرجات معاييرها). كل دالة
-  تقيّد الاستعلام بنطاق المستدعي (جامع، جمعية، حلقة) — لا ثقة بمعرّف من
-  العميل أبداً: مدير الجامع يصل بمعرّف جامعه من المسار، ومدير الجمعية
-  بمعرّف جمعيته من الجلسة، والمعلّم بحلقته من جلسته.
+  تقيّد الاستعلام بنطاق المستدعي (جامع، حلقة) — لا ثقة بمعرّف من العميل
+  أبداً: مدير الجامع يصل بمعرّف جامعه من المسار، والمعلّم بحلقته من جلسته.
+  عمودا visitor_kind وassociation_id يبقيان بالقاعدة: القراءة تعرض الصفوف
+  القديمة بزائر جمعية، والكتابة تُنشئ زيارات مدير الجامع فقط.
 */
 
 export async function getVisitCriteria(mosqueId: number): Promise<VisitCriterion[]> {
@@ -34,11 +36,10 @@ export async function setVisitCriteria(mosqueId: number, criteria: VisitCriterio
 
 export type VisitRow = {
   id: number;
-  associationId: number | null;
   mosqueId: number;
   halaqahId: number;
   halaqahName: string;
-  visitorKind: "association_admin" | "mosque_admin";
+  visitorKind: VisitorKind;
   visitorName: string;
   scheduledFor: string;
   visitedAt: string | null;
@@ -52,7 +53,6 @@ export type VisitRow = {
 function rowToVisit(r: Record<string, unknown>): VisitRow {
   return {
     id: Number(r.id),
-    associationId: r.association_id === null || r.association_id === undefined ? null : Number(r.association_id),
     mosqueId: Number(r.mosque_id),
     halaqahId: Number(r.halaqah_id),
     halaqahName: (r.halaqah_name as string) ?? "",
@@ -72,7 +72,7 @@ function rowToVisit(r: Record<string, unknown>): VisitRow {
 
 export async function listVisitsForMosque(mosqueId: number): Promise<VisitRow[]> {
   const rows = await db().sql`
-    SELECT v.id, v.association_id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
+    SELECT v.id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
            v.visitor_kind, v.visitor_name, v.scheduled_for, v.visited_at, v.status,
            v.overall_score, v.notes, v.recommendations, v.created_at
     FROM supervisor_visits v JOIN halaqahs h ON h.id = v.halaqah_id
@@ -82,26 +82,10 @@ export async function listVisitsForMosque(mosqueId: number): Promise<VisitRow[]>
   return rows.map(rowToVisit);
 }
 
-export async function listVisitsForAssociation(associationId: number): Promise<(VisitRow & { mosqueName: string })[]> {
-  const rows = await db().sql`
-    SELECT v.id, v.association_id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
-           v.visitor_kind, v.visitor_name, v.scheduled_for, v.visited_at, v.status,
-           v.overall_score, v.notes, v.recommendations, v.created_at, m.name AS mosque_name
-    FROM supervisor_visits v
-    JOIN halaqahs h ON h.id = v.halaqah_id
-    JOIN mosques m ON m.id = v.mosque_id
-    LEFT JOIN mosque_features mf ON mf.mosque_id = m.id AND mf.feature_key = 'supervisor_visits'
-    WHERE m.association_id = ${associationId} AND v.association_id = ${associationId}
-      AND COALESCE(mf.enabled, false) = true
-    ORDER BY v.scheduled_for DESC, v.id DESC
-  `;
-  return rows.map((r) => ({ ...rowToVisit(r), mosqueName: (r.mosque_name as string) ?? "" }));
-}
-
 /** المعلّم يرى الزيارات المنجزة لحلقته فقط — ملاحظات وتوصيات ودرجات */
 export async function listDoneVisitsForHalaqah(halaqahId: number): Promise<VisitRow[]> {
   const rows = await db().sql`
-    SELECT v.id, v.association_id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
+    SELECT v.id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
            v.visitor_kind, v.visitor_name, v.scheduled_for, v.visited_at, v.status,
            v.overall_score, v.notes, v.recommendations, v.created_at
     FROM supervisor_visits v JOIN halaqahs h ON h.id = v.halaqah_id
@@ -114,7 +98,7 @@ export async function listDoneVisitsForHalaqah(halaqahId: number): Promise<Visit
 /** زيارة داخل جامع معيّن — null لأي زيارة جامع آخر (لا يُكشف وجودها) */
 export async function getVisitForMosque(mosqueId: number, visitId: number): Promise<VisitRow | null> {
   const rows = await db().sql`
-    SELECT v.id, v.association_id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
+    SELECT v.id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
            v.visitor_kind, v.visitor_name, v.scheduled_for, v.visited_at, v.status,
            v.overall_score, v.notes, v.recommendations, v.created_at
     FROM supervisor_visits v JOIN halaqahs h ON h.id = v.halaqah_id
@@ -123,41 +107,9 @@ export async function getVisitForMosque(mosqueId: number, visitId: number): Prom
   return rows[0] ? rowToVisit(rows[0]) : null;
 }
 
-/** زيارة لجامع من جمعية معيّنة — انتماء الجامع للجمعية هو الفيصل */
-export async function getVisitForAssociation(associationId: number, visitId: number): Promise<VisitRow | null> {
-  const rows = await db().sql`
-    SELECT v.id, v.association_id, v.mosque_id, v.halaqah_id, h.name AS halaqah_name,
-           v.visitor_kind, v.visitor_name, v.scheduled_for, v.visited_at, v.status,
-           v.overall_score, v.notes, v.recommendations, v.created_at
-    FROM supervisor_visits v
-    JOIN halaqahs h ON h.id = v.halaqah_id
-    JOIN mosques m ON m.id = v.mosque_id
-    WHERE v.id = ${visitId} AND m.association_id = ${associationId}
-  `;
-  return rows[0] ? rowToVisit(rows[0]) : null;
-}
-
 // ————— الحلقات (للجدولة والتحقق) —————
 
 export type VisitHalaqah = { id: number; name: string; mosqueId: number; mosqueName: string; teacherNames: string };
-
-/** جوامع الجمعية مع حالة تفعيل الميزة لكل منها — لمنتقي الجدولة بلوحة الجمعية */
-export async function listAssociationVisitTargets(
-  associationId: number,
-): Promise<{ mosqueId: number; name: string; enabled: boolean }[]> {
-  const rows = await db().sql`
-    SELECT m.id, m.name, COALESCE(mf.enabled, false) AS enabled
-    FROM mosques m
-    LEFT JOIN mosque_features mf ON mf.mosque_id = m.id AND mf.feature_key = 'supervisor_visits'
-    WHERE m.association_id = ${associationId}
-    ORDER BY m.name
-  `;
-  return rows.map((r) => ({
-    mosqueId: Number(r.id),
-    name: (r.name as string) ?? "",
-    enabled: r.enabled === true,
-  }));
-}
 
 /** حلقة جامع واحدة — يتحقق بها المسار أن الحلقة المطلوبة من الجامع نفسه */
 export async function getHalaqahInMosque(mosqueId: number, halaqahId: number): Promise<VisitHalaqah | null> {
@@ -183,22 +135,21 @@ export async function getHalaqahInMosque(mosqueId: number, halaqahId: number): P
 
 // ————— الإنشاء والتعديل —————
 
+/** ينشئ زيارة جامع بزائر مدير الجامع دائماً (visitor_kind ثابت، association_id يُترك فارغاً) */
 export async function createVisit(input: {
-  associationId: number | null;
   mosqueId: number;
   halaqahId: number;
-  visitorKind: "association_admin" | "mosque_admin";
   visitorId: number | null;
   visitorName: string;
   scheduledFor: string;
 }): Promise<VisitRow> {
   const rows = await db().sql`
     INSERT INTO supervisor_visits
-      (association_id, mosque_id, halaqah_id, visitor_kind, visitor_id, visitor_name, scheduled_for)
+      (mosque_id, halaqah_id, visitor_kind, visitor_id, visitor_name, scheduled_for)
     VALUES
-      (${input.associationId}, ${input.mosqueId}, ${input.halaqahId},
-       ${input.visitorKind}, ${input.visitorId}, ${input.visitorName}, ${input.scheduledFor}::date)
-    RETURNING id, association_id, mosque_id, halaqah_id,
+      (${input.mosqueId}, ${input.halaqahId},
+       'mosque_admin', ${input.visitorId}, ${input.visitorName}, ${input.scheduledFor}::date)
+    RETURNING id, mosque_id, halaqah_id,
       (SELECT name FROM halaqahs WHERE id = ${input.halaqahId}) AS halaqah_name,
       visitor_kind, visitor_name, scheduled_for, visited_at, status,
       overall_score, notes, recommendations, created_at
@@ -262,7 +213,7 @@ export async function updateVisitRow(
   `;
 }
 
-// ————— إجراء واحد على زيارة (مشترك بين مساري الجامع والجمعية) —————
+// ————— إجراء واحد على زيارة (مسار الجامع) —————
 
 export type ApplyVisitActionInput = {
   visit: VisitRow;

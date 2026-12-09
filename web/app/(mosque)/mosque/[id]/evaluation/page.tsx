@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { recentWeeks, summarizeWeek, weekLabel } from "@/lib/mosque/evaluation";
@@ -44,8 +45,20 @@ function Evaluation({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader
+        title="التقييم الأسبوعي"
+        subtitle="أدخل درجات الأسر أو الطلاب لكل أسبوع، وتابع الملخص والترتيب."
+        action={
+          <Link
+            href={`/mosque/${mosqueId}/evaluation/criteria`}
+            className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-muted"
+          >
+            إدارة المعايير
+          </Link>
+        }
+      />
       <Card className="flex flex-wrap items-end gap-3 p-4">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           الأسبوع (يبدأ السبت)
           <select value={week} onChange={(e) => setWeek(e.target.value)} className={`${inputClass} mt-1 w-56`}>
             {weeks.map((w) => (
@@ -55,7 +68,7 @@ function Evaluation({ mosqueId }: { mosqueId: number }) {
             ))}
           </select>
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           تقييم
           <select value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={`${inputClass} mt-1 w-36`}>
             <option value="family">الأسر</option>
@@ -68,7 +81,7 @@ function Evaluation({ mosqueId }: { mosqueId: number }) {
               key={value}
               type="button"
               onClick={() => setTab(value)}
-              className={`cursor-pointer rounded-full px-4 py-1 text-sm transition-colors duration-200 ${
+              className={`min-h-11 cursor-pointer rounded-full px-4 text-sm transition-colors duration-200 ${
                 tab === value ? "bg-surface font-semibold shadow-sm" : "text-muted-foreground"
               }`}
             >
@@ -76,12 +89,6 @@ function Evaluation({ mosqueId }: { mosqueId: number }) {
             </button>
           ))}
         </div>
-        <Link
-          href={`/mosque/${mosqueId}/evaluation/criteria`}
-          className="ms-auto text-sm text-accent-ink hover:underline"
-        >
-          إدارة المعايير
-        </Link>
       </Card>
 
       {!data ? (
@@ -90,7 +97,7 @@ function Evaluation({ mosqueId }: { mosqueId: number }) {
         <Empty
           title="لا توجد معايير تقييم فعّالة — حدّد معايير الجامع أولاً."
           action={
-            <Link href={`/mosque/${mosqueId}/evaluation/criteria`} className="text-sm text-accent-ink hover:underline">
+            <Link href={`/mosque/${mosqueId}/evaluation/criteria`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
               إدارة المعايير
             </Link>
           }
@@ -180,7 +187,7 @@ function Grid({ mosqueId, data, onSaved }: { mosqueId: number; data: WeekData; o
                         value={cells[key] ?? ""}
                         onChange={(e) => setCells((prev) => ({ ...prev, [key]: e.target.value }))}
                         aria-label={`${target.name} — ${criterion.name}`}
-                        className="tabular w-16 rounded-lg border border-border bg-surface px-2 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                        className="tabular h-11 w-16 rounded-lg border border-border bg-surface px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                       />
                     </td>
                   );

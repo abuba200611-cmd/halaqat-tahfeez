@@ -65,6 +65,22 @@ export function canReopen(input: { status: WardStatus; recordedVia?: WardRecordV
 /** أقصى رجوع بالتاريخ عند تسجيل ورد عن طالب — ٣ أيام (عقد teacher-wards) */
 export const MAX_BACKDATE_DAYS = 3;
 
+/** نافذة تاريخ الورد: صالح تقويمياً، لا مستقبل، ولا رجوع أكثر من MAX_BACKDATE_DAYS. يرجع رسالة الخطأ أو null */
+export function wardDateError(
+  date: string,
+  today: string,
+  options: { limitBackdate?: boolean } = {},
+): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "تاريخ غير صحيح";
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return "تاريخ غير صحيح";
+  const backDays = Math.floor((Date.parse(today) - Date.parse(date)) / 86400000);
+  if (backDays < 0) return "لا يمكن التسجيل لتاريخ مستقبلي";
+  // تعديل الطالب لورد قديم معلّق لا يُحدّ بالنافذة (لم يكن محدوداً قبلاً)
+  if ((options.limitBackdate ?? true) && backDays > MAX_BACKDATE_DAYS) return "الرجوع بالتاريخ محدود ب٣ أيام";
+  return null;
+}
+
 /** يقيّص أي مدخل رجوع بالتاريخ إلى عدد أيام صحيح بين ٠ و٣ — غير المفهوم صفر */
 export function clampBackdateDays(value: unknown): number {
   const n = Math.floor(Number(value));

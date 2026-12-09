@@ -48,6 +48,8 @@ const {
   listPendingBuddyRequestsForStudent,
   listWardLogs,
   respondToBuddyRequest,
+  replaceStudents,
+  StudentsNotEmptyError,
 } = await import("./db");
 
 const sampleLog: NewWardLog = {
@@ -904,5 +906,104 @@ describe("reopenApprovedWard — إعادة فتح المعتمد (001 T036)", (
       "ملاحظة المراجعة مطلوبة عند طلب الإعادة",
     );
     expect(sqlMock).not.toHaveBeenCalled();
+  });
+});
+
+/*
+  replaceStudents: لا DELETE فعلي لصفوف الطلاب أبداً (الجداول التابعة تتسلسل).
+  المسح حذف ناعم؛ والإدراج مرفوض إن وُجد أي صف للحلقة ولو محذوف.
+*/
+describe("replaceStudents — بلا حذف فعلي", () => {
+  const stu = { id: "s1", name: "أحمد", group: "", ranges: [], mastery: {}, active: true, rating: 0 };
+  const hasDelete = (calls: { text: string }[]) => calls.some((c) => /DELETE\s+FROM/i.test(c.text));
+
+  beforeEach(() => {
+    connectMock.mockReset();
+  });
+
+  it("قائمة فارغة: UPDATE deleted_at للأحياء فقط، وتعطيل عضوياتهم، بلا أي DELETE", async () => {
+    const calls: { text: string; params?: unknown[] }[] = [];
+    const client = {
+      query: vi.fn(async (text: string, params?: unknown[]) => {
+        calls.push({ text, params });
+        if (text.includes("UPDATE students")) return { rowCount: 1, rows: [{ id: "s1" }] };
+        return { rowCount: 0, rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    connectMock.mockResolvedValue(client);
+
+    await replaceStudents(7, []);
+
+    expect(hasDelete(calls)).toBe(false);
+    const upd = calls.find((c) => c.text.includes("UPDATE students"));
+    expect(upd?.text).toContain("deleted_at = now()");
+    expect(upd?.text).toContain("deleted_at IS NULL");
+    expect(upd?.params).toEqual([7]);
+    expect(calls.find((c) => c.text.includes("UPDATE memberships"))?.params).toEqual(["7:s1"]);
+    expect(calls.at(-1)?.text.trim()).toBe("COMMIT");
+  });
+
+  it("قائمة غير فارغة وفي الحلقة صفوف (ولو محذوفة): يرمي ويتراجع بلا DELETE ولا INSERT", async () => {
+    const calls: { text: string }[] = [];
+    const client = {
+      query: vi.fn(async (text: string) => {
+        calls.push({ text });
+        if (text.includes("SELECT 1 FROM students")) return { rowCount: 1, rows: [{ x: 1 }] };
+        return { rowCount: 0, rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    connectMock.mockResolvedValue(client);
+
+    await expect(replaceStudents(7, [stu])).rejects.toBeInstanceOf(StudentsNotEmptyError);
+
+    expect(calls.find((c) => c.text.includes("SELECT 1 FROM students"))?.text).not.toContain("deleted_at");
+    expect(hasDelete(calls)).toBe(false);
+    expect(calls.some((c) => c.text.includes("INSERT INTO students"))).toBe(false);
+    expect(calls.at(-1)?.text.trim()).toBe("ROLLBACK");
+  });
+
+  it("حلقة بلا أي صف: إدراج فقط بلا DELETE", async () => {
+    const calls: { text: string }[] = [];
+    const client = {
+      query: vi.fn(async (text: string) => {
+        calls.push({ text });
+        if (text.includes("SELECT 1 FROM students")) return { rowCount: 0, rows: [] };
+        return { rowCount: 1, rows: [{ id: 1 }] }; // معرّفات الهوية الموحّدة
+      }),
+      release: vi.fn(),
+    };
+    connectMock.mockResolvedValue(client);
+
+    await replaceStudents(7, [stu]);
+
+    expect(hasDelete(calls)).toBe(false);
+    expect(calls.some((c) => c.text.includes("INSERT INTO students"))).toBe(true);
+    expect(calls.at(-1)?.text.trim()).toBe("COMMIT");
+  });
+});
+
+describe("upsertStudent — معرّف طالب محذوف ناعماً", () => {
+  const stu = { id: "s1", name: "أحمد", group: "", ranges: [], mastery: {}, active: true, rating: 0 };
+
+  it("يرفض بخطأ عربي واضح ويتراجع بلا INSERT", async () => {
+    const { upsertStudent: upsert } = await import("./db");
+    const calls: { text: string }[] = [];
+    const client = {
+      query: vi.fn(async (text: string) => {
+        calls.push({ text });
+        if (text.includes("deleted_at IS NOT NULL")) return { rowCount: 1, rows: [{ "?column?": 1 }] };
+        return { rowCount: 0, rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    connectMock.mockResolvedValue(client);
+
+    await expect(upsert(7, stu)).rejects.toThrow("طالباً محذوفاً");
+
+    expect(calls.some((c) => c.text.includes("INSERT INTO students"))).toBe(false);
+    expect(calls.at(-1)?.text.trim()).toBe("ROLLBACK");
+    expect(client.release).toHaveBeenCalled();
   });
 });

@@ -20,8 +20,12 @@ import { wardStatusCounts, type ParentChildSummary } from "@/lib/parent-summary"
 import { JuzProgressCard } from "@/components/juz-progress";
 import { ReviewTrackCountsCard } from "@/components/review-track-bits";
 import { reviewTrackLabels, DEFAULT_REVIEW_TRACK_CONFIG, type ReviewTrackConfig } from "@/lib/review-track-config";
-import { STATUS_LABEL, statusTone } from "@/lib/student-ward-display";
+import { STATUS_LABEL } from "@/lib/student-ward-display";
 import { formatScore } from "@/lib/error-grading";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
+import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { UsersIcon } from "@/components/icons";
+import type { WardStatus } from "@/lib/types";
 
 type Child = { halaqahId: number; studentId: string; studentName: string; halaqahName: string };
 type ChildDetail = {
@@ -29,6 +33,17 @@ type ChildDetail = {
   summary: ParentChildSummary;
   reviewTrackConfig?: ReviewTrackConfig;
 };
+
+/** ألوان رقاقة حالة الورد بالرموز فقط (محلية: STATUS_STYLE المشتركة فيها لون ثابت) */
+const WARD_TONE: Record<WardStatus, string> = {
+  new: "bg-accent-soft text-accent-ink",
+  seen: "bg-muted text-muted-foreground",
+  approved: "bg-success-soft text-success",
+  needs_revision: "bg-destructive-soft text-destructive",
+};
+
+const LINK_BUTTON =
+  "ink-press inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const keyOf = (c: { halaqahId: number; studentId: string }) => `${c.halaqahId}:${c.studentId}`;
 
@@ -65,40 +80,55 @@ function Dashboard() {
     };
   }, [parentId]);
 
-  if (checking) return <p className="text-sm text-stone-500">جارٍ التحقق…</p>;
+  if (checking) return <p className="text-sm text-muted-foreground">جارٍ التحقق…</p>;
 
   if (!parent) {
     return (
-      <div className="force-light rounded-2xl border border-stone-200 bg-white p-6 text-center">
-        <p className="mb-3 text-sm text-stone-600">سجّل دخولك لمتابعة أبنائك.</p>
-        <Link
-          href="/parent/login"
-          className="inline-block rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary"
-        >
-          تسجيل الدخول
-        </Link>
+      <div className="space-y-6">
+        <header>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">أبنائي</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">متابعة الحفظ والمراجعة والحضور</p>
+        </header>
+        <EmptyState
+          icon={<UsersIcon size={28} />}
+          title="سجّل دخولك لمتابعة أبنائك."
+          action={
+            <Link href="/parent/login" className={LINK_BUTTON}>
+              تسجيل الدخول
+            </Link>
+          }
+        />
       </div>
     );
   }
 
-  if (children === null) return <p className="text-sm text-stone-500">جارٍ التحميل…</p>;
+  if (children === null) {
+    return (
+      <div className="space-y-4" role="status" aria-label="جارٍ التحميل">
+        <Skeleton className="h-10 w-40" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-40" />
+      </div>
+    );
+  }
 
   if (children.length === 0) {
     return (
-      <div className="space-y-4">
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center">
-          <p className="mb-1 text-2xl">👪</p>
-          <p className="mb-1 font-naskh text-lg font-bold text-stone-800">لا أبناء مرتبطون بعد</p>
-          <p className="mb-4 text-sm text-stone-500">
-            اطلب رابط الدعوة من معلّم الحلقة أو من ابنك (من لوحته ← «شارك مع ولي أمرك»)، ثم افتحه من هذا الجهاز.
-          </p>
-          <Link
-            href="/parent/help"
-            className="inline-block rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary"
-          >
-            كيف أربط ابني؟
-          </Link>
-        </div>
+      <div className="space-y-6">
+        <header>
+          <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">أبنائي</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">متابعة الحفظ والمراجعة والحضور</p>
+        </header>
+        <EmptyState
+          icon={<UsersIcon size={28} />}
+          title="لا أبناء مرتبطون بعد"
+          text="اطلب رابط الدعوة من معلّم الحلقة أو من ابنك (من لوحته ← «شارك مع ولي أمرك»)، ثم افتحه من هذا الجهاز."
+          action={
+            <Link href="/parent/help" className={LINK_BUTTON}>
+              كيف أربط ابني؟
+            </Link>
+          }
+        />
         <ParentHowToCard />
       </div>
     );
@@ -114,7 +144,12 @@ function Dashboard() {
   const active = children.find((c) => keyOf(c) === activeKey)!;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      <header>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">أبنائي</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">متابعة الحفظ والمراجعة والحضور</p>
+      </header>
+
       {children.length > 1 && (
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="الأبناء">
           {children.map((c) => (
@@ -127,10 +162,10 @@ function Dashboard() {
                 setSelected(keyOf(c));
                 router.replace("/parent");
               }}
-              className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-semibold ${
+              className={`ink-press min-h-11 cursor-pointer rounded-full border px-5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 keyOf(c) === activeKey
-                  ? "border-primary bg-primary text-white"
-                  : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+                  ? "border-primary bg-primary text-on-primary"
+                  : "border-border bg-surface text-muted-foreground hover:bg-muted"
               }`}
             >
               {c.studentName}
@@ -141,13 +176,15 @@ function Dashboard() {
 
       <ChildPanel key={activeKey} child={active} />
 
-      <div className="rounded-2xl border border-stone-200 bg-white p-4">
-        <h2 className="mb-2 text-sm font-semibold text-stone-700">الإشعارات</h2>
-        <ParentPushToggle />
-        <div className="mt-3 border-t border-stone-200 pt-3">
-          <ParentWhatsappCard />
-        </div>
-      </div>
+      <section aria-labelledby="parent-notify-title">
+        <SectionTitle id="parent-notify-title">الإشعارات</SectionTitle>
+        <SurfaceCard padding="md">
+          <ParentPushToggle />
+          <div className="mt-3 border-t border-border pt-3">
+            <ParentWhatsappCard />
+          </div>
+        </SurfaceCard>
+      </section>
     </div>
   );
 }
@@ -229,19 +266,45 @@ function ChildPanel({ child }: { child: Child }) {
   const monthlyPlan = useChildPlan(child);
   const recitations = useChildRecitations(child);
 
-  if (detail === null) return <p className="text-sm text-stone-500">جارٍ تحميل بيانات {child.studentName}…</p>;
-  if (detail === "error") return <p className="text-sm text-destructive">تعذّر تحميل البيانات.</p>;
+  if (detail === null) {
+    return (
+      <div className="space-y-4" role="status" aria-label={`جارٍ تحميل بيانات ${child.studentName}`}>
+        <Skeleton className="h-24" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+      </div>
+    );
+  }
+  if (detail === "error") {
+    return (
+      <SurfaceCard padding="md">
+        <p className="text-sm text-destructive">تعذّر تحميل البيانات.</p>
+      </SurfaceCard>
+    );
+  }
 
   const { summary } = detail;
+  const today = riyadhTodayISO();
+  const loggedToday = summary.wards.some((w) => w.date === today);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-xl font-bold text-stone-800">{child.studentName}</h1>
-        <p className="text-xs text-stone-500">حلقة «{child.halaqahName}»</p>
-      </div>
+    <div className="space-y-6">
+      <SurfaceCard padding="md">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display text-xl font-bold">{child.studentName}</h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">حلقة «{child.halaqahName}»</p>
+          </div>
+          {loggedToday ? <Pill tone="ok">سجّل وردَه اليوم ✓</Pill> : <Pill>لم يسجّل اليوم</Pill>}
+        </div>
+      </SurfaceCard>
 
-      <ChildCharts summary={summary} attendance={attendance} />
+      <section aria-labelledby="parent-stats-title">
+        <SectionTitle id="parent-stats-title">إحصاءات</SectionTitle>
+        <ChildCharts summary={summary} attendance={attendance} />
+      </section>
 
       <JuzProgressCard
         progress={summary.juzProgress}
@@ -265,8 +328,8 @@ function ChildPanel({ child }: { child: Child }) {
       <ParentDisciplineCard child={child} />
 
       {recitations.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-stone-700">آخر التلاوات</h2>
+        <section aria-labelledby="parent-recitations-title">
+          <SectionTitle id="parent-recitations-title">آخر التلاوات</SectionTitle>
           <ul className="space-y-2">
             {recitations.map((r) => (
               <RecitationCard key={r.id} item={r} />
@@ -275,42 +338,40 @@ function ChildPanel({ child }: { child: Child }) {
         </section>
       )}
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-stone-700">أوراد آخر ١٤ يوماً</h2>
+      <section aria-labelledby="parent-wards-title">
+        <SectionTitle id="parent-wards-title">أوراد آخر ١٤ يوماً</SectionTitle>
         {summary.wards.length === 0 ? (
-          <p className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-500">
-            لا أوراد مسجّلة في آخر ١٤ يوماً.
-          </p>
+          <EmptyState title="لا أوراد مسجّلة في آخر ١٤ يوماً." />
         ) : (
-          <ul className="space-y-2">
-            {summary.wards.map((w, i) => (
-              <li key={`${w.date}-${i}`} className="rounded-2xl border border-stone-200 bg-white p-3.5">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="tabular text-sm font-semibold text-stone-700">{w.date}</span>
-                  <span className="flex items-center gap-1.5">
-                    {/* 001 T030: شارة «سجّله المعلّم» لورده سجّله المعلّم عن الطالب */}
-                    {w.recordedVia === "teacher" && (
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-ink">
-                        سجّله المعلّم
+          <SurfaceCard padding="xs">
+            <ul className="divide-y divide-border">
+              {summary.wards.map((w, i) => (
+                <li key={`${w.date}-${i}`} className="px-3 py-3">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                    <span className="tabular text-sm font-semibold">{w.date}</span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {/* 001 T030: شارة «سجّله المعلّم» لورده سجّله المعلّم عن الطالب */}
+                      {w.recordedVia === "teacher" && <Pill>سجّله المعلّم</Pill>}
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${WARD_TONE[w.status]}`}
+                      >
+                        {STATUS_LABEL[w.status]}
                       </span>
-                    )}
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusTone(w.status)}`}>
-                      {STATUS_LABEL[w.status]}
                     </span>
-                  </span>
-                </div>
-                {w.hifz && <p className="text-sm text-stone-600">حفظ: {w.hifz}</p>}
-                {w.review && <p className="text-sm text-stone-600">مراجعة: {w.review}</p>}
-                {w.teacherNote && <p className="mt-1 text-sm text-stone-600">ملاحظة المعلّم: {w.teacherNote}</p>}
-                {w.score !== undefined && w.band && (
-                  <p className="tabular mt-1 text-sm font-semibold text-accent-ink">
-                    الدرجة {formatScore(w.score)} · {w.band}
-                  </p>
-                )}
-                {!w.hifz && !w.review && <p className="text-sm text-stone-400">—</p>}
-              </li>
-            ))}
-          </ul>
+                  </div>
+                  {w.hifz && <p className="text-sm text-muted-foreground">حفظ: {w.hifz}</p>}
+                  {w.review && <p className="text-sm text-muted-foreground">مراجعة: {w.review}</p>}
+                  {w.teacherNote && <p className="mt-1 text-sm text-muted-foreground">ملاحظة المعلّم: {w.teacherNote}</p>}
+                  {w.score !== undefined && w.band && (
+                    <p className="tabular mt-1 text-sm font-semibold text-accent-ink">
+                      الدرجة {formatScore(w.score)} · {w.band}
+                    </p>
+                  )}
+                  {!w.hifz && !w.review && <p className="text-sm text-muted-foreground">—</p>}
+                </li>
+              ))}
+            </ul>
+          </SurfaceCard>
         )}
       </section>
     </div>

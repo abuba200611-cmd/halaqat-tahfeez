@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevHeader, DevLoadError, DevLoading } from "@/components/dev/parts";
 import { useApi } from "@/components/mosque/use-api";
 
 type Entry = {
@@ -60,10 +61,7 @@ export default function DevAuditPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">سجل التدقيق</h1>
-        <p className="text-sm text-muted-foreground">آخر ٢٠٠ إجراء حساس — الأحدث أولاً.</p>
-      </div>
+      <DevHeader title="سجل التدقيق" sub="آخر ٢٠٠ إجراء حساس — الأحدث أولاً." />
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="نوع السجل">
         {SCOPES.map((s) => (
@@ -73,7 +71,7 @@ export default function DevAuditPage() {
             role="tab"
             aria-selected={scope === s.key}
             onClick={() => setScope(s.key)}
-            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors duration-200 ${
+            className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               scope === s.key ? "border-primary bg-primary text-on-primary" : "border-border bg-surface hover:bg-muted"
             }`}
           >
@@ -91,24 +89,23 @@ function AuditList({ scope }: { scope: string }) {
   const { data, loading, status } = useApi<{ entries: Entry[] }>(`/api/dev/audit?scope=${scope}`);
   const entries = data?.entries ?? null;
 
-  if (loading) return <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>;
+  if (loading) return <DevLoading />;
   if (!entries) {
     return (
-      <Card className="p-4 text-sm text-destructive">
-        {status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}
-      </Card>
+      <DevLoadError>{status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}</DevLoadError>
     );
   }
 
   return (
-    <>
+    <section aria-labelledby="audit-entries">
+      <SectionTitle id="audit-entries">الإجراءات</SectionTitle>
       {entries.length === 0 ? (
-        <Card className="p-4 text-sm text-muted-foreground">السجل فارغ بعد.</Card>
+        <EmptyState title="السجل فارغ بعد." />
       ) : (
-        <Card className="p-2">
+        <SurfaceCard>
           <ul className="divide-y divide-border">
             {entries.map((entry) => (
-              <li key={entry.id} className="px-3 py-2 text-sm">
+              <li key={entry.id} className="px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{ACTION_LABEL[entry.action] ?? entry.action}</span>
                   <span className="text-xs text-muted-foreground">
@@ -126,8 +123,8 @@ function AuditList({ scope }: { scope: string }) {
               </li>
             ))}
           </ul>
-        </Card>
+        </SurfaceCard>
       )}
-    </>
+    </section>
   );
 }

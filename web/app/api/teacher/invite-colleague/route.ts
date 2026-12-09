@@ -6,6 +6,12 @@ export async function GET(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
 
+  // رمز دعوة المعلّمين للمشرف فقط؛ المساعد يرى قائمة الفريق دون الرمز
+  if (teacher.role !== "supervisor") {
+    const team = await listHalaqahTeachers(teacher.halaqahId);
+    return Response.json({ code: null, link: null, team });
+  }
+
   const [code, team] = await Promise.all([
     halaqahTeacherInviteCode(teacher.halaqahId),
     listHalaqahTeachers(teacher.halaqahId),

@@ -13,8 +13,6 @@ export const DEV_NAV_ITEMS: DevNavItem[] = [
   { id: "overview", href: "/dev", label: "نظرة عامة" },
   { id: "mosques", href: "/dev/mosques", label: "الجوامع" },
   { id: "mosque-requests", href: "/dev/mosque-requests", label: "طلبات الجوامع" },
-  { id: "associations", href: "/dev/associations", label: "الجمعيات" },
-  { id: "association-requests", href: "/dev/association-requests", label: "طلبات الجمعيات" },
   { id: "users", href: "/dev/users", label: "المستخدمون" },
   { id: "data-requests", href: "/dev/data-requests", label: "طلبات حذف البيانات" },
   { id: "reports", href: "/dev/reports", label: "البلاغات" },

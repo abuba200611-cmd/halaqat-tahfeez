@@ -3,7 +3,19 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AuthCard, AuthShell } from "@/components/auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authError,
+  authField,
+  authH1,
+  authLabel,
+  authLink,
+  authMuted,
+  authPrimary,
+  authPrimaryLink,
+} from "@/components/auth-shell";
+import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/brand";
 
 /*
@@ -34,10 +46,10 @@ function PageShell({ title, subtitle, children }: { title: string; subtitle?: st
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-black text-white">{title}</h1>
-      {subtitle && <p className="mb-6 text-center text-sm text-white/60">{subtitle}</p>}
+      <h1 className={`${authH1} mb-1`}>{title}</h1>
+      {subtitle && <p className={`mb-6 text-center ${authMuted}`}>{subtitle}</p>}
       <AuthCard>{children}</AuthCard>
     </AuthShell>
   );
@@ -46,17 +58,17 @@ function PageShell({ title, subtitle, children }: { title: string; subtitle?: st
 function StartGoogle({ initialError }: { initialError: string | null }) {
   return (
     <PageShell title="ربط حساب Google" subtitle="لديك رمز ربط من معلّمك؟">
-      {initialError && <p className="mb-3 text-center text-sm text-destructive-light">{initialError}</p>}
-      <a
-        href="/api/student-auth/google/link/start"
-        className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl"
-        style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-      >
+      {initialError && (
+        <p role="alert" className={`${authError} mb-3 text-center`}>
+          {initialError}
+        </p>
+      )}
+      <a href="/api/student-auth/google/link/start" className={authPrimaryLink}>
         الدخول بحساب Google
       </a>
-      <p className="mt-4 text-center text-xs text-white/60">
+      <p className="mt-4 text-center text-sm text-muted-foreground">
         لا تملك رمزاً؟ اطلبه من معلّم حلقتك.{" "}
-        <Link href="/student" className="font-semibold text-white hover:underline">
+        <Link href="/student" className={authLink}>
           أو سجّل دخولك من هنا
         </Link>
       </p>
@@ -95,25 +107,24 @@ function EnterLinkCodeForm() {
 
   return (
     <PageShell title="أدخل رمز الربط" subtitle="تم التحقق من حساب Google بنجاح. أدخل رمز الربط الذي أعطاك إياه معلّمك لإتمام ربط حسابك.">
-      <form onSubmit={submit} className="space-y-3">
-        <label className="block text-sm">
-          <span className="text-xs text-white/60">رمز الربط</span>
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block">
+          <span className={authLabel}>رمز الربط</span>
           <input
             value={linkCode}
             onChange={(e) => setLinkCode(e.target.value)}
             required
-            className="mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10"
+            className={authField}
           />
         </label>
-        {error && <p className="text-sm text-destructive-light">{error}</p>}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-          style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-        >
+        {error && (
+          <p role="alert" className={authError}>
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={busy} className={authPrimary}>
           {busy ? "لحظة…" : "ربط الحساب"}
-        </button>
+        </Button>
       </form>
     </PageShell>
   );

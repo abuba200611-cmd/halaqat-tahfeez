@@ -1,6 +1,7 @@
 import { currentTeacher, hashPassword, unauthorized } from "@/lib/auth";
 import { setStudentCredentials, studentUsernames } from "@/lib/db";
 import { guardImpersonation } from "@/lib/dev-impersonation";
+import { toLatinDigits } from "@/lib/latin-input";
 
 /** خريطة معرّف الطالب ← اسم مستخدمه، لعرض من يملك حساباً في صفحة الطلاب */
 export async function GET() {
@@ -17,6 +18,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  if (teacher.role !== "supervisor") {
+    return Response.json({ error: "تعيين حساب الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
+  }
 
   // منح/استبدال دخول طالب = تغيير بيانات دخول — ممنوع أثناء «عرض كـ»
   const impBlocked = await guardImpersonation();
@@ -25,11 +29,15 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     const studentId = String(body.studentId ?? "").trim();
-    const username = String(body.username ?? "").trim();
+    const username = toLatinDigits(String(body.username ?? "")).trim().toLowerCase();
     const password = String(body.password ?? "");
 
     if (!studentId) throw new Error("معرّف الطالب مفقود");
     if (username.length < 3) throw new Error("اسم المستخدم ٣ أحرف فأكثر");
+    // نماذج الدخول تقبل اللاتيني فقط — اسم بغيره لن يستطيع الطالب كتابته
+    if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+      throw new Error("اسم المستخدم بالأحرف الإنجليزية والأرقام و . _ - فقط");
+    }
     if (password.length < 6) throw new Error("كلمة المرور ٦ أحرف فأكثر");
 
     await setStudentCredentials(teacher.halaqahId, studentId, username, hashPassword(password));

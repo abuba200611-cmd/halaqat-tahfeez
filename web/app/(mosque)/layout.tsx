@@ -10,7 +10,7 @@ import { ImpersonationBannerBar } from "@/components/dev/banner-server";
 */
 
 export const metadata: Metadata = {
-  title: "إدارة الجامع — السلام",
+  title: "إدارة الجامع — أثر",
   description: "تنظيم الحلقات والمعلّمين تحت كل جامع، وتوزيع الطلاب الجدد عليها.",
 };
 

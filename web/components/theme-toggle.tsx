@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
 import { THEME_OPTIONS, applyTheme, readStoredTheme, type ThemeChoice } from "@/lib/theme";
 
 /** بطاقة «المظهر» — تُضاف لكل صفحات الإعدادات. الاختيار محلي لهذا المتصفح فقط. */
@@ -20,9 +20,9 @@ export function ThemeToggle() {
   }
 
   return (
-    <Card className="no-print space-y-3 p-4">
-      <h2 className="text-sm font-semibold">المظهر</h2>
-      <div role="radiogroup" aria-label="المظهر" className="inline-flex overflow-hidden rounded-md border border-border">
+    <SurfaceCard padding="md" className="no-print space-y-3">
+      <h2 className="text-[15px] font-semibold">المظهر</h2>
+      <div role="radiogroup" aria-label="المظهر" className="inline-flex overflow-hidden rounded-xl border border-border">
         {THEME_OPTIONS.map((option) => {
           const active = choice === option.value;
           return (
@@ -32,7 +32,7 @@ export function ThemeToggle() {
               role="radio"
               aria-checked={active}
               onClick={() => pick(option.value)}
-              className={`cursor-pointer px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+              className={`min-h-11 cursor-pointer px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
                 active ? "bg-primary text-on-primary" : "bg-surface text-foreground hover:bg-muted"
               }`}
             >
@@ -42,6 +42,6 @@ export function ThemeToggle() {
         })}
       </div>
       <p className="text-xs text-muted-foreground">يُحفظ الاختيار على هذا المتصفح فقط. «تلقائي» يتبع إعداد جهازك.</p>
-    </Card>
+    </SurfaceCard>
   );
 }

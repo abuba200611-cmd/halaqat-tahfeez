@@ -1,10 +1,8 @@
 import { currentStudent, currentTeacher } from "@/lib/auth";
 import { findMosqueAdminById, findStudentAccount, findTeacherById } from "@/lib/db";
 import { membershipShell, resolveIdentity, studentLegacyKey, switcherMemberships, type Membership } from "@/lib/identity";
-import { findAssociationAdminById } from "@/lib/association-db";
 import { findParentById } from "@/lib/parent-db";
 import { currentMosqueAdmin } from "@/lib/mosque-auth";
-import { currentAssociationAdmin } from "@/lib/association-auth";
 import { currentParent } from "@/lib/parent-auth";
 import { studentLegacyId } from "@/lib/identity-mapping";
 
@@ -37,10 +35,6 @@ async function sessionMatches(kind: string, legacyId: string): Promise<boolean> 
       const admin = await currentMosqueAdmin();
       return admin !== null && String(admin.id) === legacyId;
     }
-    case "association_admin": {
-      const admin = await currentAssociationAdmin();
-      return admin !== null && String(admin.id) === legacyId;
-    }
     default:
       return false;
   }
@@ -63,10 +57,8 @@ async function membershipLive(m: Membership): Promise<boolean> {
       return Number.isInteger(id) ? (await findParentById(id)) !== null : false;
     case "mosque_admin":
       return Number.isInteger(id) ? (await findMosqueAdminById(id)) !== null : false;
-    case "association_admin":
-      return Number.isInteger(id) ? (await findAssociationAdminById(id)) !== null : false;
     default:
-      // super_admin: لا مسار تبديل له أصلاً
+      // super_admin وأي عضوية دور مُزال (مثل الجمعية): لا مسار تبديل لها فلا تظهر
       return false;
   }
 }

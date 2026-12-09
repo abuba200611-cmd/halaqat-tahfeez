@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EmptyState } from "@/components/ds";
 import type { ContactOption, ConversationRow, MessageRow } from "@/lib/messaging";
 
 /*
@@ -237,31 +238,27 @@ export function Messenger({ role }: { role: MessengerRole }) {
 
   if (inboxStatus === 404) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <p className="text-sm text-muted-foreground">المراسلة غير مفعّلة لهذا الجامع.</p>
-      </div>
+      <EmptyState title="المراسلة غير مفعّلة لهذا الجامع." />
     );
   }
 
   if (inboxStatus === 401) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <p className="text-sm text-muted-foreground">سجّل دخولك بهذا الدور لعرض رسائلك.</p>
-      </div>
+      <EmptyState title="سجّل دخولك بهذا الدور لعرض رسائلك." />
     );
   }
 
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       {/* ————— صندوق الوارد ————— */}
-      <section className={`rounded-2xl border border-border bg-surface ${selectedId !== null ? "hidden md:block" : ""}`}>
+      <section className={`rounded-[20px] border border-border bg-surface ${selectedId !== null ? "hidden md:block" : ""}`}>
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="font-display text-sm font-bold text-foreground">المحادثات</h2>
+          <h2 className="font-display text-base font-bold text-foreground">المحادثات</h2>
           {(inbox?.contacts.length ?? 0) > 0 && (
             <button
               type="button"
               onClick={() => setShowContacts((v) => !v)}
-              className="cursor-pointer rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30"
+              className="ink-press min-h-11 cursor-pointer rounded-xl bg-accent-soft px-4 text-[13px] font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               محادثة جديدة
             </button>
@@ -285,7 +282,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
                     key={`${contact.kind}-${contact.teacherId ?? ""}-${contact.studentId ?? ""}-${contact.parentId ?? ""}-${contact.halaqahId ?? ""}`}
                     type="button"
                     onClick={() => startContact(contact)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-right transition-colors duration-200 hover:bg-accent-soft"
+                    className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-start transition-colors duration-200 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-foreground">{contact.label}</span>
@@ -315,7 +312,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
                 key={conversation.id}
                 type="button"
                 onClick={() => openConversation(conversation)}
-                className={`block w-full cursor-pointer border-b border-border px-4 py-3 text-right transition-colors duration-200 last:border-b-0 hover:bg-muted/60 ${
+                className={`block min-h-16 w-full cursor-pointer border-b border-border px-4 py-3 text-start transition-colors duration-200 last:border-b-0 hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
                   conversation.id === selectedId ? "bg-accent-soft/60" : ""
                 }`}
               >
@@ -343,7 +340,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
       </section>
 
       {/* ————— المحادثة المفتوحة ————— */}
-      <section className={`flex min-h-[60vh] flex-col rounded-2xl border border-border bg-surface ${selectedId === null ? "hidden md:flex" : "flex"}`}>
+      <section className={`flex min-h-[60vh] flex-col rounded-[20px] border border-border bg-surface ${selectedId === null ? "hidden md:flex" : "flex"}`}>
         {selectedId === null ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
             <p className="text-sm font-semibold text-foreground">اختر محادثة لعرضها</p>
@@ -358,7 +355,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
                   setSelectedId(null);
                   resetThread();
                 }}
-                className="cursor-pointer rounded-lg px-2 py-1 text-sm text-accent-ink transition-colors duration-200 hover:bg-accent-soft md:hidden"
+                className="min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden"
                 aria-label="عودة للمحادثات"
               >
                 عودة
@@ -379,7 +376,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
                   <button
                     type="button"
                     onClick={() => selectedId !== null && loadThread(selectedId, true)}
-                    className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs text-accent-ink transition-colors duration-200 hover:bg-accent-soft"
+                    className="min-h-11 cursor-pointer rounded-xl border border-border px-4 text-[13px] text-accent-ink transition-colors duration-200 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     تحميل الرسائل الأقدم
                   </button>
@@ -393,7 +390,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                    <p className={`tabular mt-1 text-[10px] ${message.fromMe ? "text-on-primary/60" : "text-accent-ink/70"}`}>
+                    <p className={`tabular mt-1 text-[11px] ${message.fromMe ? "text-on-primary/60" : "text-accent-ink/70"}`}>
                       {formatWhen(message.createdAt)}
                     </p>
                   </div>
@@ -423,18 +420,18 @@ export function Messenger({ role }: { role: MessengerRole }) {
                   rows={2}
                   maxLength={2000}
                   placeholder="اكتب رسالتك…"
-                  className="min-h-11 flex-1 resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                  className="min-h-11 flex-1 resize-y rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 />
                 <button
                   type="submit"
                   disabled={text.trim().length === 0}
-                  className="shrink-0 cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ink-press min-h-11 shrink-0 cursor-pointer rounded-xl bg-primary px-5 text-sm font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   إرسال
                 </button>
               </form>
               {text.length > 1800 && (
-                <p className="tabular pt-1 text-left text-[10px] text-muted-foreground">{2000 - text.length}</p>
+                <p className="tabular pt-1 text-left text-[11px] text-muted-foreground">{2000 - text.length}</p>
               )}
             </div>
           </>
@@ -442,7 +439,7 @@ export function Messenger({ role }: { role: MessengerRole }) {
       </section>
 
       {notice && (
-        <p className="fixed inset-x-0 bottom-4 mx-auto w-fit max-w-[90vw] rounded-xl bg-primary px-4 py-2 text-sm text-on-primary shadow-lg">
+        <p className="fixed inset-x-0 bottom-24 z-40 mx-auto w-fit max-w-[90vw] rounded-xl bg-primary px-4 py-2 text-sm text-on-primary shadow-lg">
           {notice}
         </p>
       )}

@@ -63,6 +63,13 @@ describe("حذف طالب (DELETE /api/students) مع imp=1", () => {
     expect(mocks.deleteStudent).not.toHaveBeenCalled();
   });
 
+  it("المساعد: 403 قبل أي حذف", async () => {
+    mocks.currentTeacher.mockResolvedValue({ ...TEACHER, role: "assistant" });
+    const res = await DELETE(deleteRequest({ id: "s1" }));
+    expect(res.status).toBe(403);
+    expect(mocks.deleteStudent).not.toHaveBeenCalled();
+  });
+
   it("بلا انتحال: يعمل كما كان", async () => {
     const res = await DELETE(deleteRequest({ id: "s1" }));
     expect(res.status).toBe(200);
@@ -100,11 +107,11 @@ describe("تغيير كلمة المرور (POST /api/auth/reset-password) مع 
 });
 
 describe("استبدال القائمة (PUT /api/students)", () => {
-  const putRequest = () =>
+  const putRequest = (students: unknown[] = [{ id: "s1", name: "أحمد" }]) =>
     new Request("http://localhost/api/students", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ students: [{ id: "s1", name: "أحمد" }] }),
+      body: JSON.stringify({ students }),
     });
 
   it("يُحجب أثناء «عرض كـ» قبل أي كتابة", async () => {
@@ -114,25 +121,30 @@ describe("استبدال القائمة (PUT /api/students)", () => {
     expect(mocks.replaceStudents).not.toHaveBeenCalled();
   });
 
-  it("المساعد لا يستبدل حلقة فيها طلاب", async () => {
+  it("المساعد لا يمسح الحلقة أبداً (قائمة فارغة ⇒ 403)", async () => {
     mocks.currentTeacher.mockResolvedValue({ ...TEACHER, role: "assistant" });
-    mocks.listStudents.mockResolvedValue([{ id: "x" }]);
-    const res = await PUT(putRequest());
+    const res = await PUT(putRequest([]));
     expect(res.status).toBe(403);
     expect(mocks.replaceStudents).not.toHaveBeenCalled();
   });
 
-  it("المساعد يرحّل القائمة المحلية إلى حلقة فارغة", async () => {
+  it("المشرف يمسح (قائمة فارغة) عبر replaceStudents", async () => {
+    const res = await PUT(putRequest([]));
+    expect(res.status).toBe(200);
+    expect(mocks.replaceStudents).toHaveBeenCalledWith(7, []);
+  });
+
+  it("المساعد يرحّل القائمة المحلية إلى حلقة بلا صفوف", async () => {
     mocks.currentTeacher.mockResolvedValue({ ...TEACHER, role: "assistant" });
-    mocks.listStudents.mockResolvedValue([]);
     const res = await PUT(putRequest());
     expect(res.status).toBe(200);
     expect(mocks.replaceStudents).toHaveBeenCalledWith(7, expect.any(Array));
   });
 
-  it("المشرف يستبدل كما كان", async () => {
+  it("قائمة غير فارغة على حلقة فيها صفوف (ولو محذوفة): 409 برسالة عربية", async () => {
+    mocks.replaceStudents.mockRejectedValue(Object.assign(new Error("x"), { code: "STUDENTS_NOT_EMPTY" }));
     const res = await PUT(putRequest());
-    expect(res.status).toBe(200);
-    expect(mocks.listStudents).not.toHaveBeenCalled();
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toContain("طلاب سابقون");
   });
 });

@@ -68,7 +68,7 @@ export function Lightbox({
         type="button"
         aria-label="إغلاق"
         onClick={onClose}
-        className="absolute top-4 end-4 cursor-pointer rounded-full bg-white/15 px-3 py-1 text-lg text-white hover:bg-white/25"
+        className="absolute top-4 end-4 flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 px-3 text-lg text-white hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         ✕
       </button>

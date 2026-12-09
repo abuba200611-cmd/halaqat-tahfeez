@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
+import { SectionTitle, Switch, SurfaceCard } from "@/components/ds";
+import { DevAlert, DevHeader, DevLoading } from "@/components/dev/parts";
 import { callApi, useApi } from "@/components/mosque/use-api";
 
 type MosqueCard = {
@@ -20,13 +22,19 @@ export default function DevMosquesPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">الجوامع</h1>
-        <p className="text-sm text-muted-foreground">إنشاء الجوامع، حلقاتها، حساب مديرها، ومصفوفة مزاياها.</p>
-      </div>
+      <DevHeader title="الجوامع" sub="إنشاء الجوامع، حلقاتها، حساب مديرها، ومصفوفة مزاياها." />
       <CreateMosqueCard onCreated={reload} />
-      {loading && !mosques && <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>}
-      {mosques?.map((mosque) => <MosqueRow key={mosque.id} mosque={mosque} onChanged={reload} />)}
+      {loading && !mosques && <DevLoading />}
+      {mosques && (
+        <section aria-labelledby="dev-mosques-list">
+          <SectionTitle id="dev-mosques-list">{`الجوامع (${mosques.length})`}</SectionTitle>
+          <div className="space-y-3">
+            {mosques.map((mosque) => (
+              <MosqueRow key={mosque.id} mosque={mosque} onChanged={reload} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -57,28 +65,34 @@ function CreateMosqueCard({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <Card className="p-4">
-      <h2 className="mb-3 text-sm font-semibold">إضافة جامع جديد</h2>
+    <section aria-labelledby="dev-mosques-create">
+      <SectionTitle id="dev-mosques-create">إضافة جامع جديد</SectionTitle>
+      <SurfaceCard className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="اسم الجامع"
           required
-          className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         <input
           value={city}
           onChange={(e) => setCity(e.target.value)}
           placeholder="المدينة (اختياري)"
-          className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className="h-12 text-base">
           {busy ? "لحظة…" : "إضافة"}
         </Button>
       </form>
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-    </Card>
+      {error && (
+        <div className="mt-3">
+          <DevAlert>{error}</DevAlert>
+        </div>
+      )}
+      </SurfaceCard>
+    </section>
   );
 }
 
@@ -86,9 +100,13 @@ function MosqueRow({ mosque, onChanged }: { mosque: MosqueCard; onChanged: () =>
   const [open, setOpen] = useState(false);
 
   return (
-    <Card className="p-4">
+    <SurfaceCard className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={() => setOpen((v) => !v)} className="cursor-pointer text-right">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="min-h-11 cursor-pointer rounded-lg text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           <p className="font-semibold">
             {mosque.name} <span className="text-xs font-normal text-muted-foreground">#{mosque.id}</span>
           </p>
@@ -100,11 +118,11 @@ function MosqueRow({ mosque, onChanged }: { mosque: MosqueCard; onChanged: () =>
         </button>
         <div className="flex items-center gap-2">
           <a href={`/mosque/${mosque.id}`} target="_blank" rel="noreferrer">
-            <Button variant="ghost" type="button">
+            <Button variant="ghost" type="button" className="min-h-11 px-4">
               فتح لوحة الجامع ↗
             </Button>
           </a>
-          <Button variant="ghost" type="button" onClick={() => setOpen((v) => !v)}>
+          <Button variant="ghost" type="button" onClick={() => setOpen((v) => !v)} className="min-h-11 px-4">
             {open ? "إخفاء" : "التفاصيل"}
           </Button>
         </div>
@@ -113,7 +131,7 @@ function MosqueRow({ mosque, onChanged }: { mosque: MosqueCard; onChanged: () =>
       {open && (
         <div className="mt-4 space-y-4 border-t border-border pt-4">
           <div>
-            <h3 className="mb-2 text-sm font-semibold">الحلقات المرتبطة</h3>
+            <h3 className="mb-2 text-[15px] font-semibold text-muted-foreground">الحلقات المرتبطة</h3>
             {mosque.halaqahs.length === 0 ? (
               <p className="text-xs text-muted-foreground">لا حلقات مرتبطة بعد.</p>
             ) : (
@@ -133,7 +151,7 @@ function MosqueRow({ mosque, onChanged }: { mosque: MosqueCard; onChanged: () =>
           <FeatureMatrix mosque={mosque} onChanged={onChanged} />
         </div>
       )}
-    </Card>
+    </SurfaceCard>
   );
 }
 
@@ -166,7 +184,7 @@ function AdminAccountCard({ mosque }: { mosque: MosqueCard }) {
 
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold">
+      <h3 className="mb-2 text-[15px] font-semibold text-muted-foreground">
         حساب المدير {mosque.adminUsername ? `(الحالي: ${mosque.adminUsername})` : "(لا يوجد)"}
       </h3>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
@@ -176,7 +194,7 @@ function AdminAccountCard({ mosque }: { mosque: MosqueCard }) {
           placeholder="اسم المستخدم"
           required
           dir="ltr"
-          className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         <input
           value={password}
@@ -185,14 +203,22 @@ function AdminAccountCard({ mosque }: { mosque: MosqueCard }) {
           type="password"
           required
           dir="ltr"
-          className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className="h-12 text-base">
           {busy ? "لحظة…" : mosque.adminUsername ? "استبدال" : "إنشاء"}
         </Button>
       </form>
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-      {done && <p className="mt-2 text-sm text-primary">حُفظ الحساب الجديد.</p>}
+      {error && (
+        <div className="mt-3">
+          <DevAlert>{error}</DevAlert>
+        </div>
+      )}
+      {done && (
+        <p role="status" className="mt-3 rounded-xl bg-success-soft px-3 py-2 text-sm text-success">
+          حُفظ الحساب الجديد.
+        </p>
+      )}
     </div>
   );
 }
@@ -213,27 +239,25 @@ function FeatureMatrix({ mosque, onChanged }: { mosque: MosqueCard; onChanged: (
 
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold">مصفوفة المزايا</h3>
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <h3 className="mb-2 text-[15px] font-semibold text-muted-foreground">مصفوفة المزايا</h3>
+      <ul className="divide-y divide-border rounded-2xl border border-border">
         {mosque.features.map((feature) => (
-          <li key={feature.key} className="flex items-center justify-between gap-2 px-3 py-2">
+          <li key={feature.key} className="flex min-h-14 items-center justify-between gap-2 px-3 py-2">
             <div>
-              <p className="text-sm font-medium">{feature.nameAr}</p>
+              <p id={`feature-${mosque.id}-${feature.key}`} className="text-sm font-medium">
+                {feature.nameAr}
+              </p>
               <p className="text-xs text-muted-foreground">{feature.status === "soon" ? "قريباً — لا يمكن تفعيلها" : feature.key}</p>
             </div>
             {feature.status === "soon" ? (
               <Badge tone="warn">قريباً</Badge>
             ) : (
-              <button
-                type="button"
+              <Switch
+                checked={feature.enabled}
                 disabled={busyKey === feature.key}
-                onClick={() => toggle(feature.key, !feature.enabled)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 ${
-                  feature.enabled ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {feature.enabled ? "مفعّلة ✓" : "معطّلة"}
-              </button>
+                onCheckedChange={(next) => toggle(feature.key, next)}
+                aria-labelledby={`feature-${mosque.id}-${feature.key}`}
+              />
             )}
           </li>
         ))}

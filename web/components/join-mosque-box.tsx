@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { parseMosqueJoinInput } from "@/lib/join-link";
+import { mosqueLabel } from "@/lib/mosque-name";
 
+/** حقل إدخال موحّد (≥44px) */
 const INPUT =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const LABEL = "block text-[13px] font-medium text-foreground";
 
 type Current = { role: "supervisor" | "assistant"; mosque: { name: string; city: string } | null };
 
@@ -42,17 +46,17 @@ export function JoinMosqueBox() {
   const canJoin = current?.role !== "assistant";
 
   return (
-    <Card className="space-y-3 p-4">
-      <h2 className="text-sm font-semibold">الانضمام لجامع</h2>
+    <SurfaceCard padding="md" className="space-y-3">
+      <h2 className="text-[15px] font-semibold">الانضمام لجامع</h2>
       {current?.mosque && (
         <p className="text-sm">
-          حلقتك منضمّة حالياً إلى جامع <span className="font-semibold">{current.mosque.name}</span>
+          حلقتك منضمّة حالياً إلى <span className="font-semibold">{mosqueLabel(current.mosque.name)}</span>
           {current.mosque.city ? ` — ${current.mosque.city}` : ""}.
         </p>
       )}
       {canJoin ? (
         <form onSubmit={go} className="space-y-2">
-          <label className="block text-xs text-muted-foreground">
+          <label className={LABEL}>
             رابط الانضمام أو رمزه
             <input
               value={value}
@@ -63,17 +67,17 @@ export function JoinMosqueBox() {
               className={`${INPUT} mt-1 text-start`}
             />
           </label>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             اطلب رابط الانضمام من مدير الجامع (من لوحة الجامع ← رابط انضمام المعلّمين) والصقه هنا
           </p>
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={!value.trim()}>متابعة</Button>
+            <Button type="submit" disabled={!value.trim()} className="min-h-11 rounded-xl px-5">متابعة</Button>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
         </form>
       ) : (
         <p className="text-sm text-muted-foreground">الانضمام لجامع من صلاحية مشرف الحلقة.</p>
       )}
-    </Card>
+    </SurfaceCard>
   );
 }

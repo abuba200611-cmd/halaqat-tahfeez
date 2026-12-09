@@ -135,12 +135,9 @@ describe("معايير الجامع المخصصة", () => {
 });
 
 describe("parseScheduleVisitBody", () => {
-  it("صالح: حلقة وموعد، وmosqueId إلزامي للجمعية فقط", () => {
+  it("صالح: حلقة وموعد، ويُتجاهل mosqueId بالجسم — جامع المسار هو المرجع", () => {
     const body = { halaqahId: 9, scheduledFor: "2026-11-20", mosqueId: 5 };
-    // بدون requireMosqueId يُتجاهل mosqueId بالجسم كلياً — جامع المسار هو المرجع
     expect(parseScheduleVisitBody(body)).toEqual({ ok: true, halaqahId: 9, scheduledFor: "2026-11-20" });
-    const mosqueOnly = parseScheduleVisitBody({ halaqahId: 9, scheduledFor: "2026-11-20" }, { requireMosqueId: true });
-    expect(mosqueOnly.ok).toBe(false);
   });
 
   it("موعد معطوب أو أبعد/أقدم من سنة = رفض", () => {

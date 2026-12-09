@@ -12,9 +12,8 @@ export type RoleNavItem = { href: string; label: string; desc?: string; icon: Re
 
 /* نفس لوحة ألوان هيكل المعلّم بالضبط (components/auth-gate.tsx) — يتشاركها هيكلا الطالب وولي الأمر */
 export const SIDEBAR_COLORS = {
-  sidebar: "#000000",
-  sidebarActive: "#AD7D56",
-  sidebarText: "#CDB49E",
+  sidebar: "var(--color-surface)",
+  sidebarText: "var(--color-muted-foreground)",
 };
 const B = SIDEBAR_COLORS;
 
@@ -30,6 +29,7 @@ export function RoleSidebar({
   user,
   fallbackInitial,
   onLogout,
+  isActive: isActiveProp,
 }: {
   nav: RoleNavItem[];
   homeHref: string;
@@ -37,29 +37,29 @@ export function RoleSidebar({
   user: { name: string; sub: string };
   fallbackInitial: string;
   onLogout: () => void;
+  /** تمييز مخصّص للعنصر النشط (قائمة الطالب)؛ غيابه = المطابقة بالمسار كما كانت */
+  isActive?: (item: RoleNavItem) => boolean;
 }) {
   const pathname = usePathname();
   const initial = (user.name || fallbackInitial).trim().charAt(0);
 
   return (
-    <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col md:flex" style={{ backgroundColor: B.sidebar }}>
+    <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border md:flex" style={{ backgroundColor: B.sidebar }}>
       <div className="px-5 py-5">
-        <BrandLockup tone="onDark" context={brandContext} href={homeHref} />
+        <BrandLockup tone="onLight" context={brandContext} href={homeHref} />
       </div>
 
       <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
         {nav.map((item) => {
-          const active = item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href);
+          const matchesPath = item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href);
+          const active = isActiveProp ? isActiveProp(item) : matchesPath;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              style={{
-                backgroundColor: active ? B.sidebarActive : "transparent",
-                color: active ? "#000000" : B.sidebarText,
-                fontWeight: active ? 600 : 400,
-              }}
+              aria-current={active ? "page" : undefined}
+              // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
+              className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {item.icon}
               <span className="flex-1">{item.label}</span>
@@ -69,7 +69,7 @@ export function RoleSidebar({
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-border p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
           <span
             className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-on-secondary"
@@ -78,20 +78,20 @@ export function RoleSidebar({
             {initial}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-white">{user.name}</div>
+            <div className="truncate text-sm font-semibold text-foreground">{user.name}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
               {user.sub}
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="shrink-0 cursor-pointer rounded-md p-1.5 text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
             title="خروج"
           >
             <LogoutIcon size={17} />
           </button>
         </div>
-        <RoleSwitcher />
+        <RoleSwitcher tone="light" />
       </div>
     </aside>
   );
@@ -103,7 +103,24 @@ export function RoleSidebar({
  * أخذ «المزيد» الخانة الخامسة وفتح ورقة سفلية بالعناصر المتبقية
  * (اختباراتي، زملائي…) فلا يضيع أي منفذ على الجوال.
  */
-export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; homeHref: string; sheetId: string }) {
+export function RoleBottomNav({
+  nav,
+  homeHref,
+  sheetId,
+  isActive: isActiveProp,
+  breakpoint = "md",
+  size = "md",
+}: {
+  nav: RoleNavItem[];
+  homeHref: string;
+  sheetId: string;
+  /** تمييز مخصّص للعنصر النشط (قائمة المعلّم)؛ غيابه = المطابقة بالمسار كما كانت */
+  isActive?: (item: RoleNavItem) => boolean;
+  /** العرض الذي يختفي عنده الشريط: md (افتراضي: طالب وولي أمر) أو lg (المعلّم) */
+  breakpoint?: "md" | "lg";
+  /** lg = واجهة الطفل: خط أكبر وهدف لمس لا يقل عن 48px؛ md = الشكل المعتاد */
+  size?: "md" | "lg";
+}) {
   const pathname = usePathname();
   const { primary, overflow } = splitBottomNav(nav);
   // الورقة مرتبطة بالمسار الذي فُتحت عنده: تنقّل الصفحة يغلقها دون setState داخل effect
@@ -116,7 +133,11 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  const isActive = (item: RoleNavItem) => (item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href));
+  // كلاسات Tailwind حرفية ثابتة (لا تُبنى ديناميكياً) كي يلتقطها المسح
+  const hideAt = breakpoint === "lg" ? "lg:hidden" : "md:hidden";
+  const isActive =
+    isActiveProp ??
+    ((item: RoleNavItem) => (item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href)));
   const moreActive = overflow.some(isActive);
 
   // Escape يغلق ويعيد التركيز لزر «المزيد»؛ وعند الفتح ينتقل التركيز لأول رابط
@@ -134,16 +155,17 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
     };
   }, [moreOpen]);
 
-  const itemClass = (active: boolean) =>
-    `flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 py-2 text-[11px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${
-      active ? "font-semibold" : "text-muted-foreground"
-    }`;
-  const activeStyle = (active: boolean) => (active ? { color: "var(--color-accent-ink)" } : undefined);
+  const sizeClass = size === "lg" ? "min-h-12 text-[13px]" : "text-[11px]";
+  // خانة الشريط: حركة «ضغطة ثم حبر» (globals.css ‎.ink-tab) — التفعيل من data-active
+  const tabClass = `ink-tab flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0 rounded-2xl pb-1.5 ${sizeClass} focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring`;
+  // صفوف ورقة «المزيد»: حبّة سماوية خفيفة بنص الحبر
+  const activeStyle = (active: boolean) =>
+    active ? { color: "var(--color-accent-ink)", backgroundColor: "var(--color-accent-soft)" } : undefined;
 
   return (
     <>
       {moreOpen && (
-        <div className="no-print fixed inset-0 z-40 md:hidden">
+        <div className={`no-print fixed inset-0 z-40 ${hideAt}`}>
           <div className="absolute inset-0 bg-black/50" onClick={() => setMoreOpen(false)} aria-hidden="true" />
           <div
             ref={sheetRef}
@@ -192,8 +214,9 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
 
       <nav
         aria-label="التنقّل الرئيسي"
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        // حوض مطبوع عائم (globals.css ‎.ink-bar): يبعد 10px عن الأطراف وفوق المنطقة الآمنة
+        className={`ink-bar no-print fixed inset-x-2.5 z-30 flex items-stretch gap-1 px-1.5 py-1 ${hideAt}`}
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
       >
         {primary.map((item) => {
           const active = isActive(item);
@@ -202,12 +225,12 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={itemClass(active)}
-              style={activeStyle(active)}
+              data-active={active}
+              className={tabClass}
             >
-              <span className="relative">
+              <span className="ink-well">
                 {item.icon}
-                {item.badge && <span className="absolute -top-1.5 -left-2.5">{item.badge}</span>}
+                {item.badge && <span className="absolute top-0 -left-1.5">{item.badge}</span>}
               </span>
               <span className="truncate">{item.label}</span>
             </Link>
@@ -221,10 +244,12 @@ export function RoleBottomNav({ nav, homeHref, sheetId }: { nav: RoleNavItem[]; 
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
             aria-controls={sheetId}
-            className={itemClass(moreActive || moreOpen)}
-            style={activeStyle(moreActive || moreOpen)}
+            data-active={moreActive || moreOpen}
+            className={tabClass}
           >
-            <MenuIcon size={19} />
+            <span className="ink-well">
+              <MenuIcon size={19} />
+            </span>
             <span className="truncate">المزيد</span>
           </button>
         )}

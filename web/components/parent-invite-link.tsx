@@ -62,7 +62,7 @@ export function ParentInviteLink({
           type="button"
           onClick={generate}
           disabled={busy}
-          className="cursor-pointer rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-60"
+          className="ink-press min-h-11 cursor-pointer rounded-xl bg-accent-soft px-4 text-[13px] font-semibold text-accent-ink transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy ? "لحظة…" : "إنشاء رابط ولي الأمر"}
         </button>
@@ -73,13 +73,13 @@ export function ParentInviteLink({
             dir="ltr"
             value={link}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full rounded-lg border border-stone-300 bg-stone-50 px-2 py-1.5 text-left text-xs"
+            className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-left text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={copy}
-              className="cursor-pointer rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold text-on-secondary hover:bg-secondary-hover"
+              className="ink-press min-h-11 cursor-pointer rounded-xl bg-secondary px-4 text-[13px] font-semibold text-on-secondary transition-colors duration-200 hover:bg-secondary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {copied ? "تم النسخ ✓" : "نسخ الرابط"}
             </button>
@@ -87,7 +87,7 @@ export function ParentInviteLink({
               href={`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${link}`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary hover:bg-primary-hover"
+              className="ink-press inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-[13px] font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               مشاركة عبر واتساب
             </a>
@@ -95,12 +95,12 @@ export function ParentInviteLink({
               type="button"
               onClick={generate}
               disabled={busy}
-              className="cursor-pointer text-xs font-semibold text-stone-500 underline hover:no-underline disabled:opacity-60"
+              className="min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
             >
               رابط جديد
             </button>
           </div>
-          <p className="text-xs text-stone-500">الرابط صالح ٧ أيام ويعمل لمرة واحدة فقط.</p>
+          <p className="text-xs text-muted-foreground">الرابط صالح ٧ أيام ويعمل لمرة واحدة فقط.</p>
         </>
       )}
       {error && <p className="text-xs text-destructive">{error}</p>}

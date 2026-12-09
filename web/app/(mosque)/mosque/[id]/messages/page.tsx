@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { Messenger } from "@/components/messaging/messenger";
+import { PageHeader } from "@/components/mosque/page-header";
 import { MosquePage } from "@/components/mosque/mosque-page";
 
 /*
@@ -14,6 +15,7 @@ export default function MosqueMessagesPage() {
   const mosqueId = Number(params.id);
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/messages`} title="الرسائل">
+      <PageHeader title="الرسائل" subtitle="محادثات المعلمين وأولياء الأمور في جامعك." />
       <Messenger role="mosque_admin" />
     </MosquePage>
   );

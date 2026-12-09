@@ -20,7 +20,8 @@ import { reviewTrackConfigForHalaqah } from "@/lib/mosque/review-tracks-db";
 import { getHalaqahStage } from "@/lib/halaqah-stage-db";
 import { profileFor } from "@/lib/halaqah-stage";
 import { formatWardByUnit } from "@/lib/ward-units";
-import { findSameDayDuplicate } from "@/lib/ward-policy";
+import { findSameDayDuplicate, wardDateError } from "@/lib/ward-policy";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { parseAyahRange, parseReviewSegments, type AyahRangeInput } from "@/lib/ward-ayah";
 import { parseHifzBody } from "@/lib/ward-log-body";
 import { parseReviewTracks } from "@/lib/review-tracks";
@@ -93,10 +94,6 @@ function buildLog(
   };
 }
 
-function isValidDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
-}
-
 /** الطالب يرسل ورد اليوم — حفظه (نطاق واحد) ومراجعته (١ إلى ١٠ مقاطع، STEP 52) */
 export async function POST(request: Request) {
   const student = await currentStudent();
@@ -124,7 +121,7 @@ export async function POST(request: Request) {
     // حارس التكرار اليومي (001 T029، FR-005): ورد سجّله المعلّم/الطابور
     // لنفس اليوم يمنع الإرسال إلا بتأكيد صريح — ورد الطالب نفسه لا يمنعه
     // (تعديله متاح له من مساره)، والمحاولة المرفوضة تُستأنف بمحاولة جديدة
-    const date = new Date().toISOString().slice(0, 10);
+    const date = riyadhTodayISO();
     const sameDay = await listSameDayWardStubs(student.teacherId, student.id, date);
     const duplicate = findSameDayDuplicate(sameDay, { date, via: "student" });
     if (duplicate && body.confirmDuplicate !== true) {
@@ -211,7 +208,8 @@ export async function PUT(request: Request) {
     if (!Number.isInteger(id)) throw new Error("معرّف الورد مفقود");
 
     const date = String(body.date ?? "").trim();
-    if (!isValidDate(date)) throw new Error("تاريخ غير صحيح");
+    const dateError = wardDateError(date, riyadhTodayISO(), { limitBackdate: false });
+    if (dateError) throw new Error(dateError);
 
     // 001 T033: التعديل يقبل الحفظ بالصفحات كذلك — نفس تحقّق الإرسال
     const hifz = parseHifzBody(body);

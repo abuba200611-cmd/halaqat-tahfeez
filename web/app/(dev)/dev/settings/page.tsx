@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SectionTitle, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DevHeader } from "@/components/dev/parts";
 
-const CARD = "rounded-2xl border border-border bg-surface p-4";
+const LINK =
+  "inline-flex min-h-11 items-center font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** إعدادات لوحة المطوّر: الجلسة والروابط السريعة لصفحات النظام القائمة */
 export default function DevSettingsPage() {
@@ -21,29 +25,47 @@ export default function DevSettingsPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-2xl font-bold">الإعدادات</h1>
-      <div className={CARD}>
-        <h2 className="mb-2 text-sm font-semibold">النظام</h2>
-        <ul className="space-y-1.5 text-sm">
-          <li><Link href="/dev/help" className="text-accent-ink underline">كيف أستخدم اللوحة؟</Link></li>
-          <li><Link href="/dev/health" className="text-accent-ink underline">صحة النظام</Link></li>
-          <li><Link href="/dev/audit" className="text-accent-ink underline">سجل التدقيق</Link></li>
-          <li><Link href="/dev/mosques" className="text-accent-ink underline">الجوامع ومزاياها</Link></li>
-        </ul>
-      </div>
+    <div className="space-y-5">
+      <DevHeader title="الإعدادات" sub="الجلسة والمظهر وروابط النظام" />
+
+      <section aria-labelledby="dev-settings-system">
+        <SectionTitle id="dev-settings-system">النظام</SectionTitle>
+        <SurfaceCard className="px-4 py-1">
+          <ul className="divide-y divide-border text-sm">
+            <li>
+              <SettingsLink href="/dev/help">كيف أستخدم اللوحة؟</SettingsLink>
+            </li>
+            <li>
+              <SettingsLink href="/dev/health">صحة النظام</SettingsLink>
+            </li>
+            <li>
+              <SettingsLink href="/dev/audit">سجل التدقيق</SettingsLink>
+            </li>
+            <li>
+              <SettingsLink href="/dev/mosques">الجوامع ومزاياها</SettingsLink>
+            </li>
+          </ul>
+        </SurfaceCard>
+      </section>
+
       <ThemeToggle />
-      <div className={CARD}>
-        <h2 className="mb-2 text-sm font-semibold">الجلسة</h2>
-        <button
-          type="button"
-          onClick={logout}
-          disabled={busy}
-          className="cursor-pointer rounded-xl border border-destructive bg-destructive-soft px-3 py-1.5 text-sm font-semibold text-destructive disabled:opacity-50"
-        >
-          {busy ? "…" : "تسجيل خروج"}
-        </button>
-      </div>
+
+      <section aria-labelledby="dev-settings-session">
+        <SectionTitle id="dev-settings-session">الجلسة</SectionTitle>
+        <SurfaceCard className="p-4">
+          <Button type="button" variant="danger" onClick={logout} disabled={busy} className="min-h-11 px-4">
+            {busy ? "…" : "تسجيل خروج"}
+          </Button>
+        </SurfaceCard>
+      </section>
     </div>
+  );
+}
+
+function SettingsLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={`${LINK} w-full`}>
+      {children}
+    </Link>
   );
 }

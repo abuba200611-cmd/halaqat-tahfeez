@@ -1,6 +1,7 @@
 "use client";
 
-import { Card } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevHeader, DevLoadError, DevLoading } from "@/components/dev/parts";
 import { useApi } from "@/components/mosque/use-api";
 
 type Health = {
@@ -13,69 +14,76 @@ type Health = {
 export default function DevHealthPage() {
   const { data, loading, status } = useApi<Health>("/api/dev/health");
 
-  if (loading) return <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>;
+  if (loading) return <DevLoading />;
   if (!data) {
     return (
-      <Card className="p-4 text-sm text-destructive">
-        {status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}
-      </Card>
+      <DevLoadError>{status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}</DevLoadError>
     );
   }
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">الصحة</h1>
-        <p className="text-sm text-muted-foreground">حجم القاعدة: {data.dbSize}</p>
-      </div>
+      <DevHeader title="الصحة" sub={`حجم القاعدة: ${data.dbSize}`} />
 
-      <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold">أحدث أخطاء الخادم (١٠٠)</h2>
+      <section aria-labelledby="health-errors">
+        <SectionTitle id="health-errors">أحدث أخطاء الخادم (١٠٠)</SectionTitle>
         {data.errors.length === 0 ? (
-          <p className="text-sm text-muted-foreground">لا أخطاء مسجّلة — السجل يبدأ من المسرى المزوَّد (أوراد/حضور/تلاوات/توزيع/انضمام).</p>
+          <EmptyState title="لا أخطاء مسجّلة — السجل يبدأ من المسرى المزوَّد (أوراد/حضور/تلاوات/توزيع/انضمام)." />
         ) : (
-          <ul className="divide-y divide-border">
-            {data.errors.map((e) => (
-              <li key={e.id} className="py-2 text-sm">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className="tabular">{e.at.slice(0, 16).replace("T", " ")}</span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono" dir="ltr">{e.scope}</span>
-                </div>
-                <p className="mt-1 break-words">{e.message}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold">الأكثر استهلاكاً لحدود المعدل اليوم</h2>
-          {data.rateLimits.length === 0 ? (
-            <p className="text-sm text-muted-foreground">لا استهلاك اليوم.</p>
-          ) : (
-            <ul className="divide-y divide-border text-sm">
-              {data.rateLimits.map((r) => (
-                <li key={r.key} className="flex items-center justify-between gap-2 py-2">
-                  <span className="min-w-0 truncate font-mono text-xs" dir="ltr">{r.key}</span>
-                  <span className="tabular font-semibold">{r.total}</span>
+          <SurfaceCard>
+            <ul className="divide-y divide-border">
+              {data.errors.map((e) => (
+                <li key={e.id} className="px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="tabular">{e.at.slice(0, 16).replace("T", " ")}</span>
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono" dir="ltr">
+                      {e.scope}
+                    </span>
+                  </div>
+                  <p className="mt-1 break-words">{e.message}</p>
                 </li>
               ))}
             </ul>
-          )}
-        </Card>
+          </SurfaceCard>
+        )}
+      </section>
 
-        <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold">أكبر الجداول (١٥)</h2>
-          <ul className="divide-y divide-border text-sm">
-            {data.tableSizes.map((t) => (
-              <li key={t.table} className="flex items-center justify-between gap-2 py-2">
-                <span className="min-w-0 truncate font-mono text-xs" dir="ltr">{t.table}</span>
-                <span className="tabular font-semibold">{t.size}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section aria-labelledby="health-rate">
+          <SectionTitle id="health-rate">الأكثر استهلاكاً لحدود المعدل اليوم</SectionTitle>
+          {data.rateLimits.length === 0 ? (
+            <EmptyState title="لا استهلاك اليوم." />
+          ) : (
+            <SurfaceCard>
+              <ul className="divide-y divide-border text-sm">
+                {data.rateLimits.map((r) => (
+                  <li key={r.key} className="flex min-h-12 items-center justify-between gap-2 px-4 py-2">
+                    <span className="min-w-0 truncate font-mono text-xs" dir="ltr">
+                      {r.key}
+                    </span>
+                    <span className="tabular font-semibold">{r.total}</span>
+                  </li>
+                ))}
+              </ul>
+            </SurfaceCard>
+          )}
+        </section>
+
+        <section aria-labelledby="health-tables">
+          <SectionTitle id="health-tables">أكبر الجداول (١٥)</SectionTitle>
+          <SurfaceCard>
+            <ul className="divide-y divide-border text-sm">
+              {data.tableSizes.map((t) => (
+                <li key={t.table} className="flex min-h-12 items-center justify-between gap-2 px-4 py-2">
+                  <span className="min-w-0 truncate font-mono text-xs" dir="ltr">
+                    {t.table}
+                  </span>
+                  <span className="tabular font-semibold">{t.size}</span>
+                </li>
+              ))}
+            </ul>
+          </SurfaceCard>
+        </section>
       </div>
     </div>
   );

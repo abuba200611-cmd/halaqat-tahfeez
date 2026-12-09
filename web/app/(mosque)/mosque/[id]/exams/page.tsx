@@ -17,6 +17,7 @@ import {
   type ExamConfig,
   type NominationStatus,
 } from "@/lib/mosque/exams";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { PERIOD_CHOICES, type PeriodChoice, type ReportPeriod } from "@/lib/mosque/report-periods";
 
 /*
@@ -374,7 +375,7 @@ function NominationsTab({ mosqueId, data, onSaved }: { mosqueId: number; data: E
 function SessionsTab({ mosqueId, data, onSaved }: { mosqueId: number; data: ExamsData; onSaved: () => void }) {
   const activeTypes = data.types.filter((t) => t.active);
   const [typeId, setTypeId] = useState(String(activeTypes[0]?.id ?? ""));
-  const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [sessionDate, setSessionDate] = useState(() => riyadhTodayISO());
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);

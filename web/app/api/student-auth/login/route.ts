@@ -4,6 +4,7 @@ import { recordLogin } from "@/lib/activity";
 import { peekRateLimit, rateLimited, recordRateLimitHit } from "@/lib/rate-limit";
 import { loginFailureKey } from "@/lib/login-key";
 import { logSecurityEvent } from "@/lib/audit-log";
+import { toLatinDigits } from "@/lib/latin-input";
 
 /** أول عنوان بترويسة x-forwarded-for، أو "unknown" محلياً بلا بروكسي — نفس نمط /api/auth/register */
 function clientIp(request: Request): string {
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-  const username = String(body.username ?? "").trim();
+  const username = toLatinDigits(String(body.username ?? "")).trim().toLowerCase();
   const password = String(body.password ?? "");
 
   const student = await findStudentByUsername(username);

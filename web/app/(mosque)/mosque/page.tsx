@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { Button, Card, Empty } from "@/components/mosque/ui";
+import { ListRow, SectionTitle, Skeleton, StatCard } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
+import { inputClass } from "@/components/mosque/mosque-page";
 import { DashboardShell } from "@/components/mosque/shell";
-import { BuildingIcon, HomeIcon, PlusIcon, SettingsIcon } from "@/components/mosque/icons";
+import { BuildingIcon, HomeIcon, SettingsIcon } from "@/components/mosque/icons";
 
 type Mosque = { id: number; name: string; city: string; createdAt: string };
 
@@ -63,7 +66,7 @@ function AdminLogin({ onIn }: { onIn: () => void }) {
             placeholder="كلمة السر"
             autoFocus
             required
-            className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className={inputClass}
           />
           {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy} className="w-full">
@@ -71,13 +74,13 @@ function AdminLogin({ onIn }: { onIn: () => void }) {
           </Button>
         </form>
       </Card>
-      <Link href="/mosque-login" className="mt-4 text-center text-xs text-muted-foreground hover:text-foreground">
+      <Link href="/mosque-login" className="mt-4 inline-flex min-h-11 items-center justify-center text-center text-sm text-muted-foreground hover:text-foreground">
         مدير جامع؟ سجّل دخولك من هنا
       </Link>
-      <Link href="/register-mosque" className="mt-2 text-center text-xs text-muted-foreground hover:text-foreground">
+      <Link href="/register-mosque" className="inline-flex min-h-11 items-center justify-center text-center text-sm text-muted-foreground hover:text-foreground">
         جامع جديد؟ سجّل جامعك
       </Link>
-      <Link href="/welcome" className="mt-2 text-center text-xs text-muted-foreground hover:text-foreground">
+      <Link href="/welcome" className="inline-flex min-h-11 items-center justify-center text-center text-sm text-muted-foreground hover:text-foreground">
         → الرجوع للواجهة
       </Link>
     </main>
@@ -139,73 +142,64 @@ function Dashboard({ onLoggedOut }: { onLoggedOut: () => void }) {
       userLabel="المشرف العام"
       onLogout={logout}
     >
-      <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Stat
-            label="عدد الجوامع"
-            value={mosques?.length ?? "—"}
-            icon={<BuildingIcon className="h-4 w-4" />}
-            tone="primary"
-          />
-          <Card className="flex items-center justify-between p-4">
-            <div>
-              <p className="text-sm font-semibold">إضافة جامع جديد</p>
-              <p className="text-xs text-muted-foreground">اسم الجامع كافٍ للبدء</p>
-            </div>
-            <PlusIcon className="h-5 w-5 text-primary" />
-          </Card>
+      <div className="mx-auto w-full max-w-5xl space-y-5">
+        <PageHeader title="الجوامع" subtitle="نظرة عامة على كل الجوامع اللي تديرها" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="عدد الجوامع" value={mosques?.length ?? "—"} />
         </div>
 
+        <section aria-labelledby="add-mosque-title">
+        <SectionTitle id="add-mosque-title">إضافة جامع جديد</SectionTitle>
         <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold">إضافة جامع جديد</h2>
+          <p className="mb-3 text-[13px] text-muted-foreground">اسم الجامع كافٍ للبدء</p>
           <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="اسم الجامع"
               required
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={inputClass}
             />
             <input
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="المدينة (اختياري)"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={inputClass}
             />
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy} className="min-h-12">
               {busy ? "لحظة…" : "إضافة"}
             </Button>
           </form>
           {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
         </Card>
+        </section>
 
-        <div>
-          <h2 className="mb-3 font-display text-lg font-bold">الجوامع</h2>
+        <section aria-labelledby="mosques-title">
+          <SectionTitle id="mosques-title">الجوامع</SectionTitle>
           {mosques === null ? (
-            <Empty title="جارٍ التحميل…" />
+            <div className="space-y-2" role="status" aria-label="جارٍ التحميل…">
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+            </div>
           ) : mosques.length === 0 ? (
             <Empty title="ما فيه جوامع بعد — أضف أول واحد فوق." />
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {mosques.map((m) => (
-                <li key={m.id}>
-                  <Link href={`/mosque/${m.id}`}>
-                    <Card className="flex items-center gap-3 p-4 transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <BuildingIcon className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{m.name}</p>
-                        {m.city && <p className="truncate text-xs text-muted-foreground">{m.city}</p>}
-                      </div>
-                      <span className="text-sm text-primary">←</span>
-                    </Card>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Card className="p-1.5">
+              <ul className="divide-y divide-border">
+                {mosques.map((m) => (
+                  <li key={m.id}>
+                    <ListRow
+                      href={`/mosque/${m.id}`}
+                      icon={<BuildingIcon className="h-5 w-5" />}
+                      title={m.name}
+                      sub={m.city || undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-        </div>
+        </section>
       </div>
     </DashboardShell>
   );

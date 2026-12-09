@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IslamicPattern } from "@/app/(teacher)/page";
+import { ListRow, Pill, PillSkeleton, ProgressRing, SectionTitle, SurfaceCard, EmptyState } from "@/components/ds";
+import { BellIcon, BookIcon, CalendarIcon, MessageIcon, MicIcon } from "@/components/icons";
+import { Button } from "@/components/ui";
+import { useIsChildStudent } from "@/components/use-is-child-student";
+import { todayDateLabel } from "@/lib/today-tasks";
 import { WardListItem } from "@/components/ward-list";
 import { useStudentWards } from "@/components/use-student-wards";
 import { useStudentSession } from "@/components/student-gate";
@@ -103,29 +107,28 @@ function BuddyRequestsCard() {
   return (
     <div className="space-y-2">
       {requests.map((r) => (
-        <div key={r.wardLogId} className="rounded-2xl border border-accent/60 bg-accent-soft px-4 py-3">
+        <SurfaceCard key={r.wardLogId} className="border-accent/60 bg-accent-soft px-4 py-3">
           <p className="text-sm text-foreground">
             🤝 <span className="font-semibold">{r.requesterName}</span> قال إنه راجع معك يوم {r.date}
           </p>
-          <div className="mt-2 flex gap-2">
-            <button
-              type="button"
+          <div className="mt-3 flex gap-2">
+            <Button
               disabled={busyId === r.wardLogId}
               onClick={() => respond(r.wardLogId, "confirm")}
-              className="cursor-pointer rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold text-on-secondary hover:bg-secondary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 flex-1"
             >
               تأكيد
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
               disabled={busyId === r.wardLogId}
               onClick={() => respond(r.wardLogId, "decline")}
-              className="cursor-pointer rounded-lg border border-accent/60 bg-white px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 flex-1"
             >
               تجاهل
-            </button>
+            </Button>
           </div>
-        </div>
+        </SurfaceCard>
       ))}
     </div>
   );
@@ -210,6 +213,7 @@ function useMyProgress(): {
 export default function StudentDashboardPage() {
   const router = useRouter();
   const student = useStudentSession();
+  const child = useIsChildStudent();
   const { logs, loadingLogs, months, loadingMonths, reviewTrackConfig, unit, wardsDaily } = useStudentWards();
   const reminderEnabled = useReminderEnabled();
   const attendance = useMyAttendance();
@@ -225,105 +229,134 @@ export default function StudentDashboardPage() {
   const loading = loadingLogs || loadingMonths;
   const isNewStudent = !loading && logs.length === 0;
 
+  // وضع الطفل: خط أكبر، أهداف ≥56px، نصوص أقصر في السطر
+  const subText = child ? "text-base" : "text-[13px]";
+
   return (
-    <div className="space-y-5">
-      <div
-        className="relative overflow-hidden rounded-2xl p-5 text-white"
-        style={{ background: "linear-gradient(135deg, #000000, #241B12)" }}
-      >
-        <IslamicPattern />
-        <div className="relative">
-          <h1 className="font-display text-xl font-bold">
-            {student ? `السلام عليكم يا ${student.name}` : "أهلاً بك"}
+    <div className={child ? "space-y-7" : "space-y-6"}>
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1
+            className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}
+          >
+            اليوم
           </h1>
-          <p className="mt-1 text-xs text-white/80">{motivationForToday()}</p>
+          <p className={`mt-1 text-muted-foreground ${subText}`}>{todayDateLabel(today)}</p>
+          <p className={`mt-0.5 ${child ? "text-lg font-semibold" : "text-sm"}`}>
+            {student ? `السلام عليكم يا ${student.name}` : "أهلاً بك"}
+          </p>
+          <p className={`mt-0.5 text-muted-foreground ${subText}`}>{motivationForToday()}</p>
         </div>
-      </div>
+        <ProgressRing
+          done={loggedToday ? 1 : 0}
+          total={1}
+          ready={!loading}
+          label={!loading ? `أنجزت ${loggedToday ? 1 : 0} من 1 من مهام اليوم` : "جارٍ تحميل تقدّم اليوم"}
+          caption="مهام اليوم"
+        />
+      </header>
 
       <BuddyRequestsCard />
 
-      {isNewStudent ? (
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center">
-          <p className="mb-1 text-2xl">📖</p>
-          <p className="mb-1 font-naskh text-lg font-bold text-stone-800">لم ترسل أي ورد بعد</p>
-          <p className="mb-4 text-sm text-stone-500">سجّل حفظك ومراجعتك الأولى، ويصل معلّمك مباشرة أنك بدأت.</p>
-          <Link
-            href="/student/log"
-            className="inline-block cursor-pointer rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm"
-            style={{ background: "linear-gradient(90deg, #241B12, #000000)" }}
-          >
-            سجّل أول وردي
-          </Link>
-        </div>
-      ) : (
-        <>
-          {!loading && !loggedToday && (
-            <div className="rounded-2xl border border-accent/60 bg-accent-soft px-4 py-3 text-sm text-accent-ink">
-              📖 ما سجّلت وردك اليوم بعد —{" "}
-              <Link href="/student/log" className="font-semibold underline hover:no-underline">
-                سجّله الآن
+      <section aria-labelledby="student-tasks-title">
+        <SectionTitle id="student-tasks-title">مهام اليوم</SectionTitle>
+        {isNewStudent ? (
+          <EmptyState
+            icon={<BookIcon size={child ? 32 : 28} />}
+            title="لم ترسل أي ورد بعد"
+            text="سجّل حفظك ومراجعتك الأولى، ويصل معلّمك مباشرة أنك بدأت."
+            action={
+              <Link
+                href="/student/log"
+                className={`ink-press inline-flex items-center justify-center rounded-md bg-primary px-5 font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  child ? "min-h-14 text-base" : "min-h-11 text-sm"
+                }`}
+              >
+                سجّل أول وردي
               </Link>
-            </div>
-          )}
+            }
+          />
+        ) : (
+          <SurfaceCard padding="xs" aria-live="polite">
+            <ListRow
+              href="/student/log"
+              icon={<BookIcon size={22} />}
+              title="سجّل وردك"
+              done={loggedToday}
+              sub={loggedToday ? "سجّلت وردك اليوم" : "ما سجّلت وردك اليوم بعد"}
+              trailing={loading ? <PillSkeleton /> : loggedToday ? <Pill tone="ok">تمّ ✓</Pill> : undefined}
+            />
+            {!child && (
+              <ListRow
+                href="/student/recitations"
+                icon={<MicIcon size={22} />}
+                title="سمّع"
+                sub="سجّل تلاوتك وأرسلها لمعلّمك"
+              />
+            )}
+            <ListRow
+              href="/student/monthly"
+              icon={<CalendarIcon size={22} />}
+              title="التقرير الشهري"
+              sub="أرقام حفظك ومراجعتك لكل شهر"
+            />
+            <ListRow
+              href="/student/suggest"
+              icon={<MessageIcon size={22} />}
+              title="اقتراح أو بلاغ"
+              sub="شاركنا ملاحظتك لتحسين التطبيق"
+            />
+            {reminderEnabled === false && (
+              <ListRow
+                href="/student/settings"
+                icon={<BellIcon size={22} />}
+                title="فعّل التذكير اليومي"
+                sub="حتى لا يفوتك ورد"
+              />
+            )}
+          </SurfaceCard>
+        )}
+      </section>
 
-          {reminderEnabled === false && (
-            <Link
-              href="/student/settings"
-              className="block rounded-2xl border border-accent/60 bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-ink hover:bg-accent/25"
-            >
-              🔔 فعّل التذكير اليومي حتى لا يفوتك ورد
-            </Link>
-          )}
-
-          <StudentCharts wardsDaily={wardsDaily} months={months} attendance={attendance} />
+      {!isNewStudent && (
+        <>
+          <section aria-labelledby="student-stats-title">
+            <SectionTitle id="student-stats-title">إحصاءاتي</SectionTitle>
+            <StudentCharts wardsDaily={wardsDaily} months={months} attendance={attendance} />
+          </section>
 
           {myProgress && (
-            <JuzProgressCard
-              progress={myProgress.progress}
-              footer={
-                lastHifz && (
-                  <p>
-                    آخر ما وصلت: سورة {surahName(lastHifz.surah)} (صفحة {lastHifz.page})
-                  </p>
-                )
-              }
-            />
+            <section aria-labelledby="student-progress-title" className="space-y-3">
+              <SectionTitle id="student-progress-title">تقدّمك</SectionTitle>
+              <JuzProgressCard
+                progress={myProgress.progress}
+                footer={
+                  lastHifz && (
+                    <p>
+                      آخر ما وصلت: سورة {surahName(lastHifz.surah)} (صفحة {lastHifz.page})
+                    </p>
+                  )
+                }
+              />
+              {myProgress.reviewTrackConfig?.enabled !== false && (
+                <ReviewTrackCountsCard
+                  days7={myProgress.trackCounts.days7}
+                  days30={myProgress.trackCounts.days30}
+                  labels={reviewTrackLabels((myProgress.reviewTrackConfig ?? reviewTrackConfig).naming)}
+                />
+              )}
+            </section>
           )}
 
-          {myProgress && myProgress.reviewTrackConfig?.enabled !== false && (
-            <ReviewTrackCountsCard
-              days7={myProgress.trackCounts.days7}
-              days30={myProgress.trackCounts.days30}
-              labels={reviewTrackLabels((myProgress.reviewTrackConfig ?? reviewTrackConfig).naming)}
-            />
-          )}
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Link
-              href="/student/log"
-              className="cursor-pointer rounded-xl px-3 py-3 text-center text-sm font-bold text-white shadow-sm transition-shadow duration-200 hover:shadow-lg sm:col-span-1"
-              style={{ background: "linear-gradient(90deg, #241B12, #000000)" }}
-            >
-              سجّل وردي اليوم
-            </Link>
-            <Link
-              href="/student/monthly"
-              className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-3 text-center text-sm font-semibold text-stone-700 hover:bg-stone-50"
-            >
-              التقرير الشهري
-            </Link>
-            <Link
-              href="/student/suggest"
-              className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-3 text-center text-sm font-semibold text-stone-700 hover:bg-stone-50"
-            >
-              اقتراح أو بلاغ
-            </Link>
-          </div>
-
-          <section className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-stone-700">آخر أوراد</h2>
-              <Link href="/student/wards" className="text-xs font-semibold text-accent-ink hover:underline">
+          <section aria-labelledby="student-last-title">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h2 id="student-last-title" className="text-[15px] font-semibold text-muted-foreground">
+                آخر أوراد
+              </h2>
+              <Link
+                href="/student/wards"
+                className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
                 كل أورادي
               </Link>
             </div>
@@ -344,14 +377,16 @@ export default function StudentDashboardPage() {
 
       <MonthlyPlanCard view={monthlyPlan} />
 
-      <div className="rounded-2xl border border-stone-200 bg-white p-4">
-        <h2 className="mb-1 text-sm font-semibold text-stone-700">👪 شارك مع ولي أمرك</h2>
-        <p className="mb-2 text-xs text-stone-500">أنشئ رابطاً يفتحه ولي أمرك ليتابع تقدّمك (قراءة فقط).</p>
-        <ParentInviteLink
-          endpoint="/api/student/parent-link"
-          shareText={`رابط متابعة حفظي في الحلقة:\n١) افتح الرابط أدناه\n٢) أنشئ حسابك كولي أمر\n٣) أدخل رمز الربط (مضمن في الرابط) ليُربط حسابك بي تلقائياً`}
-        />
-      </div>
+      <section aria-labelledby="student-parent-title">
+        <SectionTitle id="student-parent-title">👪 شارك مع ولي أمرك</SectionTitle>
+        <SurfaceCard padding="md">
+          <p className="mb-3 text-sm text-muted-foreground">أنشئ رابطاً يفتحه ولي أمرك ليتابع تقدّمك (قراءة فقط).</p>
+          <ParentInviteLink
+            endpoint="/api/student/parent-link"
+            shareText={`رابط متابعة حفظي في الحلقة:\n١) افتح الرابط أدناه\n٢) أنشئ حسابك كولي أمر\n٣) أدخل رمز الربط (مضمن في الرابط) ليُربط حسابك بي تلقائياً`}
+          />
+        </SurfaceCard>
+      </section>
     </div>
   );
 }

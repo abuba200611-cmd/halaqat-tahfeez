@@ -20,8 +20,8 @@ export default function DevHelpPage() {
           cta: { label: "طلبات الجوامع", href: "/dev/mosque-requests" },
         },
         {
-          title: "أدِر الجوامع والجمعيات والمستخدمين",
-          hint: "الإدارات، الجمعيات، وحسابات المستخدمين وجلساتهم.",
+          title: "أدِر الجوامع والمستخدمين",
+          hint: "الإدارات، وحسابات المستخدمين وجلساتهم.",
           cta: { label: "المستخدمون", href: "/dev/users" },
         },
         {

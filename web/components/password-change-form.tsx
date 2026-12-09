@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { MIN_PASSWORD_LENGTH, validatePasswordChange } from "@/lib/account-settings";
 
+/** حقل إدخال موحّد (≥44px) */
 const INPUT =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const LABEL = "block text-[13px] font-medium text-foreground";
 
 /**
  * تغيير كلمة المرور من داخل الحساب: الحالية + الجديدة + التأكيد. يسأل المسار
@@ -63,18 +66,18 @@ export function PasswordChangeForm({ endpoint, note }: { endpoint: string; note?
 
   if (!hasPassword) {
     return (
-      <Card className="p-4">
-        <h2 className="mb-2 text-sm font-semibold">كلمة المرور</h2>
+      <SurfaceCard padding="md">
+        <h2 className="mb-2 text-[15px] font-semibold">كلمة المرور</h2>
         <p className="text-sm text-muted-foreground">كلمة المرور مُدارة من جوجل — تغيّرها من حساب جوجل نفسه.</p>
-      </Card>
+      </SurfaceCard>
     );
   }
 
   return (
-    <Card className="p-4">
+    <SurfaceCard padding="md">
       <form onSubmit={submit} className="space-y-3">
-        <h2 className="text-sm font-semibold">تغيير كلمة المرور</h2>
-        <label className="block text-xs text-muted-foreground">
+        <h2 className="text-[15px] font-semibold">تغيير كلمة المرور</h2>
+        <label className={LABEL}>
           كلمة المرور الحالية
           <input
             type="password"
@@ -84,7 +87,7 @@ export function PasswordChangeForm({ endpoint, note }: { endpoint: string; note?
             className={`${INPUT} mt-1`}
           />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className={LABEL}>
           كلمة المرور الجديدة ({MIN_PASSWORD_LENGTH} أحرف فأكثر)
           <input
             type="password"
@@ -94,7 +97,7 @@ export function PasswordChangeForm({ endpoint, note }: { endpoint: string; note?
             className={`${INPUT} mt-1`}
           />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className={LABEL}>
           تأكيد كلمة المرور الجديدة
           <input
             type="password"
@@ -104,9 +107,9 @@ export function PasswordChangeForm({ endpoint, note }: { endpoint: string; note?
             className={`${INPUT} mt-1`}
           />
         </label>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+        {note && <p className="text-[13px] text-muted-foreground">{note}</p>}
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={busy}>{busy ? "لحظة…" : "تغيير كلمة المرور"}</Button>
+          <Button type="submit" disabled={busy} className="min-h-11 rounded-xl px-5">{busy ? "لحظة…" : "تغيير كلمة المرور"}</Button>
           {message && (
             <p role="status" className={`text-sm ${message.ok ? "text-success" : "text-destructive"}`}>
               {message.text}
@@ -114,6 +117,6 @@ export function PasswordChangeForm({ endpoint, note }: { endpoint: string; note?
           )}
         </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }

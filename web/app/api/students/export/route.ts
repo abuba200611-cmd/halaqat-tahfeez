@@ -2,6 +2,7 @@ import { currentTeacher, unauthorized } from "@/lib/auth";
 import { listStudents } from "@/lib/db";
 import { pageCount, studentJuzes } from "@/lib/pairing";
 import { juzLabel } from "@/lib/quran";
+import { riyadhTodayISO } from "@/lib/riyadh-date";
 
 function avgMastery(mastery: Record<number, number>): number {
   const vals = Object.values(mastery);
@@ -34,7 +35,7 @@ export async function GET() {
 
   const csv = "﻿" + [header.map(csvField).join(","), ...rows.map((r) => r.join(","))].join("\r\n");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhTodayISO();
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

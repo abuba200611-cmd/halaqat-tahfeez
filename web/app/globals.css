@@ -1,53 +1,65 @@
 @import "tailwindcss";
 
 /*
-  هوية «السلام» المعتمدة (MOS): أسود #000000 + بيج فرنسي #AD7D56 +
-  راودو دست #CDB49E. الأسود للنص والأزرار الأساسية والأسطح الداكنة،
-  البيج الفرنسي للأزرار الثانوية والروابط والتمييز، والراودو دست
-  للخلفيات الفاتحة والنص فوق الأسود. الاشتقاقات المتبقية درجات/تظليلات
-  محايدة من الألوان الثلاثة فقط. الأحمر/الأخضر الدلاليّان مكتومان
-  لينسجما مع البيج مع الحفاظ على تباين AA (≥ 4.5:1) للنص العادي.
+  هوية «أثر» المعتمدة (مواصفة 004، 2026-12-05): سماوي وأبيض.
+  الحبر #0A6A9E للأزرار والروابط (أبيض فوقه 5.89:1)، السماوي #5BC0EB للزينة
+  والأزرار الثانوية بنص ليلي #0E2433 (7.7:1)، والليل #0E2433 للنص والقائمة
+  الجانبية. أسماء المتغيرات القديمة باقية عمداً حتى لا يتغير أي مكوّن؛ القيم
+  فقط تتغير. كل أزواج النص ≥ 4.5:1 (الجدول: specs/004/design/identity.html).
 */
 @theme {
-  --color-primary: #000000;
-  --color-primary-hover: #241b12;
+  --color-primary: #0a6a9e;
+  --color-primary-hover: #085a87;
   --color-on-primary: #ffffff;
 
-  --color-secondary: #ad7d56;
-  --color-secondary-hover: #976b46;
-  --color-on-secondary: #000000;
+  --color-secondary: #5bc0eb;
+  --color-secondary-hover: #45b2e2;
+  --color-on-secondary: #0e2433;
 
-  --color-accent: #ad7d56;
-  --color-accent-hover: #976b46;
-  /* درجة غامقة من البيج الفرنسي — نص روابط/تمييز بتباين AA على الفاتح والبيج الفاتح */
-  --color-accent-ink: #7f5636;
-  --color-accent-soft: #f0e4d2;
+  --color-accent: #0a6a9e;
+  --color-accent-hover: #085a87;
+  /* حبر الروابط والتمييز — 5.54:1 على الخلفية و5.22:1 على السماوي الخفيف */
+  --color-accent-ink: #0a6a9e;
+  --color-accent-soft: #e3f4fc;
 
-  --color-sand: #cdb49e;
+  --color-sand: #bfe6f8;
 
   --color-surface: #ffffff;
-  --color-background: #f3ede6;
-  --color-foreground: #000000;
-  --color-muted: #ece2d2;
-  --color-muted-foreground: #5f5344;
-  --color-border: #e2d6c3;
-  --color-border-strong: #cdb49e;
+  --color-background: #f3f9fd;
+  --color-foreground: #0e2433;
+  /* السايدبار داكن ثابت في الوضعين — لا يُربط بلون النص لأنه ينقلب فاتحاً في الداكن */
+  --color-sidebar: #0e2433;
+  --color-muted: #e3f4fc;
+  --color-muted-foreground: #4a6070;
+  --color-border: #e2eef5;
+  --color-border-strong: #9fbccd;
 
-  --color-destructive: #a13e2e;
-  --color-destructive-hover: #87301f;
-  --color-destructive-soft: #f6e7e0;
+  --color-destructive: #a3261f;
+  --color-destructive-hover: #8a1f19;
+  --color-destructive-soft: #fde8e6;
   /* درجة فاتحة من الأحمر الدلالي — نص الأخطاء فوق الأسطح الداكنة */
-  --color-destructive-light: #e39b8d;
-  --color-success: #3e6b4a;
-  --color-success-hover: #33573d;
-  --color-success-soft: #e9eee4;
-  --color-ring: #ad7d56;
+  --color-destructive-light: #ff9a92;
+  --color-success: #1c6b3a;
+  --color-success-hover: #155a30;
+  --color-success-soft: #e3f5e9;
+  --color-ring: #0a6a9e;
+  /* رمادي «أثر» البارد للوضع الفاتح — يبدّل stone الدافئ الافتراضي في Tailwind؛ النص من 500 فما فوق ≥ 4.5:1 */
+  --color-stone-50: #f5f9fc;
+  --color-stone-100: #edf3f7;
+  --color-stone-200: #dde8f0;
+  --color-stone-300: #c9d8e2;
+  --color-stone-400: #91a7b6;
+  --color-stone-500: #5c7383;
+  --color-stone-600: #4a6070;
+  --color-stone-700: #384d5c;
+  --color-stone-800: #213646;
+  --color-stone-900: #0e2433;
 
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-naskh: var(--font-arabic-naskh), Georgia, serif;
 }
 
-/* خط العلامة KOMission (وزن 900) — لاسم «السلام» وعناوين الصفحات
+/* خط العلامة KOMission (وزن 900) — لاسم «أثر» وعناوين الصفحات
    والأقسام فقط. المتغير --font-display يضخّه next/font/local على <html>. */
 @utility font-display {
   font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
@@ -83,50 +95,51 @@ body {
   ——— المظهر الداكن ———
   فاتح (افتراضي) ← :root بالأعلى. داكن صريح: data-theme="dark". تلقائي: بلا
   سمة ويحكم prefers-color-scheme، وسمة "light" الصريحة تُبطله. لوحة داكنة
-  من ألوان الهوية نفسها (أسود دافئ #0E0B08 + بيج/راودو دست). الزر الأساسي
-  يصير راودو دست #CDB49E بنص أسود. تباين النصوص ≥ 4.5:1 على السطح والخلفية.
+  من ألوان الهوية نفسها (ليل #0B1620 + سماوي). الزر الأساسي
+  يصير سماوياً #5BC0EB بنص ليلي. تباين النصوص ≥ 4.5:1 على السطح والخلفية.
   --color-stone-* تُعاد تعريفها لأن صفحات الطالب/ولي الأمر القديمة تستعملها.
   خطتان متطابقتان بالقيم عمداً (CSS لا يشارك كتلة بين :root[data-theme] وmedia).
 */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-primary: #cdb49e;
-  --color-primary-hover: #ddc8b5;
-  --color-on-primary: #000000;
-  --color-secondary: #ad7d56;
-  --color-secondary-hover: #bd8d66;
-  --color-on-secondary: #000000;
-  --color-accent: #ad7d56;
-  --color-accent-hover: #bd8d66;
-  --color-accent-ink: #cdb49e;
-  --color-accent-soft: #2a2017;
-  --color-sand: #cdb49e;
-  --color-surface: #1a1510;
-  --color-background: #0e0b08;
-  --color-foreground: #f3ede6;
-  --color-muted: #241c14;
-  --color-muted-foreground: #cdb49e;
-  --color-border: #3a2e22;
-  --color-border-strong: #5a4733;
+  --color-primary: #5bc0eb;
+  --color-primary-hover: #7fcff0;
+  --color-on-primary: #0b1620;
+  --color-secondary: #5bc0eb;
+  --color-secondary-hover: #7fcff0;
+  --color-on-secondary: #0b1620;
+  --color-accent: #5bc0eb;
+  --color-accent-hover: #7fcff0;
+  --color-accent-ink: #5bc0eb;
+  --color-accent-soft: #16344a;
+  --color-sand: #bfe6f8;
+  --color-surface: #132433;
+  --color-background: #0b1620;
+  --color-foreground: #e8f1f7;
+  --color-sidebar: #070f16;
+  --color-muted: #1a2e3e;
+  --color-muted-foreground: #9db3c3;
+  --color-border: #21384a;
+  --color-border-strong: #5f7a8e;
   /* أفتح من الفاتح (كان #d4574a يقع تحت ٤.٥:١ فوق destructive-soft الداكن) */
-  --color-destructive: #e06a5d;
-  --color-destructive-hover: #e57a6d;
-  --color-destructive-soft: #3a1f19;
-  --color-destructive-light: #e39b8d;
-  --color-success: #7db88a;
-  --color-success-hover: #93c79e;
-  --color-success-soft: #1e2a20;
-  --color-ring: #ad7d56;
-  --color-stone-50: #1a1510;
-  --color-stone-100: #241c14;
-  --color-stone-200: #3a2e22;
-  --color-stone-300: #4a3b2c;
-  --color-stone-400: #9c8570;
-  --color-stone-500: #b9a38e;
-  --color-stone-600: #cdb49e;
-  --color-stone-700: #dccbbb;
-  --color-stone-800: #eadfd3;
-  --color-stone-900: #f3ede6;
+  --color-destructive: #ff9a92;
+  --color-destructive-hover: #ffb0a9;
+  --color-destructive-soft: #43201e;
+  --color-destructive-light: #ff9a92;
+  --color-success: #7fd69c;
+  --color-success-hover: #99e0b0;
+  --color-success-soft: #173a28;
+  --color-ring: #5bc0eb;
+  --color-stone-50: #132433;
+  --color-stone-100: #1a2e3e;
+  --color-stone-200: #21384a;
+  --color-stone-300: #2c4558;
+  --color-stone-400: #7a95a7;
+  --color-stone-500: #8aa3b4;
+  --color-stone-600: #9db3c3;
+  --color-stone-700: #bccbd6;
+  --color-stone-800: #d6e1e9;
+  --color-stone-900: #e8f1f7;
 }
 :root[data-theme="dark"] .bg-white:not(.force-light, .force-light *) {
   background-color: var(--color-surface);
@@ -138,42 +151,43 @@ body {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-primary: #cdb49e;
-    --color-primary-hover: #ddc8b5;
-    --color-on-primary: #000000;
-    --color-secondary: #ad7d56;
-    --color-secondary-hover: #bd8d66;
-    --color-on-secondary: #000000;
-    --color-accent: #ad7d56;
-    --color-accent-hover: #bd8d66;
-    --color-accent-ink: #cdb49e;
-    --color-accent-soft: #2a2017;
-    --color-sand: #cdb49e;
-    --color-surface: #1a1510;
-    --color-background: #0e0b08;
-    --color-foreground: #f3ede6;
-    --color-muted: #241c14;
-    --color-muted-foreground: #cdb49e;
-    --color-border: #3a2e22;
-    --color-border-strong: #5a4733;
-    --color-destructive: #e06a5d;
-    --color-destructive-hover: #e57a6d;
-    --color-destructive-soft: #3a1f19;
-    --color-destructive-light: #e39b8d;
-    --color-success: #7db88a;
-    --color-success-hover: #93c79e;
-    --color-success-soft: #1e2a20;
-    --color-ring: #ad7d56;
-    --color-stone-50: #1a1510;
-    --color-stone-100: #241c14;
-    --color-stone-200: #3a2e22;
-    --color-stone-300: #4a3b2c;
-    --color-stone-400: #9c8570;
-    --color-stone-500: #b9a38e;
-    --color-stone-600: #cdb49e;
-    --color-stone-700: #dccbbb;
-    --color-stone-800: #eadfd3;
-    --color-stone-900: #f3ede6;
+    --color-primary: #5bc0eb;
+    --color-primary-hover: #7fcff0;
+    --color-on-primary: #0b1620;
+    --color-secondary: #5bc0eb;
+    --color-secondary-hover: #7fcff0;
+    --color-on-secondary: #0b1620;
+    --color-accent: #5bc0eb;
+    --color-accent-hover: #7fcff0;
+    --color-accent-ink: #5bc0eb;
+    --color-accent-soft: #16344a;
+    --color-sand: #bfe6f8;
+    --color-surface: #132433;
+    --color-background: #0b1620;
+    --color-foreground: #e8f1f7;
+    --color-sidebar: #070f16;
+    --color-muted: #1a2e3e;
+    --color-muted-foreground: #9db3c3;
+    --color-border: #21384a;
+    --color-border-strong: #5f7a8e;
+    --color-destructive: #ff9a92;
+    --color-destructive-hover: #ffb0a9;
+    --color-destructive-soft: #43201e;
+    --color-destructive-light: #ff9a92;
+    --color-success: #7fd69c;
+    --color-success-hover: #99e0b0;
+    --color-success-soft: #173a28;
+    --color-ring: #5bc0eb;
+    --color-stone-50: #132433;
+    --color-stone-100: #1a2e3e;
+    --color-stone-200: #21384a;
+    --color-stone-300: #2c4558;
+    --color-stone-400: #7a95a7;
+    --color-stone-500: #8aa3b4;
+    --color-stone-600: #9db3c3;
+    --color-stone-700: #bccbd6;
+    --color-stone-800: #d6e1e9;
+    --color-stone-900: #e8f1f7;
   }
   :root:not([data-theme="light"]) .bg-white:not(.force-light, .force-light *) {
     background-color: var(--color-surface);
@@ -190,85 +204,85 @@ body {
 */
 .force-light {
   color-scheme: light;
-  --color-primary: #000000;
-  --color-primary-hover: #241b12;
+  --color-primary: #0a6a9e;
+  --color-primary-hover: #085a87;
   --color-on-primary: #ffffff;
-  --color-secondary: #ad7d56;
-  --color-secondary-hover: #976b46;
-  --color-on-secondary: #000000;
-  --color-accent: #ad7d56;
-  --color-accent-hover: #976b46;
-  --color-accent-ink: #7f5636;
-  --color-accent-soft: #f0e4d2;
-  --color-sand: #cdb49e;
+  --color-secondary: #5bc0eb;
+  --color-secondary-hover: #45b2e2;
+  --color-on-secondary: #0e2433;
+  --color-accent: #0a6a9e;
+  --color-accent-hover: #085a87;
+  --color-accent-ink: #0a6a9e;
+  --color-accent-soft: #e3f4fc;
+  --color-sand: #bfe6f8;
   --color-surface: #ffffff;
-  --color-background: #f3ede6;
-  --color-foreground: #000000;
-  --color-muted: #ece2d2;
-  --color-muted-foreground: #5f5344;
-  --color-border: #e2d6c3;
-  --color-border-strong: #cdb49e;
-  --color-destructive: #a13e2e;
-  --color-destructive-hover: #87301f;
-  --color-destructive-soft: #f6e7e0;
-  --color-destructive-light: #e39b8d;
-  --color-success: #3e6b4a;
-  --color-success-hover: #33573d;
-  --color-success-soft: #e9eee4;
-  --color-ring: #ad7d56;
-  --color-stone-50: #fafaf9;
-  --color-stone-100: #f5f5f4;
-  --color-stone-200: #e7e5e4;
-  --color-stone-300: #d6d3d1;
-  --color-stone-400: #a8a29e;
-  --color-stone-500: #78716c;
-  --color-stone-600: #57534e;
-  --color-stone-700: #44403c;
-  --color-stone-800: #292524;
-  --color-stone-900: #1c1917;
+  --color-background: #f3f9fd;
+  --color-foreground: #0e2433;
+  --color-muted: #e3f4fc;
+  --color-muted-foreground: #4a6070;
+  --color-border: #e2eef5;
+  --color-border-strong: #9fbccd;
+  --color-destructive: #a3261f;
+  --color-destructive-hover: #8a1f19;
+  --color-destructive-soft: #fde8e6;
+  --color-destructive-light: #ff9a92;
+  --color-success: #1c6b3a;
+  --color-success-hover: #155a30;
+  --color-success-soft: #e3f5e9;
+  --color-ring: #0a6a9e;
+  --color-stone-50: #f5f9fc;
+  --color-stone-100: #edf3f7;
+  --color-stone-200: #dde8f0;
+  --color-stone-300: #c9d8e2;
+  --color-stone-400: #91a7b6;
+  --color-stone-500: #5c7383;
+  --color-stone-600: #4a6070;
+  --color-stone-700: #384d5c;
+  --color-stone-800: #213646;
+  --color-stone-900: #0e2433;
   background-color: #ffffff;
-  color: #000000;
+  color: #0e2433;
 }
 
 @media print {
   :root:root:root {
     color-scheme: light;
-    --color-primary: #000000;
-    --color-primary-hover: #241b12;
+    --color-primary: #0a6a9e;
+    --color-primary-hover: #085a87;
     --color-on-primary: #ffffff;
-    --color-secondary: #ad7d56;
-    --color-secondary-hover: #976b46;
-    --color-on-secondary: #000000;
-    --color-accent: #ad7d56;
-    --color-accent-hover: #976b46;
-    --color-accent-ink: #7f5636;
-    --color-accent-soft: #f0e4d2;
-    --color-sand: #cdb49e;
+    --color-secondary: #5bc0eb;
+    --color-secondary-hover: #45b2e2;
+    --color-on-secondary: #0e2433;
+    --color-accent: #0a6a9e;
+    --color-accent-hover: #085a87;
+    --color-accent-ink: #0a6a9e;
+    --color-accent-soft: #e3f4fc;
+    --color-sand: #bfe6f8;
     --color-surface: #ffffff;
-    --color-background: #f3ede6;
-    --color-foreground: #000000;
-    --color-muted: #ece2d2;
-    --color-muted-foreground: #5f5344;
-    --color-border: #e2d6c3;
-    --color-border-strong: #cdb49e;
-    --color-destructive: #a13e2e;
-    --color-destructive-hover: #87301f;
-    --color-destructive-soft: #f6e7e0;
-    --color-destructive-light: #e39b8d;
-    --color-success: #3e6b4a;
-    --color-success-hover: #33573d;
-    --color-success-soft: #e9eee4;
-    --color-ring: #ad7d56;
-    --color-stone-50: #fafaf9;
-    --color-stone-100: #f5f5f4;
-    --color-stone-200: #e7e5e4;
-    --color-stone-300: #d6d3d1;
-    --color-stone-400: #a8a29e;
-    --color-stone-500: #78716c;
-    --color-stone-600: #57534e;
-    --color-stone-700: #44403c;
-    --color-stone-800: #292524;
-    --color-stone-900: #1c1917;
+    --color-background: #f3f9fd;
+    --color-foreground: #0e2433;
+    --color-muted: #e3f4fc;
+    --color-muted-foreground: #4a6070;
+    --color-border: #e2eef5;
+    --color-border-strong: #9fbccd;
+    --color-destructive: #a3261f;
+    --color-destructive-hover: #8a1f19;
+    --color-destructive-soft: #fde8e6;
+    --color-destructive-light: #ff9a92;
+    --color-success: #1c6b3a;
+    --color-success-hover: #155a30;
+    --color-success-soft: #e3f5e9;
+    --color-ring: #0a6a9e;
+    --color-stone-50: #f5f9fc;
+    --color-stone-100: #edf3f7;
+    --color-stone-200: #dde8f0;
+    --color-stone-300: #c9d8e2;
+    --color-stone-400: #91a7b6;
+    --color-stone-500: #5c7383;
+    --color-stone-600: #4a6070;
+    --color-stone-700: #384d5c;
+    --color-stone-800: #213646;
+    --color-stone-900: #0e2433;
   }
   :root:root:root .bg-white {
     background-color: #ffffff;
@@ -303,8 +317,8 @@ body {
   أسود مُوحِل. تُكرَّر القيم لنفس سبب كتل المظهر الداكن أعلاه.
 */
 .fx-card {
-  --fx-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.12);
-  --fx-shadow-hover: 0 14px 36px -12px rgb(0 0 0 / 0.2);
+  --fx-shadow: 0 8px 30px -12px rgb(14 36 51 / 0.12);
+  --fx-shadow-hover: 0 14px 36px -12px rgb(14 36 51 / 0.2);
   box-shadow: var(--fx-shadow);
   transition:
     transform 200ms ease,
@@ -319,13 +333,13 @@ body {
   }
 }
 :root[data-theme="dark"] .fx-card {
-  --fx-shadow: 0 0 0 1px rgb(205 180 158 / 0.06);
-  --fx-shadow-hover: 0 0 0 1px rgb(205 180 158 / 0.16);
+  --fx-shadow: 0 0 0 1px rgb(91 192 235 / 0.08);
+  --fx-shadow-hover: 0 0 0 1px rgb(91 192 235 / 0.2);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .fx-card {
-    --fx-shadow: 0 0 0 1px rgb(205 180 158 / 0.06);
-    --fx-shadow-hover: 0 0 0 1px rgb(205 180 158 / 0.16);
+    --fx-shadow: 0 0 0 1px rgb(91 192 235 / 0.08);
+    --fx-shadow-hover: 0 0 0 1px rgb(91 192 235 / 0.2);
   }
 }
 @media print {
@@ -348,8 +362,212 @@ body {
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(50rem 22rem at 85% 6rem, rgb(173 125 86 / 0.09), transparent 70%),
-    radial-gradient(36rem 18rem at 10% 4rem, rgb(205 180 158 / 0.1), transparent 70%);
+    radial-gradient(50rem 22rem at 85% 6rem, rgb(91 192 235 / 0.14), transparent 70%),
+    radial-gradient(36rem 18rem at 10% 4rem, rgb(10 106 158 / 0.06), transparent 70%);
   -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
   mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+
+/* ————— حركة «ضغطة ثم حبر» (004، اختيار أبوبكر: الحركة 04 من سكِل ui-motion-prompts) —————
+   العنصر المختار بلا خلفية: مكانه ينضغط للداخل أولاً (120ms) ثم تتعبّى الأيقونة بالحبر
+   ويظهر خط صغير تحتها. ظلال الضغط من رموز الهوية فتعمل بالفاتح والداكن. */
+.ink-bar {
+  background: var(--color-surface);
+  border-radius: 1.5rem;
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.07),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-surface) 55%, white),
+    0 10px 24px -14px rgb(14 36 51 / 0.35);
+}
+.ink-tab {
+  position: relative;
+  color: var(--color-muted-foreground);
+}
+.ink-tab .ink-well {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  transition: box-shadow 120ms ease-out;
+}
+.ink-tab svg {
+  transition: fill 250ms ease-out 120ms, transform 250ms ease-out;
+}
+.ink-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0.2rem;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent-ink);
+  transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+.ink-tab[data-active="true"] {
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+.ink-tab[data-active="true"] .ink-well,
+.ink-side[aria-current="page"] {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.16),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-surface) 55%, white);
+}
+.ink-tab[data-active="true"] svg,
+.ink-side[aria-current="page"] svg {
+  fill: color-mix(in srgb, var(--color-accent-ink) 18%, transparent);
+}
+.ink-tab[data-active="true"]::after {
+  width: 1.125rem;
+}
+/* القائمة الجانبية: السطر المختار ينضغط بالكامل ويتحبّر، بلا لون خلفية */
+.ink-side {
+  color: var(--color-muted-foreground);
+  transition: box-shadow 120ms ease-out, color 200ms ease-out;
+}
+.ink-side svg {
+  transition: fill 250ms ease-out 120ms;
+}
+.ink-side:hover {
+  background: var(--color-muted);
+  color: var(--color-foreground);
+}
+.ink-side[aria-current="page"] {
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-tab .ink-well,
+  .ink-tab svg,
+  .ink-tab::after,
+  .ink-side,
+  .ink-side svg {
+    transition: none !important;
+  }
+}
+
+/* «اليوم» (004 / T124): صفوف المهام وأيام الأسبوع بنفس حركة «ضغطة ثم حبر» */
+.ink-row,
+.ink-day {
+  transition: box-shadow 120ms ease-out, background-color 200ms ease-out;
+}
+.ink-row svg,
+.ink-day svg {
+  transition: fill 250ms ease-out 120ms;
+}
+.ink-row:hover {
+  background: var(--color-muted);
+}
+.ink-row:active,
+.ink-row:focus-visible,
+.ink-day:active,
+.ink-day:focus-visible,
+.ink-day[aria-current="date"] {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.16),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-surface) 55%, white);
+}
+.ink-row:active,
+.ink-row:focus-visible {
+  background: transparent;
+}
+.ink-row:active svg,
+.ink-row:focus-visible svg,
+.ink-day[aria-current="date"] svg {
+  fill: color-mix(in srgb, var(--color-accent-ink) 18%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-row,
+  .ink-row svg,
+  .ink-day,
+  .ink-day svg {
+    transition: none !important;
+  }
+}
+
+/* ————— امتدادات الحركة (004 / دفعة B) ————— */
+
+/* ضغطة الزر: ينغرس 1px ويغمق الحبر قليلاً (120ms)؛ transition الألوان مُكرَّر لأن هذا الصنف خارج الطبقات فيغلب utilities */
+.ink-press {
+  transition:
+    background-color 200ms,
+    border-color 200ms,
+    color 200ms,
+    transform 120ms ease-out,
+    filter 120ms ease-out;
+}
+.ink-press:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-press {
+    transition: none !important;
+  }
+  .ink-press:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* مفتاح التبديل: المسار يمتلئ بحبر التمييز، والمقبض ينزلق (220ms) بتجاوز خفيف؛ الإزاحة تنعكس في RTL */
+.ink-switch-track {
+  position: relative;
+  display: block;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--color-muted);
+  border: 1px solid var(--color-border-strong);
+  transition: background-color 200ms ease-out, border-color 200ms ease-out;
+}
+.ink-switch-thumb {
+  position: absolute;
+  top: 0.125rem;
+  inset-inline-start: 0.125rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(14 36 51 / 0.35);
+  transition: translate 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ink-switch[aria-checked="true"] .ink-switch-track {
+  background: var(--color-accent-ink);
+  border-color: var(--color-accent-ink);
+}
+.ink-switch[aria-checked="true"] .ink-switch-thumb {
+  translate: 1.25rem 0;
+}
+[dir="rtl"] .ink-switch[aria-checked="true"] .ink-switch-thumb {
+  translate: -1.25rem 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-switch-track,
+  .ink-switch-thumb {
+    transition: none !important;
+  }
+}
+
+/* انتقال الصفحة داخل أغلفة الأدوار: المحتوى يظهر ويرتفع 8px خلال 250ms.
+   fill-mode: backwards فلا يبقى transform بعد النهاية (يحفظ position: sticky/fixed للأبناء) */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.page-enter {
+  animation: page-enter 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
 }

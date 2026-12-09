@@ -1,6 +1,13 @@
 "use client";
 
-import { useSharedJson } from "./use-shared-json";
+import { refreshSharedJson, useSharedJson } from "./use-shared-json";
+
+const NEW_WARDS_URL = "/api/wards?new=1";
+
+/** يحدّث الوسم فوراً بعد تغيير حالة ورد (اعتماد/إعادة) بدل انتظار نصف دقيقة */
+export function refreshNewWardBadge(): void {
+  refreshSharedJson(NEW_WARDS_URL);
+}
 
 /**
  * وسم عدد الأوراد الجديدة بجانب رابط «الوارد». نسخ الوسم المركّبة بنفس
@@ -8,7 +15,7 @@ import { useSharedJson } from "./use-shared-json";
  * نصف دقيقة عبر useSharedJson — فلا تتضاعف الطلبات بعدد النسخ.
  */
 export function NewWardBadge() {
-  const data = useSharedJson<{ newCount?: number }>("/api/wards?new=1", 30000);
+  const data = useSharedJson<{ newCount?: number }>(NEW_WARDS_URL, 30000);
   const count = data?.newCount ?? 0;
 
   if (count === 0) return null;

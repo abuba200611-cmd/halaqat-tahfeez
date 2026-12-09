@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
 import { callApi } from "@/components/mosque/use-api";
 import { hijriMonthOfISO, monthLabel, shiftMonthKey } from "@/lib/hijri";
@@ -112,6 +114,7 @@ export default function MosqueSheetsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/discipline/sheets`} title="كشوف المتابعة الشهرية">
+      <PageHeader title="كشوف المتابعة الشهرية" subtitle="كشف شهري لكل حلقة، للمراجعة والطباعة." />
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -123,49 +126,63 @@ export default function MosqueSheetsPage() {
               →
             </Button>
           </div>
-          {data && (
-            <p className="text-xs text-muted-foreground">
-              {submitted} مُسلَّماً · {reviewed} مراجَعاً من {data.sheets.length} حلقة
-            </p>
-          )}
         </div>
 
+        {data && (
+          <div className="grid grid-cols-3 gap-3">
+            <Stat label="حلقات" value={data.sheets.length} />
+            <Stat label="مُسلَّمة" value={submitted} />
+            <Stat label="مراجَعة" value={reviewed} />
+          </div>
+        )}
+
         <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="الانضباط والمتابعة" />
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
         {data && data.sheets.length === 0 && <Empty title="لا حلقات مرتبطة بالجامع بعد." />}
         {data && data.sheets.length > 0 && (
-          <ul className="space-y-2">
-            {data.sheets.map((row) => (
-              <li key={row.halaqahId}>
-                <Card className="space-y-2 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-semibold">{row.halaqahName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {row.supervisorName ?? "بلا مشرف مسجَّل"} · {row.studentsCount} طالباً
-                        {row.submittedAt && ` · سُلِّم ${row.submittedAt.slice(0, 10)}`}
-                      </p>
+          <section aria-labelledby="sheets-list">
+            <SectionTitle id="sheets-list">الكشوف حسب الحلقة</SectionTitle>
+            <Card>
+              <ul className="divide-y divide-border">
+                {data.sheets.map((row) => (
+                  <li key={row.halaqahId} className="space-y-2 px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                            row.status === "reviewed" ? "bg-success" : row.status === "submitted" ? "bg-accent-ink" : "bg-border"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-semibold">{row.halaqahName}</p>
+                          <p className="text-[13px] text-muted-foreground">
+                            {row.supervisorName ?? "بلا مشرف مسجَّل"} · {row.studentsCount} طالباً
+                            {row.submittedAt && ` · سُلِّم ${row.submittedAt.slice(0, 10)}`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
+                        {row.status === "submitted" && (
+                          <Button disabled={busyKey === row.halaqahId} onClick={() => setSheet(row, "review")}>
+                            اعتماد المراجعة
+                          </Button>
+                        )}
+                        {row.status !== "draft" && (
+                          <Button variant="ghost" disabled={busyKey === row.halaqahId} onClick={() => setSheet(row, "reopen")}>
+                            فتح للتعديل
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
-                      {row.status === "submitted" && (
-                        <Button disabled={busyKey === row.halaqahId} onClick={() => setSheet(row, "review")}>
-                          اعتماد المراجعة
-                        </Button>
-                      )}
-                      {row.status !== "draft" && (
-                        <Button variant="ghost" disabled={busyKey === row.halaqahId} onClick={() => setSheet(row, "reopen")}>
-                          فتح للتعديل
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  {row.notes && <p className="text-sm text-muted-foreground">ملاحظات المعلّم: {row.notes}</p>}
-                </Card>
-              </li>
-            ))}
-          </ul>
+                    {row.notes && <p className="text-sm text-muted-foreground">ملاحظات المعلّم: {row.notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </section>
         )}
       </div>
     </MosquePage>

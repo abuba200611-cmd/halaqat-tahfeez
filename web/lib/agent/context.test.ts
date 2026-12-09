@@ -50,7 +50,7 @@ afterEach(() => {
 describe("loadAgentGuide", () => {
   it("يقرأ الدليل من ملفه — ليس نصاً مضمّناً في الكود", () => {
     const guide = loadAgentGuide();
-    expect(guide).toContain("MOS");
+    expect(guide).toContain("أثر");
     expect(guide).toContain("نفّذ");
   });
 });

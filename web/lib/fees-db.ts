@@ -196,7 +196,8 @@ export async function listFees(mosqueId: number, filters: FeeFilters): Promise<{
   const rows = await db().sql`
     SELECT f.id, f.mosque_id, f.halaqah_id, h.name AS halaqah_name, f.student_id, s.name AS student_name,
            f.plan_id, p.name AS plan_name, f.period_label, f.amount_due, f.amount_paid, f.status,
-           to_char(f.due_date, 'YYYY-MM-DD') AS due_date, f.notes
+           to_char(f.due_date, 'YYYY-MM-DD') AS due_date, f.notes,
+           (s.deleted_at IS NOT NULL) AS student_deleted
     FROM student_fees f
     JOIN fee_plans p ON p.id = f.plan_id
     JOIN halaqahs h ON h.id = f.halaqah_id
@@ -208,8 +209,10 @@ export async function listFees(mosqueId: number, filters: FeeFilters): Promise<{
     ORDER BY f.period_label DESC, h.name, s.name, f.id
     LIMIT ${LIST_LIMIT}
   `;
-  const fees = rows.map(rowToFee);
-  return { fees, totals: computeTotals(fees) };
+  // الإجماليات تشمل مستحقات الطلاب المحذوفين ناعماً (سجل مالي تاريخي)؛ القائمة وحدها تُخفيهم
+  const totals = computeTotals(rows.map(rowToFee));
+  const fees = rows.filter((r) => !r.student_deleted).map(rowToFee);
+  return { fees, totals };
 }
 
 /** مستحق واحد داخل نطاق الجامع، أو null */

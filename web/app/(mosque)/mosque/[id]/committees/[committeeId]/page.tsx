@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { MemberPicker } from "@/components/mosque/member-picker";
 import { callApi, useApi } from "@/components/mosque/use-api";
@@ -41,7 +42,7 @@ function CommitteeDetail({ mosqueId, committeeId }: { mosqueId: number; committe
       <Empty
         title="اللجنة غير موجودة أو الميزة غير مفعّلة."
         action={
-          <Link href={`/mosque/${mosqueId}/committees`} className="text-sm text-accent-ink hover:underline">
+          <Link href={`/mosque/${mosqueId}/committees`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
             العودة للجان
           </Link>
         }
@@ -79,25 +80,25 @@ function CommitteeDetail({ mosqueId, committeeId }: { mosqueId: number; committe
 
   return (
     <div className="space-y-5">
-      <Link href={`/mosque/${mosqueId}/committees`} className="text-sm text-accent-ink hover:underline">
+      <Link href={`/mosque/${mosqueId}/committees`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
         ← كل اللجان
       </Link>
 
-      <Card className="flex flex-wrap items-start justify-between gap-3 p-4">
-        <div>
-          <h2 className="font-display text-xl font-bold">{data.committee.name}</h2>
-          {data.committee.description && <p className="mt-1 text-sm text-muted-foreground">{data.committee.description}</p>}
-        </div>
-        <Button variant="danger" onClick={removeCommittee}>
-          حذف اللجنة
-        </Button>
-      </Card>
+      <PageHeader
+        title={data.committee.name}
+        subtitle={data.committee.description || undefined}
+        action={
+          <Button variant="danger" onClick={removeCommittee}>
+            حذف اللجنة
+          </Button>
+        }
+      />
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <Card className="space-y-4 p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold">الأعضاء</h3>
+          <h2 className="text-[15px] font-semibold">الأعضاء</h2>
           <Badge>{data.members.length}</Badge>
         </div>
         {data.members.length === 0 ? (
@@ -173,7 +174,7 @@ function TaskBoard({
 
   return (
     <section className="space-y-3">
-      <h3 className="font-semibold">المهام</h3>
+      <h2 className="text-[15px] font-semibold">المهام</h2>
       <Card className="p-4">
         <form onSubmit={addTask} className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -215,11 +216,11 @@ function TaskBoard({
                     {task.dueDate && <p className="tabular text-xs text-muted-foreground">الاستحقاق: {task.dueDate}</p>}
                     <div className="flex flex-wrap gap-1.5">
                       {COLUMNS.filter((c) => c.status !== task.status).map((c) => (
-                        <Button key={c.status} variant="ghost" className="!px-3 !py-1 text-xs" onClick={() => move(task, c.status)}>
+                        <Button key={c.status} variant="ghost" className="!px-3 text-xs" onClick={() => move(task, c.status)}>
                           إلى «{c.label}»
                         </Button>
                       ))}
-                      <Button variant="danger" className="!px-3 !py-1 text-xs" onClick={() => remove(task)}>
+                      <Button variant="danger" className="!px-3 text-xs" onClick={() => remove(task)}>
                         حذف
                       </Button>
                     </div>

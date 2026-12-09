@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Switch } from "@/components/ds";
 
 /** يحوّل مفتاح VAPID العام (base64url) إلى Uint8Array كما يتطلّبه pushManager — نفس دالة components/push-toggle.tsx (المعلّم) */
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
@@ -112,41 +113,29 @@ export function ParentPushToggle() {
 
   if (state === "ios-add-to-home") {
     return (
-      <p className="text-xs text-stone-500">
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
         📱 على آيفون: أضف هذا الموقع للشاشة الرئيسية أولاً (زر المشاركة ← «أضف إلى الشاشة الرئيسية»)، ثم افتحه من هناك لتفعيل الإشعارات.
       </p>
     );
   }
   if (state === "unsupported") {
-    return <p className="text-xs text-stone-500">هذا المتصفّح لا يدعم الإشعارات.</p>;
+    return <p className="text-[13px] text-muted-foreground">هذا المتصفّح لا يدعم الإشعارات.</p>;
   }
   if (state === "denied") {
-    return <p className="text-xs text-destructive">الإشعارات محظورة في إعدادات المتصفّح — فعّلها من إعدادات الموقع.</p>;
+    return <p className="text-[13px] text-destructive">الإشعارات محظورة في إعدادات المتصفّح — فعّلها من إعدادات الموقع.</p>;
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state === "on" ? (
-        <>
-          <span className="text-xs text-success">إشعارات اعتماد الأوراد مفعّلة على هذا الجهاز ✓</span>
-          <button
-            type="button"
-            onClick={disable}
-            className="cursor-pointer text-xs font-semibold text-stone-500 underline hover:no-underline"
-          >
-            إيقاف
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          onClick={enable}
-          disabled={state === "busy"}
-          className="cursor-pointer rounded-lg bg-accent-soft px-2.5 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {state === "busy" ? "لحظة…" : "🔔 تفعيل إشعارات الأبناء"}
-        </button>
-      )}
+      <span className={`text-[13px] ${state === "on" ? "font-medium text-success" : "text-muted-foreground"}`} aria-live="polite">
+        {state === "busy" ? "لحظة…" : state === "on" ? "إشعارات اعتماد الأوراد مفعّلة على هذا الجهاز ✓" : "إشعارات الأبناء متوقفة على هذا الجهاز"}
+      </span>
+      <Switch
+        checked={state === "on"}
+        disabled={state === "busy"}
+        onCheckedChange={(next) => (next ? enable() : disable())}
+        aria-label="تفعيل إشعارات الأبناء على هذا الجهاز"
+      />
       {error && <span className="text-xs text-destructive">{error}</span>}
     </div>
   );

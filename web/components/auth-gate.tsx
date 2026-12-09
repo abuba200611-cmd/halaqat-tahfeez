@@ -8,28 +8,40 @@ import { usePathname, useRouter } from "next/navigation";
 import { RoleSwitcher } from "./role-switcher";
 import { BrandLockup } from "./brand";
 import { BackButton } from "./back-button";
+import { AccountMenu } from "./account-menu";
+import { TeacherAvatar } from "./teacher-avatar";
 import { markAccountKnown, type TeacherAuthUser } from "./teacher-auth";
 import { BellIcon, CloseIcon, LogoutIcon, MailIcon, MenuIcon, SearchIcon } from "./icons";
 import { resetStore } from "@/lib/store";
 import { staleSessionDestination } from "@/lib/landing";
-import { GroupedNav } from "./grouped-nav";
-import { flattenNav, type NavGroup } from "@/lib/nav-groups";
+import { TeacherBottomNav, type TeacherNavItem } from "./teacher-bottom-nav";
+import { useStudents } from "@/lib/store";
+import { primaryKeyForPath, titleForPath } from "@/lib/teacher-nav";
 
 type Teacher = TeacherAuthUser;
-export type NavItem = { href: string; label: string; desc?: string; icon: React.ReactNode; badge?: React.ReactNode };
+export type { TeacherNavItem };
 
-/* ————— لوحة ألوان الهيكل — هوية «السلام»: سايدبار أسود، تفعيل بيج فرنسي، نص ثانوي راودو دست ————— */
+/* ————— لوحة ألوان الهيكل — هوية «أثر» (نموذج shells.html المعتمد): سايدبار فاتح من tokens، تفعيل سماوي خفيف بنص الحبر ————— */
 const B = {
-  sidebar: "#000000",
-  sidebarActive: "#AD7D56",
-  sidebarText: "#CDB49E",
+  sidebar: "var(--color-surface)",
+  sidebarText: "var(--color-muted-foreground)",
 };
 
 /**
  * يحرس التطبيق كله: لا يعرض المحتوى قبل التحقق من الجلسة.
  * الحماية الفعلية على الخادم في مسارات الـ API — هذي طبقة تجربة استخدام.
  */
-export function AuthGate({ nav, children }: { nav: NavGroup<NavItem>[]; children: React.ReactNode }) {
+export function AuthGate({
+  items,
+  bell,
+  children,
+}: {
+  /** العناصر الخمسة الأساسية (003) — تُبنى في layout من سجل lib/teacher-nav.ts */
+  items: TeacherNavItem[];
+  /** شارة جرس التنبيهات (أوراد جديدة) تُمرَّر صراحةً فلا يعتمد الجرس على بنية القائمة */
+  bell?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [checking, setChecking] = useState(true);
@@ -96,16 +108,19 @@ export function AuthGate({ nav, children }: { nav: NavGroup<NavItem>[]; children
 
   return (
     <div className="flex min-h-full flex-1">
-      <Sidebar nav={nav} teacher={teacher} drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} onLogout={logout} />
+      <Sidebar items={items} teacher={teacher} drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} onLogout={logout} />
 
-      <div className="min-w-0 flex-1 lg:mr-64">
-        <TopBar nav={nav} teacher={teacher} onOpenDrawer={() => setDrawerOpen(true)} />
+      <div className="min-w-0 flex-1 pb-28 lg:mr-64 lg:pb-0">
+        <TopBar bell={bell} teacher={teacher} onOpenDrawer={() => setDrawerOpen(true)} />
         {!teacher.emailVerified && <VerifyEmailBanner />}
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
           <InstallBanner />
+          <NavChangeNotice />
           {children}
         </main>
       </div>
+
+      <TeacherBottomNav items={items} />
     </div>
   );
 }
@@ -117,36 +132,31 @@ export function AuthGate({ nav, children }: { nav: NavGroup<NavItem>[]; children
  * بدل تبويبات أفقية).
  */
 function Sidebar({
-  nav,
+  items,
   teacher,
   drawerOpen,
   onCloseDrawer,
   onLogout,
 }: {
-  nav: NavGroup<NavItem>[];
+  items: TeacherNavItem[];
   teacher: Teacher;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
   onLogout: () => void;
 }) {
   const pathname = usePathname();
-  const initial = (teacher.teacherName || teacher.halaqahName || "م").trim().charAt(0);
 
-  const activeItem = bestNavMatch(flattenNav(nav), pathname);
-  const isActive = (item: NavItem) => item === activeItem;
-  const renderItem = (item: NavItem) => {
-    const active = isActive(item);
+  const activeKey = primaryKeyForPath(pathname);
+  const renderItem = (item: TeacherNavItem) => {
+    const active = item.key === activeKey;
     return (
       <Link
+        key={item.key}
         href={item.href}
         onClick={onCloseDrawer}
         aria-current={active ? "page" : undefined}
-        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        style={{
-          backgroundColor: active ? B.sidebarActive : "transparent",
-          color: active ? "#000000" : B.sidebarText,
-          fontWeight: active ? 600 : 400,
-        }}
+        // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
+        className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {item.icon}
         <span className="flex-1">{item.label}</span>
@@ -158,62 +168,36 @@ function Sidebar({
   const body = (
     <>
       <div className="flex items-center justify-between px-5 py-5">
-        <BrandLockup tone="onDark" context="المعلم" />
-        <button onClick={onCloseDrawer} className="cursor-pointer rounded-md p-1 text-white/70 hover:text-white lg:hidden" aria-label="إغلاق القائمة">
+        <BrandLockup tone="onLight" context="المعلم" />
+        <button onClick={onCloseDrawer} className="cursor-pointer rounded-md p-1 text-muted-foreground hover:text-foreground lg:hidden" aria-label="إغلاق القائمة">
           <CloseIcon size={20} />
         </button>
       </div>
 
-      <nav aria-label="القائمة الرئيسية" className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3">
-        <GroupedNav
-          groups={nav}
-          scope="teacher"
-          isActive={isActive}
-          renderItem={renderItem}
-          headerClass="text-white/50 hover:text-white/80"
-          dividerClass="border-white/10"
-          toggleClass="text-white/60 hover:text-white"
-        />
+      <nav aria-label="القائمة الرئيسية" className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
+        {items.map(renderItem)}
       </nav>
 
-      {/* الأقسام المثبّتة (الإعدادات…) ظاهرة دائماً فوق بطاقة المستخدم */}
-      <div className="px-3 pb-2">
-        <GroupedNav
-          groups={nav}
-          scope="teacher"
-          pinned
-          isActive={isActive}
-          renderItem={renderItem}
-          headerClass="text-white/50"
-          dividerClass="border-white/10"
-          toggleClass="text-white/60 hover:text-white"
-        />
-      </div>
-
       {/* بطاقة المستخدم — أسفل القائمة الجانبية دائماً */}
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-border p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
-          <span
-            className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-on-secondary"
-            style={{ backgroundColor: "var(--color-secondary)" }}
-          >
-            {initial}
-          </span>
+          <TeacherAvatar src={teacher.avatarUrl} size={36} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-white">{teacher.teacherName || "معلّم"}</div>
+            <div className="truncate text-sm font-semibold text-foreground">{teacher.teacherName || "معلّم"}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
-              {teacher.role === "assistant" ? "مساعد مشرف" : "مشرف"} — {teacher.halaqahName}
+              {teacher.role === "assistant" ? "معلّم مساعد" : "معلّم"} — {teacher.halaqahName}
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="shrink-0 cursor-pointer rounded-md p-1.5 text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             title="خروج"
+            aria-label="خروج"
           >
             <LogoutIcon size={17} />
           </button>
         </div>
-        <RoleSwitcher />
+        <RoleSwitcher tone="light" />
       </div>
     </>
   );
@@ -221,12 +205,13 @@ function Sidebar({
   return (
     <>
       {/* ديسكتوب — ثابتة دائماً */}
-      <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col lg:flex" style={{ backgroundColor: B.sidebar }}>
+      <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border lg:flex" style={{ backgroundColor: B.sidebar }}>
         {body}
       </aside>
 
       {/* جوال — Drawer */}
-      <div className={`no-print fixed inset-0 z-40 lg:hidden ${drawerOpen ? "" : "pointer-events-none"}`}>
+      {/* مغلق ⇒ inert: لا يستقبل تركيز لوحة المفاتيح ولا قارئ الشاشة وهو خارج الشاشة (003 T053) */}
+      <div className={`no-print fixed inset-0 z-40 lg:hidden ${drawerOpen ? "" : "pointer-events-none"}`} inert={!drawerOpen}>
         <div
           className="absolute inset-0 bg-black/40 transition-opacity duration-200"
           style={{ opacity: drawerOpen ? 1 : 0 }}
@@ -243,27 +228,14 @@ function Sidebar({
   );
 }
 
-/** أطول مسار مطابق — حتى لا يضيء «الطلاب» مع «روابط الدعوة» (/students/invites) */
-function bestNavMatch(items: NavItem[], pathname: string): NavItem | undefined {
-  let best: NavItem | undefined;
-  for (const item of items) {
-    const hit = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/");
-    if (hit && (!best || item.href.length > best.href.length)) best = item;
-  }
-  return best;
-}
-
 /**
  * الشريط العلوي الأبيض: زر ☰ (جوال فقط) + عنوان الصفحة النشطة ووصفها +
  * بحث (بصري حالياً — بلا نتائج فعلية، لا نضيف منطق بحث جديد فوق طلاب
  * الحلقة بهذي الخطوة) + جرس التنبيهات (newCount حقيقي) + صورة المعلّم.
  */
-function TopBar({ nav: groups, teacher, onOpenDrawer }: { nav: NavGroup<NavItem>[]; teacher: Teacher; onOpenDrawer: () => void }) {
+function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teacher: Teacher; onOpenDrawer: () => void }) {
   const pathname = usePathname();
-  const nav = flattenNav(groups);
-  const active = bestNavMatch(nav, pathname) ?? nav[0];
-  const newWardsHref = nav.find((n) => n.href === "/inbox")?.badge;
-  const initial = (teacher.teacherName || teacher.halaqahName || "م").trim().charAt(0);
+  const active = titleForPath(pathname);
 
   return (
     <header className="no-print border-b border-border bg-surface">
@@ -274,7 +246,7 @@ function TopBar({ nav: groups, teacher, onOpenDrawer }: { nav: NavGroup<NavItem>
 
         <BackButton />
         <div className="min-w-0">
-          <h1 className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.label}</h1>
+          <p className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.title}</p>
           {active.desc && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.desc}</p>}
         </div>
 
@@ -290,20 +262,61 @@ function TopBar({ nav: groups, teacher, onOpenDrawer }: { nav: NavGroup<NavItem>
         <div className="mr-auto flex shrink-0 items-center gap-2 md:mr-0">
           <Link
             href="/inbox"
+            aria-label="أوراد الطلاب الجديدة"
             className="relative flex items-center justify-center rounded-full p-2 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
           >
             <BellIcon size={19} />
-            {newWardsHref && <span className="absolute -left-0.5 -top-0.5">{newWardsHref}</span>}
+            {bell && <span className="absolute -left-0.5 -top-0.5">{bell}</span>}
           </Link>
-          <span
-            className="tabular flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-on-secondary"
-            style={{ backgroundColor: "var(--color-secondary)" }}
-          >
-            {initial}
-          </span>
+          <AccountMenu teacherName={teacher.teacherName} halaqahName={teacher.halaqahName} role={teacher.role} avatarUrl={teacher.avatarUrl} />
         </div>
       </div>
     </header>
+  );
+}
+
+const NAV_NOTICE_KEY = "teacher-nav-v2-notice";
+
+/** قراءة آمنة: لا تخزين متاح ⇒ يُعدّ الإشعار مقروءاً فلا يزعج المعلّم في كل زيارة */
+function navNoticeSeen(): boolean {
+  try {
+    return window.localStorage.getItem(NAV_NOTICE_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * رسالة لمرة واحدة بعد اختصار القائمة (003 T027): تظهر فقط لمن لديهم طلاب
+ * (أي معلّم قائم اعتاد القائمة القديمة)، و«حسناً» يُخفيها. يُركَّب هذا المكوّن
+ * بعد التحقق من الجلسة فقط (عميل بحت) فلا فرق بين الخادم والعميل عند التهيئة.
+ */
+function NavChangeNotice() {
+  const { students, loading } = useStudents();
+  const [hidden, setHidden] = useState(navNoticeSeen);
+
+  if (hidden || loading || students.length === 0) return null;
+
+  function dismiss() {
+    try {
+      window.localStorage.setItem(NAV_NOTICE_KEY, "1");
+    } catch {
+      /* بلا تخزين: يُخفى في هذه الجلسة فقط */
+    }
+    setHidden(true);
+  }
+
+  return (
+    <div role="status" className="no-print mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-2.5 text-sm text-accent-ink">
+      <span className="flex-1">القائمة اختُصرت، وكل أقسامك تحت «المزيد».</span>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="cursor-pointer rounded-md bg-accent/20 px-3 py-1 text-xs font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        حسناً
+      </button>
+    </div>
   );
 }
 

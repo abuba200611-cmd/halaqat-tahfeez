@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
+import { SectionTitle, StatCard } from "@/components/ds";
 import { DashboardShell } from "@/components/mosque/shell";
 import { mosqueNavItems } from "@/components/mosque/mosque-nav";
-import { BookIcon, UsersIcon } from "@/components/mosque/icons";
+import { BookIcon } from "@/components/mosque/icons";
 
 import { BackButton } from "@/components/back-button";
 type Halaqah = { id: number; mosqueId: number; halaqahName: string; teacherName: string };
@@ -112,28 +114,15 @@ export default function HalaqahDetailPage() {
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
     >
-      <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <UsersIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">إجمالي الطلاب</p>
-              <p className="tabular text-xl font-bold">{roster.students.length}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <UsersIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs text-muted-foreground">النشطون</p>
-              <p className="tabular text-xl font-bold">{activeCount}</p>
-            </div>
-          </div>
+      <div className="mx-auto w-full max-w-5xl space-y-5">
+        <PageHeader title={roster.halaqahName} subtitle={roster.teacherName || "الطلاب المسجّلون بهذه الحلقة"} />
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard label="إجمالي الطلاب" value={roster.students.length} />
+          <StatCard label="النشطون" value={activeCount} />
         </div>
 
+        <section aria-labelledby="roster-title">
+        <SectionTitle id="roster-title">طلاب الحلقة</SectionTitle>
         {roster.students.length === 0 ? (
           <Empty title="ما فيه طلاب مسجّلون بهذه الحلقة بعد." />
         ) : (
@@ -141,25 +130,25 @@ export default function HalaqahDetailPage() {
             <table className="w-full min-w-[28rem] text-right text-sm">
               <thead className="border-b border-border bg-muted/50">
                 <tr className="text-xs text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">الاسم</th>
-                  <th className="px-3 py-2 font-medium">المجموعة</th>
-                  <th className="px-3 py-2 font-medium">المحفوظ</th>
-                  <th className="px-3 py-2 font-medium">الإتقان</th>
-                  <th className="px-3 py-2 font-medium">الحالة</th>
+                  <th className="px-3 py-3 font-medium">الاسم</th>
+                  <th className="px-3 py-3 font-medium">المجموعة</th>
+                  <th className="px-3 py-3 font-medium">المحفوظ</th>
+                  <th className="px-3 py-3 font-medium">الإتقان</th>
+                  <th className="px-3 py-3 font-medium">الحالة</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {roster.students.map((s, i) => (
                   <tr key={i}>
-                    <td className="px-3 py-2 font-medium">{s.name}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{s.group || "—"}</td>
-                    <td className="tabular px-3 py-2">{s.pages} ص</td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-3 font-medium">{s.name}</td>
+                    <td className="px-3 py-3 text-muted-foreground">{s.group || "—"}</td>
+                    <td className="tabular px-3 py-3">{s.pages} ص</td>
+                    <td className="px-3 py-3">
                       <Badge tone={s.avgMastery >= 75 ? "good" : s.avgMastery >= 55 ? "neutral" : "warn"}>
                         {s.avgMastery}٪
                       </Badge>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-3">
                       <Badge tone={s.active ? "good" : "neutral"}>{s.active ? "نشط" : "غير نشط"}</Badge>
                     </td>
                   </tr>
@@ -168,6 +157,7 @@ export default function HalaqahDetailPage() {
             </table>
           </Card>
         )}
+        </section>
       </div>
     </DashboardShell>
   );

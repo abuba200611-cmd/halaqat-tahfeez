@@ -115,9 +115,9 @@ describe("PWA على مستضيف اللوحة: الأصول تمرّ ولا ت�
     "/sw.js",
     "/sw-rules.js",
     "/offline",
-    "/brand/icons/dev-192.png",
-    "/brand/icons/dev-512-maskable.png",
-    "/brand/logo.png",
+    "/brand/athar/icon-any-192.png",
+    "/brand/athar/icon-maskable-512.png",
+    "/brand/athar/athar-wordmark-navy.svg",
     "/_next/static/chunks/app-abc123.js",
   ];
   for (const path of PWA_PATHS) {
@@ -170,13 +170,12 @@ describe("مستضيجو اللوحة من البيئة", () => {
 /* ————— بوابة الترحيب (L1) ————— */
 
 describe('"/" بلا جلسة → إعادة كتابة للترحيب، ومع الجلسة يبقى كما كان', () => {
-  // كوكي واحد من أي دور يكفي — جدول الأدوار الخمسة
+  // كوكي واحد من أي دور يكفي — جدول الأدوار الأربعة
   const SESSIONS = [
     ["halaqa_session", "5.0.123.sig"],
     ["halaqa_student", "student.5.aWQ.0.123.sig"],
     ["halaqa_parent", "3.0.123.sig"],
     ["mosque_admin_session", "mosque_admin.7.123.sig"],
-    ["association_admin_session", "association_admin.2.0.123.sig"],
   ] as const;
 
   for (const [name, value] of SESSIONS) {
@@ -188,6 +187,10 @@ describe('"/" بلا جلسة → إعادة كتابة للترحيب، ومع 
       expect(await decide("/", PUBLIC_HOST, { [`__Host-${name}`]: value })).toBe("allow");
     });
   }
+
+  it('كوكي دور مُزال (association_admin_session) لا يُعدّ جلسة → الترحيب على "/"', async () => {
+    expect(await decide("/", PUBLIC_HOST, { association_admin_session: "x" })).toBe("welcome");
+  });
 
   it('كوكي الترحيب وحده (mos_intro بلا جلسة) لا يمنع الترحيب على "/"', async () => {
     // المفتاح غياب الجلسة؛ mos_intro يخص بوابة مسارات التسجيل فقط
@@ -270,7 +273,6 @@ describe("بوابة مسارات التسجيل: mos_intro", () => {
   it("الدخول واسترجاع كلمة المرور والتأكيد ليست مسارات تسجيل", async () => {
     expect(await decide("/login", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/mosque-login", PUBLIC_HOST)).toBe("allow");
-    expect(await decide("/association-login", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/forgot-password", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/reset-password?code=x", PUBLIC_HOST)).toBe("allow");
     expect(await decide("/verify/123", PUBLIC_HOST)).toBe("allow");

@@ -85,7 +85,7 @@ export function ScheduleGrid({
               key={weekDay.value}
               type="button"
               onClick={() => setDay(weekDay.value)}
-              className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-sm transition-colors duration-200 ${
+              className={`min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-sm transition-colors duration-200 ${
                 day === weekDay.value ? "bg-surface font-semibold shadow-sm" : "text-muted-foreground"
               }`}
             >

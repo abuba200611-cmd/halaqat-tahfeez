@@ -9,7 +9,7 @@ import { logSecurityEvent, type SecurityAuditInput } from "@/lib/audit-log";
 
 /*
   تغيير كلمة المرور من داخل الحساب — منطق واحد لكل الأدوار التي تدخل بكلمة
-  مرور (معلّم/ولي أمر/مدير جامع/مدير جمعية). المسار الرقيق يمرّر هوية
+  مرور (معلّم/ولي أمر/مدير جامع). المسار الرقيق يمرّر هوية
   الجلسة وقارئ البصمة ومُنفّذ التحديث؛ أي معرّف لا يأتي من العميل أبداً.
   الحدّ: لكل جلسة ولكل IP (يُحتسب كل طلب فيمنع التخمين المتتابع للحالية).
 */
@@ -23,11 +23,10 @@ const ACTOR_KIND: Record<string, SecurityAuditInput["actorKind"]> = {
   teacher: "teacher",
   parent: "parent",
   "mosque-admin": "mosque_admin",
-  association: "association_admin",
 };
 
 export type PasswordChangeTarget = {
-  /** وسم الدور في مفتاح الحدّ: teacher | parent | mosque-admin | association */
+  /** وسم الدور في مفتاح الحدّ: teacher | parent | mosque-admin */
   scope: string;
   /** معرّف الحساب من الجلسة حصراً */
   sessionId: number;

@@ -3,12 +3,25 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthCard, AuthShell } from "@/components/auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authError,
+  authEyeButton,
+  authField,
+  authFieldIcon,
+  authH1,
+  authLabel,
+  authLink,
+  authMuted,
+  authPrimary,
+} from "@/components/auth-shell";
+import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/brand";
+import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
 
-const field =
-  "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+const field = `${authField} pr-11`;
 
 export default function MosqueLoginPage() {
   return (
@@ -23,6 +36,7 @@ function MosqueLoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [username, setUsername] = useState(searchParams.get("username") ?? "");
+  const userHint = useLatinUsername();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,30 +74,31 @@ function MosqueLoginInner() {
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-2 pb-1 text-center text-2xl font-black leading-[1.35] text-white">دخول مدير الجامع</h1>
-      <p className="mb-6 text-center text-sm leading-relaxed text-white/60">إدارة حلقات جامعك وتوزيع طلابه الجدد</p>
+      <h1 className={`${authH1} mb-1`}>دخول مدير الجامع</h1>
+      <p className={`mb-6 text-center ${authMuted}`}>إدارة حلقات جامعك وتوزيع طلابه الجدد</p>
 
       <AuthCard>
-        <form onSubmit={submit} className="space-y-3">
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">اسم المستخدم</span>
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block">
+            <span className={authLabel}>اسم المستخدم</span>
             <div className="relative">
               <input
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(userHint.clean(e.target.value))}
                 autoComplete="username"
                 required
-                dir="ltr"
+                {...latinInputProps}
                 className={`${field} text-left`}
               />
-              <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <UserIcon size={18} className={authFieldIcon} />
             </div>
+            <UsernameHint show={userHint.stripped} />
           </label>
 
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">كلمة المرور</span>
+          <label className="block">
+            <span className={authLabel}>كلمة المرور</span>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -91,61 +106,59 @@ function MosqueLoginInner() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className={field}
+                {...latinInputProps}
+                className={`${field} text-left`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/50 transition-colors duration-200 hover:text-white"
+                className={authEyeButton}
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
               </button>
             </div>
+            <PasswordHint value={password} />
           </label>
 
           {error && requestState ? (
             <p
               role="status"
-              className={`rounded-xl border px-3 py-2.5 text-sm leading-[1.8] ${
-                requestState === "pending" ? "border-secondary/50 bg-secondary/10 text-sand" : "border-destructive-light/50 text-destructive-light"
+              className={`rounded-xl px-3 py-2.5 text-sm leading-[1.8] ${
+                requestState === "pending" ? "bg-accent-soft text-accent-ink" : "bg-destructive-soft text-destructive"
               }`}
             >
               {error}
             </p>
           ) : (
             error && (
-              <p role="alert" className="text-sm leading-relaxed text-destructive-light">
+              <p role="alert" className={authError}>
                 {error}
               </p>
             )
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold shadow-lg transition-shadow duration-200 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-          >
+          <Button type="submit" disabled={busy} className={authPrimary}>
             {busy ? "لحظة…" : "دخول"}
-          </button>
+          </Button>
         </form>
 
-        <div className="mt-4 space-y-1.5 text-center text-xs leading-relaxed text-white/60">
+        <div className="mt-4 space-y-0.5 text-center text-sm leading-relaxed text-muted-foreground">
+          <p>مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
           <p>
             ما عندك حساب؟{" "}
-            <Link href="/register-mosque" className="font-semibold text-white hover:underline">
+            <Link href="/register-mosque" className={authLink}>
               سجّل جامعك
             </Link>
           </p>
           <p>
             أنت معلّم؟{" "}
-            <Link href="/login" className="font-semibold text-white hover:underline">
+            <Link href="/login" className={authLink}>
               دخول المعلّمين
             </Link>
             {" · "}
             ولي أمر؟{" "}
-            <Link href="/parent/login" className="font-semibold text-white hover:underline">
+            <Link href="/parent/login" className={authLink}>
               دخول أولياء الأمور
             </Link>
           </p>

@@ -3,7 +3,9 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import {
@@ -65,6 +67,7 @@ function DetailInner() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/teacher-eval`} title="تقييم معلّم">
+      <PageHeader title="تقييم معلّم" subtitle="مؤشرات تلقائية وتقييم بمعايير الجامع وأوزانها." />
       <ApiState loading={loading && !data} status={status} mosqueId={mosqueId} featureName="تقييم المعلّمين والحوافز" />
       {data && (
         <EvalForm key={dataKey} mosqueId={mosqueId} suffix={suffix} data={data} onSaved={reload} />
@@ -73,7 +76,7 @@ function DetailInner() {
         <Empty
           title="المعلّم غير موجود في هذا الجامع."
           action={
-            <Link href={`/mosque/${mosqueId}/teacher-eval`} className="text-sm text-accent-ink hover:underline">
+            <Link href={`/mosque/${mosqueId}/teacher-eval`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
               العودة للقائمة
             </Link>
           }
@@ -137,7 +140,7 @@ function EvalForm({
   return (
     <div className="space-y-5">
       <Card className="space-y-1 p-4">
-        <p className="font-semibold">{data.teacher.name}</p>
+        <p className="text-base font-semibold">{data.teacher.name}</p>
         <p className="text-xs text-muted-foreground">
           {data.teacher.halaqahName} · {data.teacher.role === "assistant" ? "مساعد" : "مشرف"}
         </p>
@@ -146,34 +149,36 @@ function EvalForm({
         </p>
       </Card>
 
-      <Card className="space-y-2 p-4">
-        <h2 className="font-display text-lg font-bold">المؤشرات التلقائية</h2>
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
-          <div className="flex justify-between gap-2"><dt>حضور طلاب الحلقة</dt><dd className="tabular">{pct(indicators.attendanceRate)}</dd></div>
-          <div className="flex justify-between gap-2">
-            <dt>طلاب على مسار الخطة</dt>
-            <dd className="tabular">{indicators.planOnTrackRatio === null ? "غير متاح" : `${Math.round(indicators.planOnTrackRatio * 100)}%`}</dd>
-          </div>
-          <div className="flex justify-between gap-2"><dt>طلاب اجتازوا اختبارات</dt><dd className="tabular">{indicators.studentsPassed}</dd></div>
-          <div className="flex justify-between gap-2"><dt>أجزاء مجتازة</dt><dd className="tabular">{indicators.juzPassed}</dd></div>
-          <div className="flex justify-between gap-2"><dt>حالات الختم</dt><dd className="tabular">{indicators.khatmCount}</dd></div>
-          <div className="flex justify-between gap-2">
-            <dt>معيار الإنتاجية</dt>
-            <dd><Badge tone={indicators.meetsProductivity ? "good" : "warn"}>{indicators.meetsProductivity ? "مستوفى" : "غير مستوفى"}</Badge></dd>
-          </div>
-        </dl>
-        <p className="text-xs text-muted-foreground">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <section aria-labelledby="te-indicators">
+        <SectionTitle id="te-indicators">المؤشرات التلقائية</SectionTitle>
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="حضور طلاب الحلقة" value={pct(indicators.attendanceRate)} />
+          <Stat
+            label="طلاب على مسار الخطة"
+            value={indicators.planOnTrackRatio === null ? "غير متاح" : `${Math.round(indicators.planOnTrackRatio * 100)}%`}
+          />
+          <Stat label="طلاب اجتازوا اختبارات" value={indicators.studentsPassed} />
+          <Stat label="أجزاء مجتازة" value={indicators.juzPassed} />
+          <Stat label="حالات الختم" value={indicators.khatmCount} />
+          <Stat
+            label="معيار الإنتاجية"
+            value={<Badge tone={indicators.meetsProductivity ? "good" : "warn"}>{indicators.meetsProductivity ? "مستوفى" : "غير مستوفى"}</Badge>}
+          />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
           الإنتاجية: ≥ {config.productivity.minStudentsPassed} طلاب مجتازين أو {config.productivity.minKhatm} ختم بالفترة.
           الحضور والخطط من مقاييس الحلقة لنفس الفترة (الخطط: شهرها الجاري).
         </p>
-      </Card>
+      </section>
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">التقييم</h2>
+      <section aria-labelledby="te-eval">
+        <SectionTitle id="te-eval">التقييم</SectionTitle>
+        <Card className="space-y-3 p-4">
         {config.criteria.map((c) => (
           <label key={c.key} className="grid grid-cols-[1fr_6rem] items-center gap-3 text-sm">
             <span>
-              {c.label} <span className="tabular text-xs text-muted-foreground">(وزن {c.weight})</span>
+              {c.label} <span className="tabular text-[13px] text-muted-foreground">(وزن {c.weight})</span>
             </span>
             <input
               type="number"
@@ -214,17 +219,19 @@ function EvalForm({
             <span className="text-xs text-muted-foreground">تظهر التوصية عند اكتمال كل المعايير</span>
           )}
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        {saved && <p className="text-sm text-success">حُفظ التقييم.</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {saved && <p role="status" className="text-sm text-success">حُفظ التقييم.</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" disabled={busy} onClick={save}>
             {busy ? "لحظة…" : "حفظ التقييم"}
           </Button>
-          <Link href={printHref} className="rounded-full border border-border px-4 py-1.5 text-sm font-medium hover:bg-muted">
+          <Link href={printHref} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">
             تقرير للطباعة
           </Link>
         </div>
-      </Card>
+        </Card>
+      </section>
+      </div>
     </div>
   );
 }

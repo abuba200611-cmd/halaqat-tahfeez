@@ -104,21 +104,29 @@ export async function PUT(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
 
-  // استبدال القائمة يحذف كل طلاب الحلقة — هدّام: ممنوع أثناء «عرض كـ»، ولغير
-  // المشرف مسموح فقط على حلقة فارغة (ترحيل القائمة المحلية القديمة لا غير)
+  // «عرض كـ» ممنوع. المسح (قائمة فارغة) للمشرف فقط وهو حذف ناعم؛ والإدراج
+  // (ترحيل قديم/تجريبي) لا يمرّ إلا على حلقة بلا أي صف طالب ولو محذوف (409 وإلا)
   const impBlocked = await guardImpersonation();
   if (impBlocked) return impBlocked;
-  if (teacher.role !== "supervisor" && (await listStudents(teacher.halaqahId)).length > 0) {
-    return Response.json({ error: "استبدال قائمة الطلاب متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
 
   try {
     const body = (await request.json()) as { students?: unknown };
     if (!Array.isArray(body.students)) throw new Error("قائمة الطلاب مفقودة");
+    const students = body.students.map(parseStudent);
 
-    await replaceStudents(teacher.halaqahId, body.students.map(parseStudent));
-    return Response.json({ ok: true, count: body.students.length });
+    if (students.length === 0 && teacher.role !== "supervisor") {
+      return Response.json({ error: "مسح قائمة الطلاب متاح لمشرف الحلقة فقط" }, { status: 403 });
+    }
+
+    await replaceStudents(teacher.halaqahId, students);
+    return Response.json({ ok: true, count: students.length });
   } catch (error) {
+    if ((error as { code?: string } | null)?.code === "STUDENTS_NOT_EMPTY") {
+      return Response.json(
+        { error: "لا يمكن استبدال القائمة: الحلقة فيها طلاب سابقون (بما فيهم المحذوفون). أضف الطلاب فرادى." },
+        { status: 409 },
+      );
+    }
     return Response.json(
       { error: error instanceof Error ? error.message : "تعذّر حفظ القائمة" },
       { status: 400 },
@@ -129,6 +137,9 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  if (teacher.role !== "supervisor") {
+    return Response.json({ error: "حذف الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
+  }
 
   // حذف بيانات هدّام — ممنوع أثناء «عرض كـ» (المسار نفسه يظل متاحاً للجلسات الحقيقية)
   const impBlocked = await guardImpersonation();

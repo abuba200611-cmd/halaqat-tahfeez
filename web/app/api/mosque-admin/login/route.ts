@@ -8,6 +8,7 @@ import { recordLogin } from "@/lib/activity";
 import { logSecurityEvent } from "@/lib/audit-log";
 import { loginRequestStatus } from "@/lib/mosque-registration-db";
 import { loginStatusMessage } from "@/lib/mosque-registration";
+import { toLatinDigits } from "@/lib/latin-input";
 
 const MAX_FAILURES = 8;
 const WINDOW_SECONDS = 60 * 60;
@@ -19,7 +20,7 @@ const WINDOW_SECONDS = 60 * 60;
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { username?: unknown; password?: unknown };
-  const username = String(body.username ?? "").trim().toLowerCase();
+  const username = toLatinDigits(String(body.username ?? "")).trim().toLowerCase();
   const password = String(body.password ?? "");
 
   const ip = clientIp(request);

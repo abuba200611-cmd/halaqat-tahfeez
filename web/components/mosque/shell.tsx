@@ -114,7 +114,7 @@ export function DashboardShell({
   return (
     <div className="flex min-h-screen w-full print:block">
       {/* سايدبار ثابت — شاشات واسعة فقط */}
-      <aside className="hidden w-60 shrink-0 flex-col bg-foreground px-3 py-5 text-white lg:flex print:hidden">
+      <aside className="hidden w-60 shrink-0 flex-col bg-sidebar px-3 py-5 text-white lg:flex border-e border-white/10 print:hidden">
         {sidebarContent}
       </aside>
 
@@ -126,7 +126,7 @@ export function DashboardShell({
             onClick={() => setOpen(false)}
             className="absolute inset-0 cursor-default bg-black/40"
           />
-          <aside className="absolute inset-y-0 right-0 flex w-64 max-w-[80vw] flex-col bg-foreground px-3 py-5 text-white shadow-xl">
+          <aside className="absolute inset-y-0 right-0 flex w-64 max-w-[80vw] flex-col bg-sidebar px-3 py-5 text-white shadow-xl">
             {sidebarContent}
           </aside>
         </div>
@@ -144,13 +144,13 @@ export function DashboardShell({
             </button>
             <BackButton />
             <div className="min-w-0">
-              <h1 className="font-display truncate text-xl font-bold text-foreground">{title}</h1>
+              <p className="font-display truncate text-xl font-bold text-foreground">{title}</p>
               {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+        <main className="page-enter mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
           <InstallBanner />
           {children}
         </main>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevAlert, DevHeader } from "@/components/dev/parts";
 
 type AccountActivity = { lastLoginAt: string | null; lastSeenAt: string | null };
 
@@ -64,61 +66,70 @@ export default function DevUsersPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">المستخدمون</h1>
-        <p className="text-sm text-muted-foreground">
-          بحث موحّد بالاسم أو البريد أو اسم المستخدم — معلّمون وطلاب وأولياء أمور ومدراء جوامع.
-        </p>
-      </div>
+      <DevHeader
+        title="المستخدمون"
+        sub="بحث موحّد بالاسم أو البريد أو اسم المستخدم — معلّمون وطلاب وأولياء أمور ومدراء جوامع."
+      />
 
       {overview && (
-        <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold">الحسابات — جديد بآخر ٧/٣٠ يوماً ونشط بآخر ٧ أيام</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-125 text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="py-2 text-right font-normal">الدور</th>
-                  <th className="py-2 text-right font-normal">جديد ٧ أيام</th>
-                  <th className="py-2 text-right font-normal">جديد ٣٠ يوماً</th>
-                  <th className="py-2 text-right font-normal">نشط ٧ أيام</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(Object.keys(KIND_LABEL) as User["kind"][]).map((kind) => {
-                  const byDays = (days: 7 | 30) => overview.newAccounts.find((n) => n.days === days)?.[kind] ?? 0;
-                  return (
-                    <tr key={kind} className="border-b border-border last:border-0">
-                      <td className="py-2">{KIND_LABEL[kind]}</td>
-                      <td className="tabular py-2">{byDays(7)}</td>
-                      <td className="tabular py-2">{byDays(30)}</td>
-                      <td className="tabular py-2">{overview.active7d[kind]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <section aria-labelledby="users-overview">
+          <SectionTitle id="users-overview">الحسابات — جديد بآخر ٧/٣٠ يوماً ونشط بآخر ٧ أيام</SectionTitle>
+          <SurfaceCard>
+            <ul className="divide-y divide-border">
+              {(Object.keys(KIND_LABEL) as User["kind"][]).map((kind) => {
+                const byDays = (days: 7 | 30) => overview.newAccounts.find((n) => n.days === days)?.[kind] ?? 0;
+                const cells: [string, number][] = [
+                  ["جديد ٧ أيام", byDays(7)],
+                  ["جديد ٣٠ يوماً", byDays(30)],
+                  ["نشط ٧ أيام", overview.active7d[kind]],
+                ];
+                return (
+                  <li key={kind} className="px-4 py-3">
+                    <p className="text-base font-semibold">{KIND_LABEL[kind]}</p>
+                    <dl className="mt-1.5 grid grid-cols-3 gap-2">
+                      {cells.map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd className="tabular text-lg font-bold">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+          </SurfaceCard>
+        </section>
+      )}
+
+      <section aria-labelledby="users-search">
+        <SectionTitle id="users-search">بحث</SectionTitle>
+        <form onSubmit={search} className="flex gap-2">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="ابحث… (حرفان فأكثر)"
+            aria-label="بحث عن مستخدم"
+            className="h-12 w-full max-w-md rounded-xl border border-border bg-surface px-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          />
+          <Button type="submit" disabled={busy} className="h-12 px-6 text-base">
+            {busy ? "…" : "بحث"}
+          </Button>
+        </form>
+        {hint && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>}
+      </section>
+
+      {users !== null && users.length === 0 && !hint && <EmptyState title="لا نتائج." />}
+      {users !== null && users.length > 0 && (
+        <section aria-labelledby="users-results">
+          <SectionTitle id="users-results">{`النتائج (${users.length})`}</SectionTitle>
+          <div className="space-y-3">
+            {users.map((user, index) => (
+              <UserRow key={`${user.kind}-${index}`} user={user} />
+            ))}
           </div>
-        </Card>
+        </section>
       )}
-
-      <form onSubmit={search} className="flex gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="ابحث… (حرفان فأكثر)"
-          className="w-full max-w-md rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        />
-        <Button type="submit" disabled={busy}>
-          {busy ? "…" : "بحث"}
-        </Button>
-      </form>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-
-      {users !== null && users.length === 0 && !hint && (
-        <Card className="p-4 text-sm text-muted-foreground">لا نتائج.</Card>
-      )}
-      {users?.map((user, index) => <UserRow key={`${user.kind}-${index}`} user={user} />)}
     </div>
   );
 }
@@ -164,7 +175,7 @@ function UserRow({ user }: { user: User }) {
   }
 
   return (
-    <Card className="p-4">
+    <SurfaceCard className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -189,13 +200,13 @@ function UserRow({ user }: { user: User }) {
         <div className="flex flex-wrap gap-2">
           {user.kind === "teacher" && (
             <>
-              <Button variant="ghost" disabled={busy} onClick={() => call("/api/dev/users/teacher-active", { teacherId: user.id, active: !user.active })}>
+              <Button variant="ghost" disabled={busy} className="min-h-11 px-4" onClick={() => call("/api/dev/users/teacher-active", { teacherId: user.id, active: !user.active })}>
                 {user.active ? "إيقاف" : "تفعيل"}
               </Button>
-              <Button variant="ghost" disabled={busy} onClick={() => call("/api/dev/users/revoke-sessions", { kind: "teacher", teacherId: user.id })}>
+              <Button variant="ghost" disabled={busy} className="min-h-11 px-4" onClick={() => call("/api/dev/users/revoke-sessions", { kind: "teacher", teacherId: user.id })}>
                 إبطال الجلسات
               </Button>
-              <Button disabled={busy} onClick={() => impersonate("teacher", user.id)}>
+              <Button disabled={busy} className="min-h-11 px-4" onClick={() => impersonate("teacher", user.id)}>
                 عرض كـ
               </Button>
             </>
@@ -204,6 +215,7 @@ function UserRow({ user }: { user: User }) {
             <Button
               variant="ghost"
               disabled={busy}
+              className="min-h-11 px-4"
               onClick={() => call("/api/dev/users/revoke-sessions", { kind: "student", halaqahId: user.halaqahId, studentId: user.id })}
             >
               إبطال الجلسات
@@ -211,13 +223,13 @@ function UserRow({ user }: { user: User }) {
           )}
           {user.kind === "parent" && (
             <>
-              <Button variant="ghost" disabled={busy} onClick={() => call("/api/dev/users/revoke-sessions", { kind: "parent", parentId: user.id })}>
+              <Button variant="ghost" disabled={busy} className="min-h-11 px-4" onClick={() => call("/api/dev/users/revoke-sessions", { kind: "parent", parentId: user.id })}>
                 إبطال الجلسات
               </Button>
             </>
           )}
           {user.kind === "mosque_admin" && (
-            <Button disabled={busy} onClick={() => impersonate("mosque_admin", user.id)}>
+            <Button disabled={busy} className="min-h-11 px-4" onClick={() => impersonate("mosque_admin", user.id)}>
               عرض كـ
             </Button>
           )}
@@ -225,13 +237,14 @@ function UserRow({ user }: { user: User }) {
       </div>
 
       {user.kind === "parent" && user.children.length > 0 && (
-        <ul className="mt-3 divide-y divide-border rounded-md border border-border">
+        <ul className="mt-3 divide-y divide-border rounded-2xl border border-border">
           {user.children.map((child) => (
-            <li key={`${child.halaqahId}-${child.studentId}`} className="flex items-center justify-between px-3 py-2 text-sm">
+            <li key={`${child.halaqahId}-${child.studentId}`} className="flex min-h-14 items-center justify-between gap-2 px-3 py-2 text-sm">
               <span>{child.studentName}</span>
               <Button
                 variant="danger"
                 disabled={busy}
+                className="min-h-11 px-4"
                 onClick={() =>
                   call("/api/dev/users/unlink-parent", {
                     parentId: user.id,
@@ -246,7 +259,11 @@ function UserRow({ user }: { user: User }) {
           ))}
         </ul>
       )}
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-    </Card>
+      {error && (
+        <div className="mt-3">
+          <DevAlert>{error}</DevAlert>
+        </div>
+      )}
+    </SurfaceCard>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { SurfaceCard } from "@/components/ds";
+import { useIsChildStudent } from "@/components/use-is-child-student";
 
 /*
   صفحة وجهة رمز الحضور (/student/checkin?t=…): الطالب مسجّل الدخول (بوابة
@@ -15,6 +17,7 @@ type State =
   | { kind: "error"; message: string };
 
 export default function StudentCheckinPage() {
+  const child = useIsChildStudent();
   const [state, setState] = useState<State>({ kind: "loading" });
   // يُقرأ مرة واحدة ويُحتفظ به (إعادة تشغيل التأثير في الوضع الصارم لا تجد العنوان بعد تنظيفه)
   const tokenRef = useRef<string | null | undefined>(undefined);
@@ -61,30 +64,41 @@ export default function StudentCheckinPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-md space-y-4 py-8 text-center">
-      <h1 className="font-display text-xl font-bold">تسجيل الحضور</h1>
+    <div className={`mx-auto max-w-md py-8 text-center ${child ? "space-y-6" : "space-y-5"}`}>
+      <header>
+        <h1 className={`font-display font-bold leading-[1.4] pb-[0.3em] ${child ? "text-[40px]" : "text-[34px]"}`}>تسجيل الحضور</h1>
+        <p className={`mt-1 text-muted-foreground ${child ? "text-base" : "text-[13px]"}`}>
+          رمز الحضور من شاشة معلّمك.
+        </p>
+      </header>
 
-      {state.kind === "loading" && <p className="text-sm text-muted-foreground">جارٍ تسجيل حضورك…</p>}
+      {state.kind === "loading" && (
+        <SurfaceCard className="px-5 py-8" role="status">
+          <p className={`text-muted-foreground ${child ? "text-lg" : "text-sm"}`}>جارٍ تسجيل حضورك…</p>
+        </SurfaceCard>
+      )}
 
       {state.kind === "done" && (
-        <div role="status" className="space-y-1 rounded-lg border border-border bg-success-soft p-5">
-          <p className="text-lg font-bold text-success">
+        <SurfaceCard role="status" className="space-y-1 bg-success-soft px-5 py-6">
+          <p className={`font-bold text-success ${child ? "text-2xl" : "text-lg"}`}>
             {state.alreadyRecorded ? `حضورك مسجّل مسبقاً — ${state.statusLabel}` : "تم تسجيل حضورك"}
           </p>
-          <p className="text-sm text-muted-foreground">بارك الله فيك.</p>
-        </div>
+          <p className={`text-muted-foreground ${child ? "text-base" : "text-sm"}`}>بارك الله فيك.</p>
+        </SurfaceCard>
       )}
 
       {state.kind === "error" && (
-        <div role="alert" className="space-y-1 rounded-lg border border-border bg-destructive-soft p-5">
-          <p className="font-semibold text-destructive">{state.message}</p>
-        </div>
+        <SurfaceCard role="alert" className="space-y-1 bg-destructive-soft px-5 py-6">
+          <p className={`font-semibold text-destructive ${child ? "text-lg" : "text-base"}`}>{state.message}</p>
+        </SurfaceCard>
       )}
 
       {state.kind !== "loading" && (
         <Link
           href="/student"
-          className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={`ink-press inline-flex items-center justify-center rounded-md bg-primary px-6 font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+            child ? "min-h-14 text-lg" : "min-h-12 text-base"
+          }`}
         >
           الرئيسية
         </Link>

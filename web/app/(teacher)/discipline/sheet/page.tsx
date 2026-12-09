@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, Empty } from "@/components/ui";
+import { EmptyState, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { Button } from "@/components/ui";
 import { hijriMonthOfISO, monthLabel, shiftMonthKey } from "@/lib/hijri";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { sheetToCsv } from "@/lib/discipline";
 import type { MonthlySheetData } from "@/lib/discipline-db";
+import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
   A2 — كشف المتابعة الشهري للحلقة: حضور/غياب/استئذان، صفحات الحفظ
@@ -21,10 +23,10 @@ const STATUS_LABEL: Record<MonthlySheetData["status"], string> = {
   submitted: "مُسلَّم للإدارة",
   reviewed: "مراجَع",
 };
-const STATUS_TONE: Record<MonthlySheetData["status"], "neutral" | "good" | "warn"> = {
-  draft: "neutral",
-  submitted: "warn",
-  reviewed: "good",
+const STATUS_PILL: Record<MonthlySheetData["status"], string> = {
+  draft: "bg-muted text-muted-foreground",
+  submitted: "bg-accent-soft text-accent-ink",
+  reviewed: "bg-success-soft text-success",
 };
 
 const PLAN_STATUS_LABEL: Record<string, string> = {
@@ -130,83 +132,129 @@ export default function TeacherSheetPage() {
 
   if (failed) {
     return (
-      <Empty
-        title="تعذّر تحميل الكشف — الانضباط غير مفعّل لهذا الجامع؟"
+      <EmptyState
+        title="تعذّر تحميل الكشف — الانضباط غير مفعّل لحلقتك؟"
         action={
-          <Link href="/discipline" className="text-sm text-accent-ink hover:underline">
+          <Link
+            href="/discipline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
             العودة للانضباط
           </Link>
         }
       />
     );
   }
-  if (!data) return <Empty title="جارٍ التحميل…" />;
+  if (!data) {
+    return (
+      <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
+        <Skeleton className="h-10 w-2/3" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-56" />
+      </div>
+    );
+  }
 
   const sheet = data.sheet;
   const prev = shiftMonthKey(month, -1);
   const next = shiftMonthKey(month, 1);
 
   return (
-    <div className="space-y-4">
-      <div className="print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-bold">كشف المتابعة الشهري</h1>
-            <p className="text-xs text-muted-foreground">
+    <div className="space-y-5">
+      <div className="space-y-5 print:hidden">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">كشف المتابعة الشهري</h1>
+            <p className="mt-1 text-[13px] text-muted-foreground">
               {data.mosqueName} — {data.halaqahName} · {label}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={() => prev && setMonth(prev)} disabled={!prev} aria-label="الشهر السابق">
+            <Button
+              variant="ghost"
+              className="min-h-11 min-w-11 rounded-xl"
+              onClick={() => prev && setMonth(prev)}
+              disabled={!prev}
+              aria-label="الشهر السابق"
+            >
               ←
             </Button>
             <span className="min-w-32 text-center text-sm font-semibold">{label}</span>
-            <Button variant="ghost" onClick={() => next && setMonth(next)} disabled={!next} aria-label="الشهر التالي">
+            <Button
+              variant="ghost"
+              className="min-h-11 min-w-11 rounded-xl"
+              onClick={() => next && setMonth(next)}
+              disabled={!next}
+              aria-label="الشهر التالي"
+            >
               →
             </Button>
           </div>
-        </div>
+        </header>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={STATUS_TONE[sheet.status]}>{STATUS_LABEL[sheet.status]}</Badge>
-          <Button variant="ghost" onClick={() => window.print()}>
-            طباعة
-          </Button>
-          <Button variant="ghost" onClick={downloadCsv}>
-            تصدير CSV
-          </Button>
-          {sheet.status !== "reviewed" && (
-            <>
-              <Button onClick={() => action("submit")} disabled={busy}>
-                {sheet.status === "draft" ? "تسليم للإدارة" : "إعادة التسليم"}
+        <section aria-labelledby="sheet-actions-title">
+          <SectionTitle id="sheet-actions-title">حالة الكشف والإجراءات</SectionTitle>
+          <SurfaceCard padding="md" className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`tabular shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_PILL[sheet.status]}`}
+              >
+                {STATUS_LABEL[sheet.status]}
+              </span>
+              <Button variant="ghost" className="min-h-11 rounded-xl px-4" onClick={() => window.print()}>
+                طباعة
               </Button>
-              {sheet.status === "submitted" && (
-                <Button variant="ghost" onClick={() => action("reopen")} disabled={busy}>
-                  فتح للتعديل
-                </Button>
+              <Button variant="ghost" className="min-h-11 rounded-xl px-4" onClick={downloadCsv}>
+                تصدير CSV
+              </Button>
+              {sheet.status !== "reviewed" && (
+                <>
+                  <Button className="min-h-11 rounded-xl px-5" onClick={() => action("submit")} disabled={busy}>
+                    {sheet.status === "draft" ? "تسليم للإدارة" : "إعادة التسليم"}
+                  </Button>
+                  {sheet.status === "submitted" && (
+                    <Button
+                      variant="ghost"
+                      className="min-h-11 rounded-xl px-4"
+                      onClick={() => action("reopen")}
+                      disabled={busy}
+                    >
+                      فتح للتعديل
+                    </Button>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
+            </div>
 
-        {error && <p role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
+                {error}
+              </p>
+            )}
 
-        <Card className="space-y-2 p-3">
-          <label className="block text-sm">
-            <span className="mb-1 block text-muted-foreground">ملاحظات تُسلَّم مع الكشف (اختياري)</span>
-            <textarea
-              value={notes}
-              maxLength={500}
-              rows={2}
-              disabled={sheet.status === "reviewed"}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm"
-            />
-          </label>
-        </Card>
+            <label className="block text-sm">
+              <span className="mb-1.5 block font-semibold text-muted-foreground">
+                ملاحظات تُسلَّم مع الكشف (اختياري)
+              </span>
+              <textarea
+                value={notes}
+                maxLength={500}
+                rows={2}
+                disabled={sheet.status === "reviewed"}
+                onChange={(e) => setNotes(e.target.value)}
+                className="min-h-[88px] w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              />
+            </label>
+          </SurfaceCard>
+        </section>
       </div>
 
-      <SheetTable sheet={sheet} label={label} halaqahName={data.halaqahName} mosqueName={data.mosqueName} />
+      <section aria-labelledby="sheet-table-title">
+        <div className="print:hidden">
+          <SectionTitle id="sheet-table-title">كشف الطلاب</SectionTitle>
+        </div>
+        <SheetTable sheet={sheet} label={label} halaqahName={data.halaqahName} mosqueName={data.mosqueName} />
+      </section>
     </div>
   );
 }
@@ -224,14 +272,14 @@ function SheetTable({
   mosqueName: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+    <div className="overflow-x-auto rounded-[20px] border border-border bg-surface print:rounded-none print:border-0">
       <style>{`
         @media print {
           @page { size: A4 landscape; margin: 10mm; }
         }
       `}</style>
       <div className="hidden p-4 text-center print:block">
-        <p className="font-naskh text-xl font-bold">جامع {mosqueName}</p>
+        <p className="font-naskh text-xl font-bold">{mosqueLabel(mosqueName)}</p>
         <p className="text-sm">
           كشف المتابعة الشهري — حلقة {halaqahName} — {label}
         </p>
@@ -268,7 +316,7 @@ function SheetTable({
                 <td className="tabular px-2 py-1.5">{s.attendance.present}</td>
                 <td className="tabular px-2 py-1.5">{s.attendance.late}</td>
                 <td className="tabular px-2 py-1.5">{s.attendance.excused}</td>
-                <td className="tabular px-2 py-1.5 text-destructive">{s.attendance.absent}</td>
+                <td className="tabular px-2 py-1.5 font-semibold text-destructive">{s.attendance.absent}</td>
                 <td className="tabular px-2 py-1.5">{s.hifzPages}</td>
                 <td className="tabular px-2 py-1.5">{s.reviewPages}</td>
                 <td className="px-2 py-1.5">

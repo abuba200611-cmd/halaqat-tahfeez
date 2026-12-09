@@ -4,8 +4,10 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ParentAuthForm } from "@/components/parent-auth-form";
+import { SurfaceCard, Skeleton } from "@/components/ds";
 import { ParentHowToCard } from "@/components/parent-how-to";
 import { useParentSession } from "@/components/parent-shell";
+import { Button } from "@/components/ui";
 
 /*
   STEP 61 — صفحة قبول دعوة ولي الأمر: /parent/join?token=…
@@ -79,25 +81,25 @@ function JoinFlow() {
   if (!token) {
     return <Message>رابط الدعوة ناقص — اطلب رابطاً جديداً من المعلّم أو من ابنك.</Message>;
   }
-  if (checking) return <p className="text-sm text-stone-500">جارٍ التحقق…</p>;
+  if (checking) return <Skeleton className="h-40" />;
 
   if (!parent) {
     return (
       <div className="mx-auto max-w-sm space-y-4">
-        <h1 className="font-display text-xl font-bold text-white">دعوة لمتابعة ابنك</h1>
-        <p className="text-sm text-white/70">أنشئ حساب ولي أمر أو سجّل دخولك لإكمال الربط.</p>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em] text-foreground">دعوة لمتابعة ابنك</h1>
+        <p className="text-[13px] text-muted-foreground">أنشئ حساب ولي أمر أو سجّل دخولك لإكمال الربط.</p>
         <ParentHowToCard />
         <ParentAuthForm initialMode="register" />
       </div>
     );
   }
 
-  if (preview === null) return <p className="text-sm text-stone-500">جارٍ التحقق من الرابط…</p>;
+  if (preview === null) return <Skeleton className="h-40" />;
   if (preview === "invalid") {
     return (
       <Message>
         الرابط غير صالح أو منتهي أو سبق استخدامه — اطلب رابطاً جديداً.{" "}
-        <Link href="/parent" className="font-semibold text-accent-ink underline">
+        <Link href="/parent" className="font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           إلى لوحتي
         </Link>
       </Message>
@@ -105,26 +107,25 @@ function JoinFlow() {
   }
 
   return (
-    <div className="force-light mx-auto max-w-sm space-y-4 rounded-2xl border border-stone-200 bg-white p-5 text-center">
+    <SurfaceCard padding="md" className="mx-auto max-w-sm space-y-4 p-5 text-center">
       <p className="text-2xl">👪</p>
-      <p className="text-sm text-stone-700">
+      <p className="text-sm text-foreground">
         ربط حسابك بالطالب «<span className="font-bold">{preview.studentName}</span>» في حلقة «
         <span className="font-bold">{preview.halaqahName}</span>»
       </p>
-      <p className="text-xs text-stone-500">ستتمكّن من متابعة تقدّمه (قراءة فقط).</p>
+      <p className="text-[13px] text-muted-foreground">ستتمكّن من متابعة تقدّمه (قراءة فقط).</p>
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <button
-        type="button"
-        onClick={confirmLink}
-        disabled={busy}
-        className="w-full cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Button type="button" onClick={confirmLink} disabled={busy} className="min-h-12 w-full rounded-xl text-sm font-bold">
         {busy ? "لحظة…" : "تأكيد الربط"}
-      </button>
-    </div>
+      </Button>
+    </SurfaceCard>
   );
 }
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <div className="force-light rounded-2xl border border-stone-200 bg-white p-5 text-sm text-stone-600">{children}</div>;
+  return (
+    <SurfaceCard padding="md" className="p-5 text-sm leading-relaxed text-muted-foreground">
+      {children}
+    </SurfaceCard>
+  );
 }

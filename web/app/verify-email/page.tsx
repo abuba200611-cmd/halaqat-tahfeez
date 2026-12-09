@@ -6,7 +6,7 @@ import { AuthBackLink } from "@/components/auth-back-link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Card } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
 
 export default function VerifyEmailPage() {
   return (
@@ -49,21 +49,25 @@ function VerifyEmailInner() {
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
       <AuthBackLink tone="onLight" className="mb-3 self-start" />
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onLight" size={44} href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-bold text-primary">تأكيد البريد</h1>
-      <Card className="mt-5 p-5 text-center">
-        {state === "checking" && <p className="text-sm text-muted-foreground">جارٍ التأكيد…</p>}
+      <h1 className="font-display mb-1 text-center text-[28px] font-bold leading-[1.4] pb-[0.3em] text-foreground sm:text-[34px]">تأكيد البريد</h1>
+      <SurfaceCard className="mt-5 p-6 text-center shadow-[0_30px_60px_-36px_color-mix(in_srgb,var(--color-primary)_40%,transparent)]">
+        {state === "checking" && <p role="status" className="text-sm text-muted-foreground">جارٍ التأكيد…</p>}
         {state === "ok" && (
           <>
-            <p className="mb-3 text-sm text-success">تم تأكيد بريدك ✓</p>
-            <Link href="/" className="text-sm text-accent-ink hover:underline">
+            <p role="status" className="mb-3 rounded-xl bg-success-soft px-3 py-2 text-sm text-success">تم تأكيد بريدك ✓</p>
+            <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline">
               الرجوع للمعلم
             </Link>
           </>
         )}
-        {state === "error" && <p className="text-sm text-destructive">{error}</p>}
-      </Card>
+        {state === "error" && (
+          <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </SurfaceCard>
     </main>
   );
 }

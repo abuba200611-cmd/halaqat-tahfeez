@@ -10,6 +10,7 @@ import { loginFailureKey } from "@/lib/login-key";
 import { logSecurityEvent } from "@/lib/audit-log";
 import { loginRequestStatus } from "@/lib/mosque-registration-db";
 import { loginStatusMessage } from "@/lib/mosque-registration";
+import { toLatinDigits } from "@/lib/latin-input";
 
 /*
   M5 — صفحة الدخول الموحّدة /login: نموذج واحد (بريد/اسم مستخدم + كلمة
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-  const identifier = String(body.identifier ?? body.username ?? body.email ?? "").trim().toLowerCase();
+  const identifier = toLatinDigits(String(body.identifier ?? body.username ?? body.email ?? "")).trim().toLowerCase();
   const password = String(body.password ?? "");
   if (!identifier || !password) {
     return Response.json({ error: GENERIC_LOGIN_ERROR }, { status: 401 });

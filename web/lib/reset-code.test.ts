@@ -23,6 +23,13 @@ const state = vi.hoisted(() => ({
   mails: [] as { to: string; subject: string; html: string }[],
   rateAllowed: true,
   rateKeys: [] as string[],
+  mailOk: true,
+  logged: [] as string[],
+}));
+vi.mock("@/lib/dev-error-log", () => ({
+  logServerError: async (scope: string) => {
+    state.logged.push(scope);
+  },
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -64,7 +71,7 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/mail", () => ({
   sendMail: async (to: string, subject: string, html: string) => {
     state.mails.push({ to, subject, html });
-    return true;
+    return state.mailOk;
   },
 }));
 vi.mock("@/lib/rate-limit", () => {
@@ -114,6 +121,8 @@ beforeEach(() => {
   state.mails = [];
   state.rateAllowed = true;
   state.rateKeys = [];
+  state.mailOk = true;
+  state.logged = [];
   rateModule.__reset();
   cookies.set.mockClear();
   imp.guardImpersonation.mockResolvedValue(null);
@@ -254,6 +263,22 @@ describe("الإرسال: لا كشف للحسابات وحدود المعدّل
     expect(state.mails).toHaveLength(1);
   });
 
+  it("فشل البريد لحساب موجود: الرد موحّد (لا يكشف الحساب) + تسجيل الفشل للمطوّر", async () => {
+    state.mailOk = false;
+    const res = await requestResetCode("a@x.com", "1.1.1.1", deps);
+    expect(res).toEqual({ status: 200, body: { ok: true, message: SEND_OK_MESSAGE } });
+    expect(state.logged).toEqual(["auth:reset-code:send"]);
+  });
+
+  it("فشل البريد لا يغيّر جواب البريد غير المسجّل (200 موحّد، بلا محاولة إرسال)", async () => {
+    state.mailOk = false;
+    const res = await requestResetCode("nobody@x.com", "1.1.1.1", deps);
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe(SEND_OK_MESSAGE);
+    expect(state.mails).toHaveLength(0);
+    expect(state.logged).toHaveLength(0);
+  });
+
   it("المسار HTTP يرد 200 بنفس الجسم لمسجّل وغير مسجّل", async () => {
     const mk = (email: string) =>
       new Request("http://localhost/api/auth/forgot-password", {
@@ -316,6 +341,17 @@ describe("POST /api/auth/reset-code", () => {
     });
 
   it("النجاح: يعيّن كلمة المرور، يرفع نسخة الجلسة، ويضبط كوكي الدخول بالنسخة الجديدة", async () => {
+    // المسار يقرأ new Date() الحقيقي؛ نثبّت الساعة على وقت المخزن كي لا ينتهي الرمز
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(state.now);
+    try {
+      await runSuccessCase();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  async function runSuccessCase() {
     const code = await issueCode();
     const before = (state.teachers.get("a@x.com") as TeacherRec).sessionVersion;
     const res = await confirmPOST(mk({ email: "a@x.com", code, password: "new-password-2", confirm: "new-password-2" }));
@@ -332,6 +368,19 @@ describe("POST /api/auth/reset-code", () => {
     // الحمولة: معرّف المعلّم.نسخة الجلسة.وقت.توقيع — النسخة هي الجديدة
     expect((token as string).split(".").slice(0, 2)).toEqual(["1", String(before + 1)]);
     expect(opts).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+  }
+
+  it("الأرقام العربية-الهندية والفارسية في الرمز تُقبل", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(state.now);
+    try {
+      const code = await issueCode();
+      const arabic = code.replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+      const res = await confirmPOST(mk({ email: "a@x.com", code: arabic, password: "new-password-2", confirm: "new-password-2" }));
+      expect(res.status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("الفشل: 400 بلا كوكي", async () => {

@@ -6,7 +6,7 @@ import { BrainIcon } from "@/components/mosque/icons";
 import { callApi } from "@/components/mosque/use-api";
 
 /*
-  لوحة محادثة مساعد MOS داخل لوحة الجامع — عربية RTL، غير متدفقة. أدوات
+  لوحة محادثة مساعد أثر داخل لوحة الجامع — عربية RTL، غير متدفقة. أدوات
   الكتابة تظهر هنا كبطاقات مقترحات، ولا ينفَّذ منها شيء إلا بضغط المدير
   «نفّذ» (و«إلغاء» للرفض). غياب مفتاح المزوّد يظهر «المساعد غير مفعّل بعد».
 */
@@ -115,11 +115,11 @@ export function AgentChatPanel({ mosqueId }: { mosqueId: number }) {
   return (
     <Card className="flex flex-col p-4">
       <div className="mb-3 flex items-center gap-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-accent-ink">
           <BrainIcon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">مساعد MOS</p>
+          <p className="font-semibold">مساعد أثر</p>
           <p className="text-xs text-muted-foreground">اسأل عن أي شيء ببيانات جامعك — التعديلات تُنفَّذ بموافقتك فقط.</p>
         </div>
       </div>
@@ -196,7 +196,7 @@ export function AgentChatPanel({ mosqueId }: { mosqueId: number }) {
               onChange={(e) => setInput(e.target.value)}
               placeholder="اكتب سؤالك للمساعد…"
               disabled={busy}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+              className="min-h-12 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
             />
             <Button type="submit" disabled={busy || !input.trim()} className="shrink-0">
               {busy ? "…" : "إرسال"}

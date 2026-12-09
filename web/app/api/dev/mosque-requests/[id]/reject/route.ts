@@ -2,6 +2,7 @@ import { devConsoleGate } from "@/lib/dev-gate";
 import { parseRejectReason } from "@/lib/mosque-registration";
 import { rejectRegistrationRequest } from "@/lib/mosque-registration-db";
 import { logServerError } from "@/lib/dev-error-log";
+import { notifyRegistrationDecision } from "@/lib/mosque-request-mail";
 
 /** الرفض بسبب إلزامي يظهر لمقدّم الطلب عند محاولته الدخول */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -21,6 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         ? Response.json({ error: "الطلب غير موجود" }, { status: 404 })
         : Response.json({ error: "تم البتّ في هذا الطلب من قبل", code: result.code }, { status: 409 });
     }
+    await notifyRegistrationDecision(id, { kind: "rejected", reason: parsed.reason });
     return Response.json({ ok: true });
   } catch (error) {
     await logServerError("dev:mosque-requests:reject", error);

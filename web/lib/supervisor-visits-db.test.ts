@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
   الزيارة (الملغاة نهائية، الإنهاء يستلزم اكتمال المعايير، الإلغاء من
   المجدولة فقط، إعادة الفتح من المنجزة)، والدرجة الكلية تُحسب هنا خادمياً
   وتُمرَّر للتحديث — لا تُقبل من الجسم، وكل استعلام قراءة محصور بنطاقه
-  (جامع/جمعية/حلقة).
+  (جامع/حلقة).
 */
 
 type Call = { text: string; values: unknown[] };
@@ -35,7 +35,7 @@ vi.mock("@netlify/database", () => ({
 }));
 
 const { DEFAULT_VISIT_CRITERIA } = await import("./supervisor-visits");
-const { applyVisitAction, getVisitForAssociation, listDoneVisitsForHalaqah, listVisitsForMosque } = await import(
+const { applyVisitAction, createVisit, listDoneVisitsForHalaqah, listVisitsForMosque } = await import(
   "./supervisor-visits-db"
 );
 
@@ -47,7 +47,6 @@ beforeEach(() => {
 
 const visit = (patch: Partial<Parameters<typeof applyVisitAction>[0]["visit"]> = {}) => ({
   id: 12,
-  associationId: 3,
   mosqueId: 5,
   halaqahId: 9,
   halaqahName: "حلقة",
@@ -157,11 +156,14 @@ describe("تحصين الاستعلامات بالنطاق", () => {
     expect(calls[0].values).toContain(5);
   });
 
-  it("زيارة الجمعية تُقرأ عبر انتماء جامعها للجمعية لا عبر معرّف الزيارة وحده", async () => {
-    await getVisitForAssociation(3, 12);
-    expect(calls[0].text).toContain("m.association_id");
-    expect(calls[0].values).toContain(3);
-    expect(calls[0].values).toContain(12);
+  it("الإنشاء بزائر مدير الجامع دائماً ولا يكتب association_id", async () => {
+    results.push([
+      { id: 1, mosque_id: 5, halaqah_id: 9, visitor_kind: "mosque_admin", visitor_name: "مدير", scheduled_for: "2026-11-20", status: "scheduled", created_at: "2026-11-01T00:00:00.000Z" },
+    ]);
+    await createVisit({ mosqueId: 5, halaqahId: 9, visitorId: 4, visitorName: "مدير", scheduledFor: "2026-11-20" });
+    expect(calls[0].text).toContain("INSERT INTO supervisor_visits");
+    expect(calls[0].text).toContain("'mosque_admin'");
+    expect(calls[0].text).not.toContain("association_id");
   });
 
   it("قائمة المعلّم: المنجزة فقط وبلمعرّف الحلقة المعطى", async () => {

@@ -25,3 +25,15 @@ describe("riyadhTodayISO (STEP 54)", () => {
     expect(riyadhTodayISO()).toBe("2026-09-26");
   });
 });
+
+describe("riyadhTodayISO — حدود اليوم (00:00–03:00 الرياض)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  it("23:30 UTC = 02:30 الرياض اليوم التالي، لا يوم UTC", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-26T23:30:00.000Z"));
+    expect(riyadhTodayISO()).toBe("2026-09-27");
+    expect(new Date().toISOString().slice(0, 10)).toBe("2026-09-26");
+  });
+});

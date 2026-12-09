@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { HelpIcon, SettingsIcon } from "./icons";
+import { TeacherAvatar } from "./teacher-avatar";
+
+/*
+  دائرة الحساب في الشريط العلوي للمعلّم: تُضغط فتفتح قائمة منسدلة صغيرة
+  (الاسم والدور والحلقة + الإعدادات + كيف أستخدم المنصة؟). تُغلق بالنقر خارجها
+  وبـ Escape وعند الانتقال لصفحة أخرى. الدائرة تعرض صورة المعلّم أو الصورة الرمادية الافتراضية.
+*/
+
+type Props = {
+  teacherName?: string | null;
+  halaqahName?: string | null;
+  role?: "supervisor" | "assistant" | null;
+  avatarUrl?: string | null;
+};
+
+const ITEM =
+  "flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring";
+
+export function AccountMenu({ teacherName, halaqahName, role, avatarUrl }: Props) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const pathname = usePathname();
+  const name = (teacherName || halaqahName || "").trim();
+  const roleLabel = role === "assistant" ? "معلّم مساعد" : "معلّم";
+
+  // الانتقال لصفحة أخرى يغلق القائمة
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    if (open) setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label="قائمة الحساب"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-shadow duration-200 hover:ring-2 hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <TeacherAvatar src={avatarUrl} size={32} />
+      </button>
+
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="قائمة الحساب"
+          className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+        >
+          <div className="flex items-center gap-2.5 border-b border-border px-3 pb-2.5 pt-2">
+            <TeacherAvatar src={avatarUrl} size={36} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-foreground">{name || "حسابي"}</div>
+              <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                {roleLabel}
+                {halaqahName ? ` — ${halaqahName}` : ""}
+              </div>
+            </div>
+          </div>
+          <div className="pt-1.5">
+            <Link href="/settings" role="menuitem" className={ITEM} onClick={() => setOpen(false)}>
+              <SettingsIcon size={17} />
+              الإعدادات
+            </Link>
+            <Link href="/help" role="menuitem" className={ITEM} onClick={() => setOpen(false)}>
+              <HelpIcon size={17} />
+              كيف أستخدم المنصة؟
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

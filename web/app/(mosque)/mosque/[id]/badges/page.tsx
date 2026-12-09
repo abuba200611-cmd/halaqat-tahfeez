@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge as UiBadge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
+import { Skeleton } from "@/components/ds";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { MemberPicker } from "@/components/mosque/member-picker";
 import { callApi, useApi } from "@/components/mosque/use-api";
@@ -38,6 +40,7 @@ function BadgesSection({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="الأوسمة" subtitle="عرّف الأوسمة وامنحها للطلاب والأسر والأعضاء." />
       <DefineCard base={base} onSaved={reload} />
 
       {data.badges.length === 0 ? (
@@ -98,7 +101,7 @@ function DefineCard({ base, onSaved }: { base: string; onSaved: () => void }) {
   return (
     <Card className="space-y-3 p-4">
       <form onSubmit={add} className="grid gap-3 sm:grid-cols-[5rem_1fr_auto] sm:items-end">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           الأيقونة
           <input
             value={icon}
@@ -108,7 +111,7 @@ function DefineCard({ base, onSaved }: { base: string; onSaved: () => void }) {
             aria-label="أيقونة الوسام"
           />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           اسم الوسام
           <input
             value={name}
@@ -124,7 +127,7 @@ function DefineCard({ base, onSaved }: { base: string; onSaved: () => void }) {
         </Button>
       </form>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           الوصف (اختياري)
           <input
             value={description}
@@ -133,7 +136,7 @@ function DefineCard({ base, onSaved }: { base: string; onSaved: () => void }) {
             className={`${inputClass} mt-1`}
           />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           ضابط المنح (اختياري)
           <input
             value={criteriaNote}
@@ -176,7 +179,7 @@ function BadgeCard({ base, badge, onSaved }: { base: string; badge: Badge; onSav
         </p>
         <div className="flex shrink-0 items-center gap-2">
           <UiBadge>{badge.awardCount} منح</UiBadge>
-          <Button variant="danger" className="!px-3 !py-1 text-xs" onClick={remove}>
+          <Button variant="danger" className="!px-3 text-xs" onClick={remove}>
             حذف
           </Button>
         </div>
@@ -244,10 +247,10 @@ function AwardCard({
 
   return (
     <Card className="space-y-4 p-4">
-      <h3 className="font-semibold">منح وسام</h3>
+      <h2 className="text-[15px] font-semibold">منح وسام</h2>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           الوسام
           <select value={badgeId} onChange={(e) => setBadgeId(e.target.value)} className={`${inputClass} mt-1`}>
             {badges.map((badge) => (
@@ -257,7 +260,7 @@ function AwardCard({
             ))}
           </select>
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           تاريخ المنح
           <input
             type="date"
@@ -266,7 +269,7 @@ function AwardCard({
             className={`${inputClass} tabular mt-1`}
           />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           ملاحظة (اختياري)
           <input
             value={note}
@@ -283,7 +286,7 @@ function AwardCard({
             key={value}
             type="button"
             onClick={() => setTab(value)}
-            className={`cursor-pointer rounded-full px-4 py-1 text-sm transition-colors duration-200 ${
+            className={`min-h-11 cursor-pointer rounded-full px-4 text-sm transition-colors duration-200 ${
               tab === value ? "bg-surface font-semibold shadow-sm" : "text-muted-foreground"
             }`}
           >
@@ -334,7 +337,7 @@ function TargetBadgesCard({ mosqueId, families }: { mosqueId: number; families: 
 
   return (
     <Card className="space-y-3 p-4">
-      <h3 className="font-semibold">أوسمة هدف</h3>
+      <h2 className="text-[15px] font-semibold">أوسمة هدف</h2>
       <div className="flex flex-col gap-2 sm:flex-row">
         <select
           value={kind}
@@ -367,7 +370,7 @@ function TargetBadgesCard({ mosqueId, families }: { mosqueId: number; families: 
       {!target ? (
         <p className="text-sm text-muted-foreground">اختر هدفاً لعرض كل أوسمه.</p>
       ) : loading || !data ? (
-        <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>
+        <Skeleton className="h-16" />
       ) : data.targetAwards.length === 0 ? (
         <p className="text-sm text-muted-foreground">لا أوسمة لـ{data.target.name} بعد.</p>
       ) : (
@@ -393,7 +396,7 @@ function TargetBadgesCard({ mosqueId, families }: { mosqueId: number; families: 
 function RecentAwards({ awards }: { awards: BadgeAward[] }) {
   return (
     <Card className="p-4">
-      <h3 className="mb-3 font-semibold">آخر الأوسمة الممنوحة</h3>
+      <h2 className="mb-3 text-[15px] font-semibold">آخر الأوسمة الممنوحة</h2>
       {awards.length === 0 ? (
         <p className="text-sm text-muted-foreground">لم تُمنح أوسمة بعد.</p>
       ) : (

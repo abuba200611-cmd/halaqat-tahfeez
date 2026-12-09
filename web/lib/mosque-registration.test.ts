@@ -10,7 +10,6 @@ const GOOD = {
   username: "Noor_Mosque",
   password: "secret123",
   confirmPassword: "secret123",
-  associationName: "",
 };
 
 describe("parseMosqueRegistrationBody — التحقق من طلب تسجيل جامع", () => {
@@ -24,8 +23,8 @@ describe("parseMosqueRegistrationBody — التحقق من طلب تسجيل ج
     expect(r.value.phone).toBe("0501234567");
   });
 
-  it("المدينة والجمعية اختياريتان", () => {
-    expect(parseMosqueRegistrationBody({ ...GOOD, city: "", associationName: "" }).ok).toBe(true);
+  it("المدينة اختيارية", () => {
+    expect(parseMosqueRegistrationBody({ ...GOOD, city: "" }).ok).toBe(true);
   });
 
   const bad: [string, Record<string, unknown>, string][] = [
@@ -41,7 +40,6 @@ describe("parseMosqueRegistrationBody — التحقق من طلب تسجيل ج
     ["اسم مستخدم قصير", { username: "ab" }, "username"],
     ["كلمة مرور قصيرة", { password: "short", confirmPassword: "short" }, "password"],
     ["تأكيد غير مطابق", { confirmPassword: "different1" }, "confirm"],
-    ["جمعية طويلة", { associationName: "ج".repeat(101) }, "associationName"],
   ];
   for (const [title, patch, field] of bad) {
     it(`يرفض: ${title}`, () => {

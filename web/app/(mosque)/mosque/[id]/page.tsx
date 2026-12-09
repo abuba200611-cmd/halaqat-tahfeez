@@ -4,10 +4,13 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { ListRow, SectionTitle, Skeleton } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
+import { inputClass } from "@/components/mosque/mosque-page";
 import { DashboardShell } from "@/components/mosque/shell";
 import { mosqueNavItems } from "@/components/mosque/mosque-nav";
 import { AgentChatPanel } from "@/components/mosque/agent-chat";
-import { BookIcon, LinkIcon, ShieldIcon } from "@/components/mosque/icons";
+import { BookIcon } from "@/components/mosque/icons";
 
 import { BackButton } from "@/components/back-button";
 import { HBarChart, Panel, TONES } from "@/components/charts";
@@ -35,18 +38,23 @@ export default function MosqueDetailPage() {
   const [data, setData] = useState<
     { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null
   >(null);
-  const [inviteCode, setInviteCode] = useState("");
-  const [addBusy, setAddBusy] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  // مدير جامع مسجَّل دخوله لكن يفتح جامعاً آخر: نحتفظ بجامعه لرابط «جامعي»
+  const [ownMosqueId, setOwnMosqueId] = useState<number | null>(null);
 
   function load() {
+    setLoadError(false);
     fetch(`/api/mosques/${mosqueId}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null) =>
-        setData(d),
-      )
-      .catch(() => setData(null));
+      .then((d: { mosque: Mosque; halaqahs: Halaqah[]; registrations: Pending[]; features: Features } | null) => {
+        setData(d);
+        setLoadError(d === null);
+      })
+      .catch(() => {
+        setData(null);
+        setLoadError(true);
+      });
   }
 
   useEffect(() => {
@@ -63,6 +71,7 @@ export default function MosqueDetailPage() {
         load();
         return;
       }
+      if (mosqueRes.admin && typeof mosqueRes.admin.mosqueId === "number") setOwnMosqueId(mosqueRes.admin.mosqueId);
       setRole(null);
     }
     check().catch(() => setRole(null));
@@ -72,28 +81,6 @@ export default function MosqueDetailPage() {
   async function logout() {
     await fetch(role === "mosque" ? "/api/mosque-admin/logout" : "/api/admin/logout", { method: "POST" });
     setRole(null);
-  }
-
-  async function addHalaqah(event: React.FormEvent) {
-    event.preventDefault();
-    setAddBusy(true);
-    setAddError(null);
-    try {
-      const res = await fetch(`/api/mosques/${mosqueId}/halaqahs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteCode }),
-      });
-      const d = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setAddError(d.error ?? "تعذّرت الإضافة");
-        return;
-      }
-      setInviteCode("");
-      load();
-    } finally {
-      setAddBusy(false);
-    }
   }
 
   async function copyLink() {
@@ -108,6 +95,16 @@ export default function MosqueDetailPage() {
   }
 
   if (role === "checking") return <Empty title="جارٍ التحقق…" />;
+  if (!role && ownMosqueId !== null) {
+    return (
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10 text-center">
+        <p className="mb-3 text-sm text-muted-foreground">هذا ليس جامعك.</p>
+        <Link href={`/mosque/${ownMosqueId}`} className="text-sm text-accent-ink hover:underline">
+          الذهاب إلى جامعك
+        </Link>
+      </main>
+    );
+  }
   if (!role) {
     return (
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10 text-center">
@@ -121,6 +118,21 @@ export default function MosqueDetailPage() {
             دخول مدير الجامع
           </Link>
         </div>
+      </main>
+    );
+  }
+  if (!data && loadError) {
+    return (
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-3 px-4 py-10 text-center">
+        <p className="text-sm text-destructive">تعذّر تحميل بيانات الجامع. تحقق من الاتصال أو أن الجامع موجود، ثم أعد المحاولة.</p>
+        <Button
+          onClick={() => {
+            setData(null);
+            load();
+          }}
+        >
+          إعادة المحاولة
+        </Button>
       </main>
     );
   }
@@ -142,7 +154,8 @@ export default function MosqueDetailPage() {
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
     >
-      <div className="space-y-5">
+      <div className="mx-auto w-full max-w-5xl space-y-5">
+        <PageHeader title={data.mosque.name} subtitle={data.mosque.city || "لوحة الجامع"} />
         {data.features.stats && <MosqueStatsSection mosqueId={mosqueId} />}
 
         {data.features.supervisor_visits && <VisitAveragesCard mosqueId={mosqueId} />}
@@ -152,12 +165,10 @@ export default function MosqueDetailPage() {
         {role === "super" && <MosqueAdminAccountCard mosqueId={mosqueId} />}
 
         {data.features.registration && (
+        <section aria-labelledby="reg-link-title">
+        <SectionTitle id="reg-link-title">رابط تسجيل الجامع</SectionTitle>
         <Card className="p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <LinkIcon className="h-4 w-4 text-primary" />
-            <p className="text-sm font-semibold">رابط تسجيل الجامع</p>
-          </div>
-          <p className="mb-3 text-xs text-muted-foreground">
+          <p className="mb-3 text-[13px] text-muted-foreground">
             شاركه مع طلاب الجامع الجدد — يسجّلون اهتمامهم بدون اختيار حلقة، وتوزّعهم أنت من هنا.
           </p>
           <div className="flex gap-2">
@@ -165,43 +176,28 @@ export default function MosqueDetailPage() {
               readOnly
               value={typeof window === "undefined" ? registrationLink : `${window.location.origin}${registrationLink}`}
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground"
+              className={`${inputClass} text-muted-foreground`}
             />
-            <Button onClick={copyLink} className="shrink-0">
+            <Button onClick={copyLink} className="min-h-12 shrink-0">
               {copied ? "نُسخ ✓" : "نسخ"}
             </Button>
           </div>
         </Card>
+        </section>
         )}
 
         {data.features.halaqat && <TeacherJoinLinkCard mosqueId={mosqueId} />}
 
         {data.features.halaqat && (
-        <details id="add-halaqah" className="group scroll-mt-24 rounded-2xl border border-border bg-card p-4">
-          <summary className="cursor-pointer text-sm font-semibold">إضافة يدوية</summary>
-          <p className="mb-3 mt-3 text-xs text-muted-foreground">
-            الأصل أن يفتح مشرف الحلقة رابط انضمام المعلّمين أعلاه. أو اطلب منه رابط دعوة طلاب حلقته (صفحة الطلاب)، وألصق رمزه هنا فقط
-            (آخر جزء من الرابط بعد <span className="tabular">invite=</span>).
-          </p>
-          <form onSubmit={addHalaqah} className="flex gap-2">
-            <input
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
-              placeholder="رمز دعوة الحلقة"
-              required
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            />
-            <Button type="submit" disabled={addBusy} className="shrink-0">
-              {addBusy ? "لحظة…" : "إضافة"}
-            </Button>
-          </form>
-          {addError && <p className="mt-2 text-sm text-destructive">{addError}</p>}
-        </details>
+        <p id="add-halaqah" className="scroll-mt-24 rounded-[20px] border border-border bg-surface p-4 text-[13px] text-muted-foreground">
+          لإضافة حلقة للجامع: أرسل رابط انضمام المعلّمين أعلاه للمعلّم (مشرف الحلقة) ليفتحه ويضغط «انضم» بنفسه. لا تُضاف الحلقة
+          برمز دعوة الطلاب.
+        </p>
         )}
 
         {data.features.halaqat && (
-        <div>
-          <h2 className="mb-3 font-display text-lg font-bold">الحلقات ({data.halaqahs.length})</h2>
+        <section aria-labelledby="halaqat-title">
+          <SectionTitle id="halaqat-title">{`الحلقات (${data.halaqahs.length})`}</SectionTitle>
           {data.halaqahs.length === 0 ? (
             <Empty
               title="ما فيه حلقات مضافة بعد."
@@ -212,33 +208,29 @@ export default function MosqueDetailPage() {
               }
             />
           ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {data.halaqahs.map((h) => (
-                <li key={h.id}>
-                  <Link href={`/mosque/${mosqueId}/halaqah/${h.id}`}>
-                    <Card className="flex items-center gap-3 p-3 transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <BookIcon className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{h.halaqahName}</p>
-                        {h.teacherName && <p className="truncate text-xs text-muted-foreground">{h.teacherName}</p>}
-                      </div>
-                      <span className="text-sm text-primary">←</span>
-                    </Card>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Card className="p-1.5">
+              <ul className="divide-y divide-border">
+                {data.halaqahs.map((h) => (
+                  <li key={h.id}>
+                    <ListRow
+                      href={`/mosque/${mosqueId}/halaqah/${h.id}`}
+                      icon={<BookIcon className="h-5 w-5" />}
+                      title={h.halaqahName}
+                      sub={h.teacherName || undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-        </div>
+        </section>
         )}
 
         {data.features.registration && (
-        <div>
-          <h2 className="mb-3 font-display text-lg font-bold">
-            طلاب بانتظار التوزيع ({data.registrations.filter((p) => p.status === "pending").length})
-          </h2>
+        <section aria-labelledby="pending-title">
+          <SectionTitle id="pending-title">
+            {`طلاب بانتظار التوزيع (${data.registrations.filter((p) => p.status === "pending").length})`}
+          </SectionTitle>
           {data.registrations.length === 0 ? (
             <Empty
               title="ما فيه تسجيلات جديدة بعد."
@@ -255,7 +247,7 @@ export default function MosqueDetailPage() {
               ))}
             </ul>
           )}
-        </div>
+        </section>
         )}
       </div>
     </DashboardShell>
@@ -361,12 +353,10 @@ ${link}`)}`
     : undefined;
 
   return (
+    <section aria-labelledby="join-title">
+    <SectionTitle id="join-title">رابط انضمام المعلّمين</SectionTitle>
     <Card className="p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <LinkIcon className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold">رابط انضمام المعلّمين</h2>
-      </div>
-      <p className="mb-3 text-xs text-muted-foreground">
+      <p className="mb-3 text-[13px] text-muted-foreground">
         شارك هذا الرابط مع معلّمي الجامع — يفتحه كل معلّم (مشرف حلقته) ويضغط «انضم» فتُضاف حلقته هنا تلقائياً.
       </p>
       {link === undefined ? (
@@ -378,7 +368,7 @@ ${link}`)}`
             dir="ltr"
             value={link}
             onFocus={(e) => e.currentTarget.select()}
-            className="mb-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground"
+            className={`${inputClass} mb-2 text-muted-foreground`}
           />
           <div className="flex flex-wrap gap-2">
             <Button onClick={copy}>{copied ? "نُسخ ✓" : "نسخ"}</Button>
@@ -386,7 +376,7 @@ ${link}`)}`
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-xl border border-border px-3 py-2 text-sm font-medium text-primary hover:bg-muted/50"
+              className="ink-press inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               مشاركة واتساب
             </a>
@@ -398,6 +388,7 @@ ${link}`)}`
       ) : null}
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
     </Card>
+    </section>
   );
 }
 
@@ -410,7 +401,9 @@ function PendingRow({
   halaqahs: Halaqah[];
   onAssigned: () => void;
 }) {
-  const [halaqahId, setHalaqahId] = useState<string>(String(halaqahs[0]?.id ?? ""));
+  const [selectedId, setHalaqahId] = useState<string>("");
+  // الأول افتراضياً متى كانت الحالة فارغة أو لم تعد الحلقة المختارة ضمن القائمة (قد تصل الحلقات بعد تركيب الصف)
+  const halaqahId = halaqahs.some((h) => String(h.id) === selectedId) ? selectedId : String(halaqahs[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -453,7 +446,7 @@ function PendingRow({
               <select
                 value={halaqahId}
                 onChange={(e) => setHalaqahId(e.target.value)}
-                className="rounded-xl border border-border bg-background px-2 py-1.5 text-sm"
+                className="min-h-11 rounded-xl border border-border bg-surface px-2.5 text-sm"
               >
                 {halaqahs.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -461,7 +454,7 @@ function PendingRow({
                   </option>
                 ))}
               </select>
-              <Button onClick={assign} disabled={busy}>
+              <Button onClick={assign} disabled={busy || !halaqahId}>
                 {busy ? "لحظة…" : "توزيع"}
               </Button>
             </div>
@@ -514,12 +507,10 @@ function MosqueAdminAccountCard({ mosqueId }: { mosqueId: number }) {
   }
 
   return (
+    <section aria-labelledby="admin-account-title">
+    <SectionTitle id="admin-account-title">حساب مدير الجامع</SectionTitle>
     <Card className="p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <ShieldIcon className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold">حساب مدير الجامع</h2>
-      </div>
-      <p className="mb-3 text-xs text-muted-foreground">
+      <p className="mb-3 text-[13px] text-muted-foreground">
         يقدر يدير حلقات هذا الجامع وطلابه بنفسه (رابط دخوله: <span className="tabular">/mosque-login</span>) —
         بلا حاجة لك.
         {existing && (
@@ -535,7 +526,7 @@ function MosqueAdminAccountCard({ mosqueId }: { mosqueId: number }) {
           onChange={(e) => setUsername(e.target.value)}
           placeholder="اسم مستخدم جديد"
           required
-          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={inputClass}
         />
         <input
           type="password"
@@ -544,15 +535,16 @@ function MosqueAdminAccountCard({ mosqueId }: { mosqueId: number }) {
           placeholder="كلمة مرور (٨ أحرف فأكثر)"
           minLength={8}
           required
-          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={inputClass}
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className="min-h-12">
           {busy ? "لحظة…" : existing ? "استبدال" : "إنشاء"}
         </Button>
       </form>
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       {saved && <p className="mt-2 text-sm text-success">تم الحفظ ✓</p>}
     </Card>
+    </section>
   );
 }
 
@@ -571,13 +563,9 @@ type Stats = {
   charts?: MosqueCharts;
 };
 
-/** يفتح نموذج «إضافة يدوية» للحلقات وينزل إليه — زر الخطوة التالية بحالة الفراغ */
+/** ينزل إلى إرشاد إضافة الحلقات (رابط انضمام المعلّمين) — زر الخطوة التالية بحالة الفراغ */
 function openManualAdd() {
-  const details = document.getElementById("add-halaqah");
-  if (details instanceof HTMLDetailsElement) {
-    details.open = true;
-    details.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
+  document.getElementById("add-halaqah")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 /**
@@ -594,7 +582,16 @@ function MosqueStatsSection({ mosqueId }: { mosqueId: number }) {
       .catch(() => setStats(null));
   }, [mosqueId]);
 
-  if (stats === undefined) return <Empty title="جارٍ حساب الإحصائيات…" />;
+  if (stats === undefined) {
+    return (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="status" aria-label="جارٍ حساب الإحصائيات…">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+      </div>
+    );
+  }
   if (!stats || stats.halaqahCount === 0) {
     return (
       <Empty
@@ -611,51 +608,39 @@ function MosqueStatsSection({ mosqueId }: { mosqueId: number }) {
   return (
     <div className="space-y-3">
       {stats.unreachableCount > 0 && (
-        <p className="text-xs text-accent-ink">
-          تعذّر جلب إحصائيات {stats.unreachableCount} حلقة مؤقتاً واستُثنيت من الرسوم والجدول أدناه.
+        <p className="text-[13px] text-accent-ink">
+          تعذّر جلب إحصائيات {stats.unreachableCount} حلقة مؤقتاً واستُثنيت من الرسوم والقائمة أدناه.
         </p>
       )}
 
       {stats.charts && <MosqueChartsSection charts={stats.charts} />}
 
-      <Card className="overflow-x-auto">
-        <table className="w-full min-w-[32rem] text-right text-sm">
-          <thead className="border-b border-border bg-muted/50">
-            <tr className="text-xs text-muted-foreground">
-              <th className="px-3 py-2 font-medium">الحلقة</th>
-              <th className="px-3 py-2 font-medium">المعلّم</th>
-              <th className="px-3 py-2 font-medium">الطلاب</th>
-              <th className="px-3 py-2 font-medium">متوسط الإتقان</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+      <section aria-labelledby="per-halaqah-title">
+        <SectionTitle id="per-halaqah-title">أداء الحلقات</SectionTitle>
+        <Card className="p-1.5">
+          <ul className="divide-y divide-border">
             {stats.perHalaqah.map((h) => (
-              <tr key={h.id} className="transition-colors duration-200 hover:bg-muted/40">
-                <td className="px-3 py-2 font-medium">
-                  <Link href={`/mosque/${mosqueId}/halaqah/${h.id}`} className="text-accent-ink hover:underline">
-                    {h.halaqahName}
-                  </Link>
-                </td>
-                <td className="px-3 py-2 text-muted-foreground">{h.teacherName}</td>
-                {h.stats ? (
-                  <>
-                    <td className="tabular px-3 py-2">{h.stats.activeStudents}</td>
-                    <td className="px-3 py-2">
+              <li key={h.id}>
+                <ListRow
+                  href={`/mosque/${mosqueId}/halaqah/${h.id}`}
+                  icon={<BookIcon className="h-5 w-5" />}
+                  title={h.halaqahName}
+                  sub={h.stats ? `${h.teacherName || "—"} · ${h.stats.activeStudents} طالب` : h.teacherName || undefined}
+                  trailing={
+                    h.stats ? (
                       <Badge tone={h.stats.avgMastery >= 75 ? "good" : h.stats.avgMastery >= 55 ? "neutral" : "warn"}>
                         {h.stats.avgMastery}٪
                       </Badge>
-                    </td>
-                  </>
-                ) : (
-                  <td className="px-3 py-2" colSpan={2}>
-                    <Badge tone="warn">غير متاح حالياً</Badge>
-                  </td>
-                )}
-              </tr>
+                    ) : (
+                      <Badge tone="warn">غير متاح حالياً</Badge>
+                    )
+                  }
+                />
+              </li>
             ))}
-          </tbody>
-        </table>
-      </Card>
+          </ul>
+        </Card>
+      </section>
     </div>
   );
 }

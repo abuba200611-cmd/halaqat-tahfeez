@@ -51,7 +51,7 @@ export async function listCases(halaqahId: number): Promise<CaseSummary[]> {
            (SELECT MAX(a.action_date) FROM case_actions a WHERE a.case_id = c.id) AS last_action_date
     FROM case_studies c
     JOIN students s ON s.teacher_id = c.halaqah_id AND s.id = c.student_id
-    WHERE c.halaqah_id = ${halaqahId}
+    WHERE c.halaqah_id = ${halaqahId} AND s.deleted_at IS NULL
     ORDER BY (c.status = 'open') DESC, c.opened_at DESC, c.id DESC
   `;
   return rows.map((r) => ({

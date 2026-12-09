@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Empty } from "@/components/mosque/ui";
 import { DashboardShell } from "@/components/mosque/shell";
+import { PageHeader } from "@/components/mosque/page-header";
 import { mosqueNavItems } from "@/components/mosque/mosque-nav";
 import { BrainGraph } from "@/components/mosque/brain-graph";
 import type { MosqueGraph } from "@/lib/mosque/graph-types";
@@ -91,11 +92,13 @@ export default function BrainPage() {
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
     >
+      <div className="mx-auto w-full max-w-5xl space-y-5">
+      <PageHeader title="الدماغ" subtitle="شبكة الجامع: الحلقات والأسر واللجان في نظرة واحدة" />
       {graph === null ? (
         <Empty
           title="الدماغ غير مفعّل لهذا الجامع."
           action={
-            <Link href={`/mosque/${mosqueId}/settings`} className="text-sm text-accent-ink hover:underline">
+            <Link href={`/mosque/${mosqueId}/settings`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
               تفعيله من الإعدادات
             </Link>
           }
@@ -105,6 +108,7 @@ export default function BrainPage() {
       ) : (
         <BrainGraph graph={graph} />
       )}
+      </div>
     </DashboardShell>
   );
 }

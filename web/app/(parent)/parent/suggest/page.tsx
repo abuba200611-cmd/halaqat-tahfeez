@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EmptyState, Skeleton } from "@/components/ds";
 import { SuggestionForm } from "@/components/suggestion-form";
 import { useParentSession } from "@/components/parent-shell";
 
@@ -8,17 +9,18 @@ import { useParentSession } from "@/components/parent-shell";
 export default function ParentSuggestPage() {
   const { parent, checking } = useParentSession();
 
-  if (checking) return <p className="text-sm text-stone-500">جارٍ التحقق…</p>;
+  if (checking) return <Skeleton className="h-40" />;
   if (!parent) {
     return (
-      <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center">
-        <p className="mb-3 text-sm text-stone-600">سجّل دخولك لمتابعة أبنائك.</p>
-        <Link
-          href="/parent/login"
-          className="inline-block rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary"
-        >
-          تسجيل الدخول
-        </Link>
+      <div>
+        <EmptyState
+          title="سجّل دخولك لمتابعة أبنائك."
+          action={
+            <Link href="/parent/login" className="ink-press inline-flex min-h-11 items-center rounded-xl bg-primary px-6 text-sm font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              تسجيل الدخول
+            </Link>
+          }
+        />
       </div>
     );
   }
