@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Card, Empty } from "@/components/ui";
+import { Badge } from "@/components/ui";
+import { EmptyState, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
+import { DevHeader } from "@/components/dev/parts";
 
 type Suggestion = {
   id: number;
@@ -48,17 +50,23 @@ export function SuggestionsList() {
     [suggestions],
   );
 
-  if (loading || !suggestions) return <Empty title="جارٍ التحميل…" />;
+  if (loading || !suggestions) {
+    return (
+      <div className="space-y-5" role="status" aria-label="جارٍ التحميل…">
+        <Skeleton className="h-16 w-2/3" />
+        <Skeleton className="h-28" />
+      </div>
+    );
+  }
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
-      <h1 className="mb-1 font-display text-2xl font-bold">اقتراحات ومشاكل المعلّمين والطلاب</h1>
-      <p className="mb-4 text-sm text-muted-foreground">
-        {suggestions.length} رسالة من النظامين — الأحدث أولاً
-        {problemCount > 0 && ` · ${problemCount} مشكلة تحتاج حل`}
-      </p>
+    <div className="space-y-5">
+      <DevHeader
+        title="اقتراحات ومشاكل المعلّمين والطلاب"
+        sub={`${suggestions.length} رسالة من النظامين — الأحدث أولاً${problemCount > 0 ? ` · ${problemCount} مشكلة تحتاج حل` : ""}`}
+      />
 
-      <div className="mb-4 flex gap-1 border-b border-border">
+      <div className="flex gap-1 overflow-x-auto border-b border-border">
         {(
           [
             ["all", `الكل (${suggestions.length})`],
@@ -70,7 +78,7 @@ export function SuggestionsList() {
             key={value}
             type="button"
             onClick={() => setFilter(value as Filter)}
-            className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm transition-colors duration-200 ${
+            className={`-mb-px min-h-11 shrink-0 cursor-pointer border-b-2 px-3 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               filter === value
                 ? "border-primary font-semibold text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -82,12 +90,14 @@ export function SuggestionsList() {
       </div>
 
       {filtered.length === 0 ? (
-        <Empty title="ما فيه شيء بهذا التصنيف." />
+        <EmptyState title="ما فيه شيء بهذا التصنيف." />
       ) : (
-        <ul className="space-y-2">
+        <section aria-labelledby="suggestions-list">
+        <SectionTitle id="suggestions-list">الرسائل</SectionTitle>
+        <ul className="space-y-3">
           {filtered.map((s) => (
             <li key={`${s.source}-${s.id}`}>
-              <Card className={`p-4 ${s.type === "problem" ? "border-destructive/40" : ""}`}>
+              <SurfaceCard className={`p-4 ${s.type === "problem" ? "border-destructive/40" : ""}`}>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span className="flex items-center gap-2">
                     <Badge tone={s.type === "problem" ? "warn" : "good"}>
@@ -109,7 +119,7 @@ export function SuggestionsList() {
                         href={`/api/admin/suggestions/attachments/${a.id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="block h-16 w-16 overflow-hidden rounded-md border border-border"
+                        className="block h-16 w-16 overflow-hidden rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- صورة أدمن محمية بجلسة، لا حاجة لتحسين next/image */}
                         <img
@@ -121,11 +131,12 @@ export function SuggestionsList() {
                     ))}
                   </div>
                 )}
-              </Card>
+              </SurfaceCard>
             </li>
           ))}
         </ul>
+        </section>
       )}
-    </main>
+    </div>
   );
 }

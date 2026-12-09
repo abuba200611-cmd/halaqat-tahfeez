@@ -11,9 +11,9 @@ import { ChartIcon, ClipboardIcon, CloseIcon, LogoutIcon, MailIcon } from "../ic
 import { DEV_NAV_ITEMS, DEV_SETTINGS_ITEM, splitDevMobileNav, type DevNavItem } from "@/lib/dev-nav";
 
 /*
-  قالب لوحة المطوّر — ديسكتوب: سايدبار داكن خاص بهذه اللوحة وحده (مستقل عن
-  قالب الجامع الفاتح). جوال (<768px): شريط سفلي ثابت بأسلوب التطبيقات
-  الأصلية — شريط أسود بفتحة دائرية بمنتصفه يرتفع عنها زر «البلاغات»، ثلاث
+  قالب لوحة المطوّر — ديسكتوب: سايدبار فاتح بألوان الهوية (مثل هيكل المعلّم).
+  جوال (<768px): شريط سفلي ثابت بأسلوب التطبيقات
+  الأصلية — شريط بسطح الهوية يرتفع فوقه زر «البلاغات» الدائري بمنتصفه، ثلاث
   خانات مباشرة + «المزيد» الذي يفتح ورقة سفلية ببقية الصفحات. التقسيم
   النقي في lib/dev-nav.ts.
  */
@@ -98,9 +98,8 @@ export function DevShell({ children }: { children: ReactNode }) {
         <Link
           key={item.href}
           href={item.href}
-          className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors duration-200 ${
-            active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
-          }`}
+          aria-current={active ? "page" : undefined}
+          className="ink-side flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span aria-hidden>{EMOJI[item.id] ?? "•"}</span>
           <span className={vertical ? "" : "md:hidden"}>{item.label}</span>
@@ -119,26 +118,26 @@ export function DevShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       {/* الجوال: ترويسة صغيرة — التنقّل كله في الشريط السفلي */}
-      <header className="flex items-center justify-between gap-3 bg-sidebar px-4 py-2 md:hidden">
-        <p className="font-naskh text-sm font-bold text-white">لوحة المطوّر</p>
+      <header className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 md:hidden">
+        <p className="font-display text-base font-bold text-foreground">لوحة المطوّر</p>
         <button
           type="button"
           onClick={logout}
           disabled={busy}
           aria-label="خروج"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:opacity-50"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
         >
           <LogoutIcon size={18} />
         </button>
       </header>
 
-      {/* الشاشات الواسعة: سايدبار داكن */}
-      <aside className="hidden w-56 shrink-0 flex-col bg-sidebar px-3 py-5 md:flex">
+      {/* الشاشات الواسعة: سايدبار فاتح */}
+      <aside className="hidden w-56 shrink-0 flex-col border-l border-border bg-surface px-3 py-5 md:flex">
         <div className="mb-6 px-2">
-          <BrandLockup tone="onDark" context="لوحة المطوّر" />
+          <BrandLockup tone="onLight" context="لوحة المطوّر" />
         </div>
         <nav aria-label="القائمة الرئيسية" className="flex flex-1 flex-col gap-1 overflow-y-auto">{links(true)}</nav>
-        <div className="mt-2 border-t border-white/10 pt-2">{links(true, [DEV_SETTINGS_ITEM])}</div>
+        <div className="mt-2 border-t border-border pt-2">{links(true, [DEV_SETTINGS_ITEM])}</div>
         {/* جلسة الأدمن بلا مستخدم موحّد (ADMIN_SECRET ليس حساباً) فيختفي
             المبدّل تلقائياً؛ يظهر فقط لو دخلت اللوحة بحساب له عضويات أخرى */}
         <RoleSwitcher />
@@ -146,7 +145,7 @@ export function DevShell({ children }: { children: ReactNode }) {
           type="button"
           onClick={logout}
           disabled={busy}
-          className="mt-4 cursor-pointer rounded-lg px-3 py-2 text-right text-sm text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white disabled:opacity-50"
+          className="mt-4 min-h-11 cursor-pointer rounded-xl px-3 py-2 text-right text-sm text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
         >
           {busy ? "…" : "خروج ←"}
         </button>
@@ -174,7 +173,7 @@ export function DevShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** أيقونة جامع/نقاط — SVG مضمّن بلون أبيض خافت، والفعّال بالسماوي */
+/** أيقونة جامع/نقاط — SVG مضمّن بلون currentColor */
 function MosqueIcon({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -230,21 +229,21 @@ function MobileBottomBar({
     <>
       {sheetOpen && (
         <div className="fixed inset-0 z-[60] md:hidden" role="presentation">
-          <div className="absolute inset-0 bg-sidebar/60" onClick={onCloseSheet} aria-hidden />
+          <div className="absolute inset-0 bg-foreground/40" onClick={onCloseSheet} aria-hidden />
           <div
             id="dev-more-sheet"
             role="dialog"
             aria-modal="true"
             aria-label="المزيد"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-sidebar p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+            className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
           >
             <div className="mb-2 flex items-center justify-between px-2 pt-1">
-              <p className="text-sm font-bold text-white">المزيد</p>
+              <h2 className="font-display text-base font-bold text-foreground">المزيد</h2>
               <button
                 type="button"
                 onClick={onCloseSheet}
                 aria-label="إغلاق"
-                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <CloseIcon size={20} />
               </button>
@@ -256,8 +255,10 @@ function MobileBottomBar({
                   href={item.href}
                   onClick={onCloseSheet}
                   aria-current={itemActive(item.href) ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm transition-colors duration-200 hover:bg-white/5 ${
-                    itemActive(item.href) ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
+                  className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                    itemActive(item.href)
+                      ? "bg-accent-soft font-semibold text-accent-ink"
+                      : "text-foreground hover:bg-muted"
                   }`}
                 >
                   <span aria-hidden>{EMOJI[item.id] ?? "•"}</span>
@@ -283,7 +284,7 @@ function MobileBottomBar({
             href={center.href}
             aria-current={itemActive(center.href) ? "page" : undefined}
             aria-label={center.label}
-            className="absolute left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-secondary text-on-secondary ring-4 ring-sidebar transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="absolute left-1/2 z-10 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-secondary text-on-secondary ring-4 ring-surface transition-transform duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             style={{ bottom: "calc(2rem + env(safe-area-inset-bottom))" }}
           >
             <BarIcon id={center.id} />
@@ -292,11 +293,7 @@ function MobileBottomBar({
 
         <nav
           aria-label="القائمة الرئيسية"
-          className="bg-sidebar"
-          style={{
-            WebkitMaskImage: "radial-gradient(circle at 50% 0, transparent 31px, black 32px)",
-            maskImage: "radial-gradient(circle at 50% 0, transparent 31px, black 32px)",
-          }}
+          className="border-t border-border bg-surface"
         >
           <div
             className="mx-auto grid max-w-lg grid-cols-5 items-stretch px-1"
@@ -307,8 +304,9 @@ function MobileBottomBar({
                 key={item.id}
                 href={item.href}
                 aria-current={itemActive(item.href) ? "page" : undefined}
-                className="relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                style={{ color: itemActive(item.href) ? "var(--color-secondary)" : "rgba(255,255,255,0.7)" }}
+                className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+                  itemActive(item.href) ? "font-semibold text-accent-ink" : "text-muted-foreground"
+                }`}
               >
                 <BarIcon id={item.id} />
                 <span className="max-w-full truncate px-0.5 text-[10px] leading-none">{item.label}</span>
@@ -330,8 +328,9 @@ function MobileBottomBar({
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}
               aria-controls="dev-more-sheet"
-              className="relative flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-              style={{ color: sheetOpen ? "var(--color-secondary)" : "rgba(255,255,255,0.7)" }}
+              className={`relative flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+                sheetOpen ? "font-semibold text-accent-ink" : "text-muted-foreground"
+              }`}
             >
               <MoreIcon />
               <span className="text-[10px] leading-none">المزيد</span>

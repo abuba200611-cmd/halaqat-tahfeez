@@ -68,7 +68,7 @@ export function ParentAuthForm({
   const label = "block text-sm font-medium text-foreground";
 
   return (
-    <SurfaceCard padding="md" className="force-light p-5">
+    <SurfaceCard padding="md" className="p-5">
     <form onSubmit={submit} className="space-y-4">
       <div className="flex gap-1 rounded-xl bg-muted p-1 text-sm font-semibold">
         {(["login", "register"] as const).map((m) => (
@@ -124,7 +124,11 @@ export function ParentAuthForm({
 
       {mode === "register" && <PrivacyConsentField tone="onLight" checked={privacyConsent} onChange={setPrivacyConsent} />}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm leading-relaxed text-destructive">
+          {error}
+        </p>
+      )}
       {noAccount && (
         <Button
           type="button"

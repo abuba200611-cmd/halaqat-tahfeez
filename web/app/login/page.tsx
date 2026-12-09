@@ -3,7 +3,22 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AuthCard, AuthShell } from "@/components/auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authDivider,
+  authDividerLine,
+  authError,
+  authEyeButton,
+  authField,
+  authFieldIcon,
+  authLabel,
+  authLink,
+  authMuted,
+  authPrimary,
+  authSecondaryBtn,
+} from "@/components/auth-shell";
+import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/brand";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
@@ -16,8 +31,7 @@ import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
   هي — هذه بديل موحّد لا إلغاء.
 */
 
-const field =
-  "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+const field = `${authField} pr-11`;
 
 function GoogleIcon() {
   return (
@@ -79,14 +93,14 @@ function UnifiedLoginForm() {
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <p className="mb-6 text-center text-sm text-white/60">دخول واحد لكل أدوارك</p>
+      <p className={`mb-6 text-center ${authMuted}`}>دخول واحد لكل أدوارك</p>
 
       <AuthCard>
-        <form onSubmit={submit} className="space-y-3">
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">البريد الإلكتروني أو اسم المستخدم</span>
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block">
+            <span className={authLabel}>البريد الإلكتروني أو اسم المستخدم</span>
             <div className="relative">
               <input
                 value={identifier}
@@ -96,13 +110,13 @@ function UnifiedLoginForm() {
                 {...latinInputProps}
                 className={`${field} text-left`}
               />
-              <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <UserIcon size={18} className={authFieldIcon} />
             </div>
             <UsernameHint show={idHint.stripped} />
           </label>
 
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">كلمة المرور</span>
+          <label className="block">
+            <span className={authLabel}>كلمة المرور</span>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -116,7 +130,7 @@ function UnifiedLoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/50 transition-colors duration-200 hover:text-white"
+                className={authEyeButton}
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
@@ -125,76 +139,69 @@ function UnifiedLoginForm() {
             <PasswordHint value={password} />
           </label>
 
-          {error && <p className="text-sm text-destructive-light">{error}</p>}
+          {error && (
+            <p role="alert" className={authError}>
+              {error}
+            </p>
+          )}
           {noAccount && !identifier.includes("@") && (
-            <p className="text-sm leading-relaxed text-white/70">
+            <p className={authMuted}>
               إذا كنت طالباً،{" "}
-              <Link href="/student" className="font-semibold text-white hover:underline">
+              <Link href="/student" className={authLink}>
                 ادخل من صفحة دخول الطالب
               </Link>
             </p>
           )}
           {noAccount && (
             <div>
-              <Link
-                href={`/signup?email=${encodeURIComponent(identifier.trim())}`}
-                className="block w-full rounded-xl border border-white/30 px-3 py-2.5 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
-              >
+              <Link href={`/signup?email=${encodeURIComponent(identifier.trim())}`} className={authSecondaryBtn}>
                 أنشئ حساباً جديداً
               </Link>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-          >
+          <Button type="submit" disabled={busy} className={authPrimary}>
             {busy ? "لحظة…" : "دخول"}
-          </button>
+          </Button>
         </form>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-white/40">
-          <span className="h-px flex-1 bg-white/15" />
+        <div className={authDivider}>
+          <span className={authDividerLine} />
           أو
-          <span className="h-px flex-1 bg-white/15" />
+          <span className={authDividerLine} />
         </div>
 
-        <a
-          href="/api/auth/google/start"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/10"
-        >
+        <a href="/api/auth/google/start" className={authSecondaryBtn}>
           <GoogleIcon />
           الدخول بحساب جوجل (معلّم)
         </a>
 
-        <div className="mt-4 space-y-1.5 text-center text-xs leading-relaxed text-white/60">
+        <div className="mt-4 space-y-0.5 text-center text-sm leading-relaxed text-muted-foreground">
           <p>
             معلّم جديد؟{" "}
-            <Link href="/signup" className="font-semibold text-white hover:underline">
+            <Link href="/signup" className={authLink}>
               أنشئ حساباً
             </Link>
           </p>
           <p>
             مدير جامع؟{" "}
-            <Link href="/mosque-login" className="font-semibold text-white hover:underline">
+            <Link href="/mosque-login" className={authLink}>
               دخول مدير الجامع
             </Link>
             {" · "}
-            <Link href="/register-mosque" className="font-semibold text-white hover:underline">
+            <Link href="/register-mosque" className={authLink}>
               سجّل جامعك
             </Link>
           </p>
           <p>
             أنت طالب؟{" "}
-            <Link href="/student" className="font-semibold text-white hover:underline">
+            <Link href="/student" className={authLink}>
               دخول الطالب
             </Link>
           </p>
           <p>
             نسيت كلمة المرور؟{" "}
-            <Link href="/forgot-password" className="font-semibold text-white hover:underline">
+            <Link href="/forgot-password" className={authLink}>
               استرجاع كلمة المرور
             </Link>
           </p>

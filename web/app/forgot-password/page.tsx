@@ -2,18 +2,27 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AuthCard, AuthShell } from "@/components/auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authError,
+  authField,
+  authFieldIcon,
+  authH1,
+  authLabel,
+  authLinkBlock,
+  authMuted,
+  authPrimary,
+  authSuccess,
+} from "@/components/auth-shell";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { UserIcon } from "@/components/icons";
+import { Button } from "@/components/ui";
 import { toLatinDigits } from "@/lib/latin-input";
 
 const RESEND_SECONDS = 60;
 
-const inputClass =
-  "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
-
-const primaryButtonClass =
-  "w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60";
+const inputClass = authField;
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState<"email" | "code">("email");
@@ -112,8 +121,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell>
-      <h1 className="mb-1 text-center font-display text-3xl font-bold text-white">استرجاع كلمة المرور</h1>
-      <p className="mb-6 text-center text-sm text-white/60">
+      <h1 className={`${authH1} mb-1`}>استرجاع كلمة المرور</h1>
+      <p className={`mb-6 text-center ${authMuted}`}>
         {step === "email"
           ? "اكتب بريدك، وبنبعث لك رمزاً من ٦ أرقام."
           : "أدخل الرمز اللي وصلك على بريدك، ثم كلمة مرور جديدة."}
@@ -121,9 +130,9 @@ export default function ForgotPasswordPage() {
 
       <AuthCard>
         {step === "email" ? (
-          <form onSubmit={submitEmail} className="space-y-3">
-            <label className="block text-sm">
-              <span className="text-xs text-white/60">البريد الإلكتروني</span>
+          <form onSubmit={submitEmail} className="space-y-4">
+            <label className="block">
+              <span className={authLabel}>البريد الإلكتروني</span>
               <div className="relative">
                 <input
                   type="email"
@@ -134,23 +143,31 @@ export default function ForgotPasswordPage() {
                   {...latinInputProps}
                   className={`${inputClass} pr-11`}
                 />
-                <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+                <UserIcon size={18} className={authFieldIcon} />
               </div>
               <UsernameHint show={emailHint.stripped} />
             </label>
-            {error && <p className="text-sm text-destructive-light">{error}</p>}
-            <button type="submit" disabled={busy} className={primaryButtonClass} style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}>
+            {error && (
+              <p role="alert" className={authError}>
+                {error}
+              </p>
+            )}
+            <Button type="submit" disabled={busy} className={authPrimary}>
               {busy ? "لحظة…" : "أرسل الرمز"}
-            </button>
+            </Button>
           </form>
         ) : (
-          <form onSubmit={submitCode} className="space-y-3">
-            {info && <p className="text-center text-xs text-success">{info}</p>}
-            <p className="text-center text-xs text-white/60" dir="ltr">
+          <form onSubmit={submitCode} className="space-y-4">
+            {info && (
+              <p role="status" className={`${authSuccess} text-center`}>
+                {info}
+              </p>
+            )}
+            <p className="text-center text-sm text-muted-foreground" dir="ltr">
               {email}
             </p>
-            <label className="block text-sm">
-              <span className="text-xs text-white/60">الرمز المكوّن من ٦ أرقام</span>
+            <label className="block">
+              <span className={authLabel}>الرمز المكوّن من ٦ أرقام</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -164,8 +181,8 @@ export default function ForgotPasswordPage() {
                 className={`${inputClass} text-center font-mono text-2xl tracking-[0.5em]`}
               />
             </label>
-            <label className="block text-sm">
-              <span className="text-xs text-white/60">كلمة المرور الجديدة</span>
+            <label className="block">
+              <span className={authLabel}>كلمة المرور الجديدة</span>
               <input
                 type="password"
                 value={password}
@@ -178,8 +195,8 @@ export default function ForgotPasswordPage() {
               />
               <PasswordHint value={password} />
             </label>
-            <label className="block text-sm">
-              <span className="text-xs text-white/60">تأكيد كلمة المرور</span>
+            <label className="block">
+              <span className={authLabel}>تأكيد كلمة المرور</span>
               <input
                 type="password"
                 value={confirm}
@@ -192,27 +209,31 @@ export default function ForgotPasswordPage() {
               />
               <PasswordHint value={confirm} />
             </label>
-            {error && <p className="text-sm text-destructive-light">{error}</p>}
-            <button type="submit" disabled={busy} className={primaryButtonClass} style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}>
+            {error && (
+              <p role="alert" className={authError}>
+                {error}
+              </p>
+            )}
+            <Button type="submit" disabled={busy} className={authPrimary}>
               {busy ? "لحظة…" : "حفظ كلمة المرور والدخول"}
-            </button>
-            <div className="flex items-center justify-between gap-3 pt-1 text-xs">
+            </Button>
+            <div className="flex items-center justify-between gap-3 text-sm">
               <button
                 type="button"
                 onClick={() => sendCode(true)}
                 disabled={busy || cooldown > 0}
-                className="cursor-pointer text-white/70 hover:text-white hover:underline disabled:cursor-not-allowed disabled:text-white/40 disabled:no-underline"
+                className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
               >
                 {cooldown > 0 ? `إعادة إرسال الرمز (${cooldown})` : "إعادة إرسال الرمز"}
               </button>
-              <button type="button" onClick={back} className="cursor-pointer text-white/70 hover:text-white hover:underline">
+              <button type="button" onClick={back} className="min-h-11 cursor-pointer rounded-sm font-semibold text-accent-ink hover:underline">
                 تغيير البريد
               </button>
             </div>
           </form>
         )}
-        <p className="mt-4 text-center text-xs leading-relaxed text-white/60">مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
-        <Link href="/" className="mt-3 block text-center text-xs text-white/60 hover:text-white hover:underline">
+        <p className={`mt-4 text-center ${authMuted}`}>مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
+        <Link href="/" className={`${authLinkBlock} mt-2 w-full justify-center`}>
           الرجوع لتسجيل الدخول
         </Link>
       </AuthCard>

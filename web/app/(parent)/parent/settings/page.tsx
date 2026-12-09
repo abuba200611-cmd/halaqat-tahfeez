@@ -18,11 +18,11 @@ export default function ParentSettingsPage() {
   if (checking) return <Skeleton className="h-40" />;
   if (!parent) {
     return (
-      <p className="text-sm text-white/70">
+      <p className="text-sm text-muted-foreground">
         سجّل دخولك أولاً من{" "}
         <Link
           href="/parent/login"
-          className="font-semibold text-white underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           صفحة الدخول
         </Link>

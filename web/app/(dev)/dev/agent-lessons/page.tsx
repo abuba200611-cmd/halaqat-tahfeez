@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { Badge, Button } from "@/components/ui";
+import { DevAlert, DevHeader, DevLoading } from "@/components/dev/parts";
 import { callApi, useApi } from "@/components/mosque/use-api";
 
 /*
@@ -47,57 +49,62 @@ export default function DevAgentLessonsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">دروس الإيجنت</h1>
-        <p className="text-sm text-muted-foreground">
-          دروس عامة يقترحها مساعدو الجوامع (مجهّلة قبل الحفظ). المعتمد منها يُحقن بسياق كل الجوامع — حدّ ٥٠ درساً.
-        </p>
-      </div>
+      <DevHeader
+        title="دروس الإيجنت"
+        sub="دروس عامة يقترحها مساعدو الجوامع (مجهّلة قبل الحفظ). المعتمد منها يُحقن بسياق كل الجوامع — حدّ ٥٠ درساً."
+      />
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {loading && !lessons && <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>}
+      {error && <DevAlert>{error}</DevAlert>}
+      {loading && !lessons && <DevLoading />}
 
-      {lessons !== null && pending.length === 0 && (
-        <Card className="p-6 text-center text-sm text-muted-foreground">لا دروس بانتظار المراجعة.</Card>
-      )}
-
-      {pending.map((lesson) => (
-        <Card key={lesson.id} className="space-y-3 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-sm leading-6">{lesson.content}</p>
-            <Badge tone={STATUS.pending.tone}>{STATUS.pending.label}</Badge>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">من جامع: {lesson.fromMosqueName}</p>
-            <div className="flex gap-2">
-              <Button onClick={() => decide(lesson.id, "approve")} disabled={busyId === lesson.id}>
-                اعتماد
-              </Button>
-              <Button variant="ghost" onClick={() => decide(lesson.id, "reject")} disabled={busyId === lesson.id}>
-                رفض
-              </Button>
-            </div>
-          </div>
-        </Card>
-      ))}
+      <section aria-labelledby="lessons-pending">
+        <SectionTitle id="lessons-pending">بانتظار المراجعة</SectionTitle>
+        {lessons !== null && pending.length === 0 && <EmptyState title="لا دروس بانتظار المراجعة." />}
+        <div className="space-y-3">
+          {pending.map((lesson) => (
+            <SurfaceCard key={lesson.id} className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm leading-6">{lesson.content}</p>
+                <Badge tone={STATUS.pending.tone}>{STATUS.pending.label}</Badge>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">من جامع: {lesson.fromMosqueName}</p>
+                <div className="flex gap-2">
+                  <Button onClick={() => decide(lesson.id, "approve")} disabled={busyId === lesson.id} className="min-h-11 px-4">
+                    اعتماد
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => decide(lesson.id, "reject")}
+                    disabled={busyId === lesson.id}
+                    className="min-h-11 px-4"
+                  >
+                    رفض
+                  </Button>
+                </div>
+              </div>
+            </SurfaceCard>
+          ))}
+        </div>
+      </section>
 
       {decided.length > 0 && (
-        <div>
-          <h2 className="mb-3 font-display text-lg font-bold">محسومة ({decided.length})</h2>
-          <ul className="space-y-2">
-            {decided.map((lesson) => (
-              <li key={lesson.id}>
-                <Card className="flex items-start justify-between gap-2 p-3">
+        <section aria-labelledby="lessons-decided">
+          <SectionTitle id="lessons-decided">{`محسومة (${decided.length})`}</SectionTitle>
+          <SurfaceCard>
+            <ul className="divide-y divide-border">
+              {decided.map((lesson) => (
+                <li key={lesson.id} className="flex items-start justify-between gap-2 px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-sm leading-6">{lesson.content}</p>
                     <p className="mt-1 text-xs text-muted-foreground">من جامع: {lesson.fromMosqueName}</p>
                   </div>
                   <Badge tone={STATUS[lesson.status].tone}>{STATUS[lesson.status].label}</Badge>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </div>
+                </li>
+              ))}
+            </ul>
+          </SurfaceCard>
+        </section>
       )}
     </div>
   );

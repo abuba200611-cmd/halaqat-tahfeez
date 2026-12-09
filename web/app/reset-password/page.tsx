@@ -6,7 +6,8 @@ import { AuthBackLink } from "@/components/auth-back-link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { SurfaceCard } from "@/components/ds";
 import { latinInputProps, PasswordHint } from "@/components/latin-hint";
 
 export default function ResetPasswordPage() {
@@ -53,27 +54,27 @@ function ResetPasswordForm() {
       <div className="mb-4 flex justify-center">
         <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-bold text-primary">كلمة مرور جديدة</h1>
+      <h1 className="font-display mb-1 text-center text-[28px] font-bold leading-[1.4] pb-[0.3em] text-foreground sm:text-[34px]">كلمة مرور جديدة</h1>
 
-      <Card className="mt-5 p-5">
+      <SurfaceCard className="mt-5 p-6 shadow-[0_30px_60px_-36px_color-mix(in_srgb,var(--color-primary)_40%,transparent)]">
         {!token ? (
           <div className="text-center text-sm">
             <p className="mb-2 text-muted-foreground">صار الاسترجاع برمز من ٦ أرقام يوصلك على الإيميل بدل الرابط.</p>
-            <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
+            <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
               اطلب رمزاً جديداً
             </Link>
           </div>
         ) : done ? (
           <div className="text-center">
-            <p className="mb-3 text-sm text-success">تم تعيين كلمة المرور ✓</p>
-            <Link href="/" className="text-sm text-accent-ink hover:underline">
+            <p role="status" className="mb-3 rounded-xl bg-success-soft px-3 py-2 text-sm text-success">تم تعيين كلمة المرور ✓</p>
+            <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline">
               سجّل دخولك الآن
             </Link>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-3">
-            <label className="block text-sm">
-              <span className="text-xs text-muted-foreground">كلمة المرور الجديدة</span>
+          <form onSubmit={submit} className="space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-foreground">كلمة المرور الجديدة</span>
               <input
                 type="password"
                 value={password}
@@ -82,24 +83,24 @@ function ResetPasswordForm() {
                 minLength={8}
                 required
                 {...latinInputProps}
-                className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="mt-1.5 block h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
               <PasswordHint value={password} tone="onLight" />
             </label>
             {error && (
-              <p className="text-sm text-destructive">
+              <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 text-sm text-destructive">
                 {error}{" "}
-                <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
+                <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
                   اطلب رمزاً جديداً
                 </Link>
               </p>
             )}
-            <Button type="submit" disabled={busy} className="w-full">
+            <Button type="submit" disabled={busy} className="h-12 w-full text-base">
               {busy ? "لحظة…" : "حفظ كلمة المرور"}
             </Button>
           </form>
         )}
-      </Card>
+      </SurfaceCard>
     </main>
   );
 }

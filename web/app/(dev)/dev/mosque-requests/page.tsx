@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevAlert, DevHeader, DevLoadError, DevLoading } from "@/components/dev/parts";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { RegistrationRequest } from "@/lib/mosque-registration-db";
 
@@ -22,7 +24,7 @@ const FILTERS = [
 ] as const;
 
 const inputClass =
-  "w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function DevMosqueRequestsPage() {
   const { data, loading, status, reload } = useApi<Data>("/api/dev/mosque-requests");
@@ -33,12 +35,14 @@ export default function DevMosqueRequestsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold">طلبات تسجيل الجوامع</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          طلبات وردت من صفحة <span dir="ltr">/register-mosque</span>. عند الموافقة يُنشأ الجامع ومديره بنفس اسم المستخدم وكلمة المرور التي اختارها مقدّم الطلب.
-        </p>
-      </div>
+      <DevHeader
+        title="طلبات تسجيل الجوامع"
+        sub={
+          <>
+            طلبات وردت من صفحة <span dir="ltr">/register-mosque</span>. عند الموافقة يُنشأ الجامع ومديره بنفس اسم المستخدم وكلمة المرور التي اختارها مقدّم الطلب.
+          </>
+        }
+      />
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="حالة الطلب">
         {FILTERS.map((f) => (
@@ -48,7 +52,7 @@ export default function DevMosqueRequestsPage() {
             role="tab"
             aria-selected={filter === f.key}
             onClick={() => setFilter(f.key)}
-            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors duration-200 ${
+            className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               filter === f.key ? "border-primary bg-primary text-on-primary" : "border-border bg-surface hover:bg-muted"
             }`}
           >
@@ -57,14 +61,21 @@ export default function DevMosqueRequestsPage() {
         ))}
       </div>
 
-      {loading && !data && <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>}
+      {loading && !data && <DevLoading />}
       {!loading && !data && (
-        <Card className="p-4 text-sm text-destructive">
-          {status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}
-        </Card>
+        <DevLoadError>{status === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}</DevLoadError>
       )}
-      {data && shown.length === 0 && <Card className="p-4 text-sm text-muted-foreground">لا طلبات في هذه الحالة.</Card>}
-      {data && shown.map((r) => <RequestCard key={r.id} request={r} onChanged={reload} />)}
+      {data && shown.length === 0 && <EmptyState title="لا طلبات في هذه الحالة." />}
+      {data && shown.length > 0 && (
+        <section aria-labelledby="mr-list">
+          <SectionTitle id="mr-list">الطلبات</SectionTitle>
+          <div className="space-y-3">
+            {shown.map((r) => (
+              <RequestCard key={r.id} request={r} onChanged={reload} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -90,7 +101,7 @@ function RequestCard({ request: r, onChanged }: { request: RegistrationRequest; 
   }
 
   return (
-    <Card className="p-4">
+    <SurfaceCard className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-base font-semibold leading-snug">
@@ -113,25 +124,25 @@ function RequestCard({ request: r, onChanged }: { request: RegistrationRequest; 
       </dl>
 
       {r.status === "rejected" && r.rejectReason && (
-        <p className="mt-3 rounded-md bg-muted px-3 py-2 text-sm leading-relaxed">سبب الرفض: {r.rejectReason}</p>
+        <p className="mt-3 rounded-xl bg-muted px-3 py-2 text-sm leading-relaxed">سبب الرفض: {r.rejectReason}</p>
       )}
 
       {r.status === "pending" && (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
           {rejecting && (
-            <label className="block text-sm">
-              <span className="text-xs text-muted-foreground">سبب الرفض (يظهر لمقدّم الطلب)</span>
+            <label className="block">
+              <span className="text-sm font-medium text-foreground">سبب الرفض (يظهر لمقدّم الطلب)</span>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
                 maxLength={300}
-                className={`${inputClass} mt-1 leading-relaxed`}
+                className={`${inputClass} mt-1.5 leading-relaxed`}
               />
             </label>
           )}
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <DevAlert>{error}</DevAlert>}
 
           <div className="flex flex-wrap gap-2">
             {!rejecting ? (
@@ -143,16 +154,16 @@ function RequestCard({ request: r, onChanged }: { request: RegistrationRequest; 
                 >
                   {busy ? "لحظة…" : "موافقة وإنشاء الجامع"}
                 </Button>
-                <Button type="button" variant="danger" disabled={busy} onClick={() => setRejecting(true)}>
+                <Button type="button" className="min-h-11 px-4" variant="danger" disabled={busy} onClick={() => setRejecting(true)}>
                   رفض
                 </Button>
               </>
             ) : (
               <>
-                <Button type="button" variant="danger" disabled={busy || reason.trim().length < 3} onClick={() => decide("reject", { reason })}>
+                <Button type="button" className="min-h-11 px-4" variant="danger" disabled={busy || reason.trim().length < 3} onClick={() => decide("reject", { reason })}>
                   {busy ? "لحظة…" : "تأكيد الرفض"}
                 </Button>
-                <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>
+                <Button type="button" className="min-h-11 px-4" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>
                   تراجع
                 </Button>
               </>
@@ -160,7 +171,7 @@ function RequestCard({ request: r, onChanged }: { request: RegistrationRequest; 
           </div>
         </div>
       )}
-    </Card>
+    </SurfaceCard>
   );
 }
 

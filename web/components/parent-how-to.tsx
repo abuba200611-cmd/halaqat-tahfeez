@@ -17,7 +17,7 @@ export function ParentHowToCard({ id }: { id?: string }) {
     <section
       id={id}
       aria-labelledby="parent-how-to-title"
-      className="force-light rounded-[20px] border border-border bg-accent-soft p-5"
+      className="rounded-[20px] border border-border bg-accent-soft p-5"
     >
       <h2 id="parent-how-to-title" className="text-[15px] font-semibold text-accent-ink">
         كيف تدخل كولي أمر؟

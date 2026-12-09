@@ -6,7 +6,23 @@ import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AuthCard, AuthShell } from "./auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authDivider,
+  authDividerLine,
+  authError,
+  authEyeButton,
+  authField,
+  authFieldIcon,
+  authH1,
+  authLabel,
+  authLink,
+  authMuted,
+  authPrimary,
+  authSecondaryBtn,
+} from "./auth-shell";
+import { Button } from "./ui";
 import { BrandLockup } from "./brand";
 import { RoleSwitcherList } from "./role-switcher";
 import { BackButton } from "./back-button";
@@ -298,30 +314,29 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
     }
   }
 
-  const field =
-    "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+  const field = `${authField} pr-11`;
 
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-black text-white">وردي</h1>
-      <p className="mb-6 text-center text-sm text-white/60">
+      <h1 className={`${authH1} mb-1`}>وردي</h1>
+      <p className={`mb-6 text-center ${authMuted}`}>
         سجّل حفظك ومراجعتك، ويصل معلّمك أنك أنجزت ورد اليوم.
       </p>
 
       <AuthCard>
         {googleError && (
-          <p className="mb-3 text-center text-sm text-destructive-light">
+          <p role="alert" className={`${authError} mb-3 text-center`}>
             {GOOGLE_ERROR_MESSAGES[googleError] ?? GOOGLE_ERROR_MESSAGES.failed}
           </p>
         )}
 
         {googleError === "not_linked" && (
-          <p className="mb-3 text-center text-xs text-white/70">
+          <p className="mb-3 text-center text-sm text-muted-foreground">
             إذا كنت معلّماً، ادخل من{" "}
-            <Link href="/login" className="font-semibold text-white hover:underline">
+            <Link href="/login" className={authLink}>
               صفحة المعلّمين
             </Link>
           </p>
@@ -329,21 +344,21 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
 
         <a
           href="/api/student-auth/google/link/start?mode=login"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/10"
+          className={authSecondaryBtn}
         >
           <GoogleIcon />
           الدخول بحساب Google
         </a>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-white/40">
-          <span className="h-px flex-1 bg-white/15" />
+        <div className={authDivider}>
+          <span className={authDividerLine} />
           أو
-          <span className="h-px flex-1 bg-white/15" />
+          <span className={authDividerLine} />
         </div>
 
-        <form onSubmit={submit} className="space-y-3">
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">اسم المستخدم</span>
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block">
+            <span className={authLabel}>اسم المستخدم</span>
             <div className="relative">
               <input
                 value={username}
@@ -353,13 +368,13 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
                 {...latinInputProps}
                 className={`${field} text-left`}
               />
-              <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <UserIcon size={18} className={authFieldIcon} />
             </div>
             <UsernameHint show={userHint.stripped} />
           </label>
 
-          <label className="block text-sm">
-            <span className="text-xs text-white/60">كلمة المرور</span>
+          <label className="block">
+            <span className={authLabel}>كلمة المرور</span>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -373,7 +388,7 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/50 transition-colors duration-200 hover:text-white"
+                className={authEyeButton}
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
@@ -382,24 +397,23 @@ function StudentLogin({ onAuthenticated }: { onAuthenticated: (s: StudentSession
             <PasswordHint value={password} />
           </label>
 
-          {error && <p className="text-sm text-destructive-light">{error}</p>}
+          {error && (
+            <p role="alert" className={authError}>
+              {error}
+            </p>
+          )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-          >
+          <Button type="submit" disabled={busy} className={authPrimary}>
             {busy ? "لحظة…" : "دخول"}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-white/60">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           لا تملك حساباً؟ اطلب من معلّم حلقتك أن ينشئ لك اسم مستخدم وكلمة مرور.
         </p>
-        <p className="mt-2 text-center text-xs text-white/60">
+        <p className="mt-1 text-center text-sm text-muted-foreground">
           أنت معلّم؟{" "}
-          <Link href="/login" className="font-semibold text-white hover:underline">
+          <Link href="/login" className={authLink}>
             ادخل من صفحة المعلّمين
           </Link>
         </p>

@@ -20,9 +20,9 @@ function ParentLoginInner({ onDone }: { onDone: () => void }) {
   const searchParams = useSearchParams();
   return (
     <div className="mx-auto max-w-sm space-y-4">
-      <BrandLockup tone="onDark" href="/welcome" />
-      <h1 className="font-display mt-3 text-[34px] font-bold leading-[1.4] pb-[0.3em] text-white">دخول ولي الأمر</h1>
-      <p className="text-[13px] text-white/70">تابع حفظ ومراجعة أبنائك.</p>
+      <BrandLockup tone="onLight" href="/welcome" />
+      <h1 className="font-display mt-3 text-[34px] font-bold leading-[1.4] pb-[0.3em] text-foreground">دخول ولي الأمر</h1>
+      <p className="text-[13px] text-muted-foreground">تابع حفظ ومراجعة أبنائك.</p>
       <ParentHowToCard id="how-to" />
       <ParentAuthForm initialEmail={searchParams.get("email") ?? ""} onDone={onDone} />
     </div>

@@ -15,13 +15,13 @@ export default function ParentHelpPage() {
   if (!parent) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em] text-white">كيف أستخدم المنصة؟</h1>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em] text-foreground">كيف أستخدم المنصة؟</h1>
         <ParentHowToCard id="how-to" />
-        <p className="text-sm text-white/70">
+        <p className="text-sm text-muted-foreground">
           جاهز؟{" "}
           <Link
             href="/parent/login"
-            className="font-semibold text-white underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="font-semibold text-accent-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             سجّل دخولك من هنا
           </Link>

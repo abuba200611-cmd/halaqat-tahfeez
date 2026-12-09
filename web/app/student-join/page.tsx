@@ -3,8 +3,23 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AuthCard, AuthShell } from "@/components/auth-shell";
+import {
+  AuthCard,
+  AuthShell,
+  authError,
+  authField,
+  authFieldIcon,
+  authH1,
+  authLabel,
+  authLink,
+  authLinkBlock,
+  authMuted,
+  authPrimary,
+  authPrimaryLink,
+  authSuccess,
+} from "@/components/auth-shell";
 import { UserIcon } from "@/components/icons";
+import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/brand";
 import { PrivacyConsentField } from "@/components/privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
@@ -40,10 +55,10 @@ function PageShell({ title, subtitle, children }: { title: string; subtitle?: st
   return (
     <AuthShell>
       <div className="mb-4 flex justify-center">
-        <BrandLockup tone="onDark" href="/welcome" />
+        <BrandLockup tone="onLight" href="/welcome" />
       </div>
-      <h1 className="font-display mb-1 text-center text-2xl font-black text-white">{title}</h1>
-      {subtitle && <p className="mb-6 text-center text-sm text-white/60">{subtitle}</p>}
+      <h1 className={`${authH1} mb-1`}>{title}</h1>
+      {subtitle && <p className={`mb-6 text-center ${authMuted}`}>{subtitle}</p>}
       <AuthCard>{children}</AuthCard>
     </AuthShell>
   );
@@ -64,21 +79,21 @@ function StartGoogle({ initialError, invite }: { initialError: string | null; in
       }
     >
       {invite && (
-        <p className="mb-3 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-center text-sm text-success">
+        <p role="status" className={`${authSuccess} mb-3 text-center`}>
           رمز دعوة حلقتك جاهز ✓
         </p>
       )}
-      {initialError && <p className="mb-3 text-center text-sm text-destructive-light">{initialError}</p>}
-      <a
-        href={startHref}
-        className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl"
-        style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-      >
+      {initialError && (
+        <p role="alert" className={`${authError} mb-3 text-center`}>
+          {initialError}
+        </p>
+      )}
+      <a href={startHref} className={authPrimaryLink}>
         الدخول بحساب جوجل
       </a>
-      <p className="mt-2 text-center text-xs text-white/60">
+      <p className="mt-3 text-center text-sm text-muted-foreground">
         لديك حساب مسبقاً؟{" "}
-        <Link href="/student" className="font-semibold text-white hover:underline">
+        <Link href="/student" className={authLink}>
           سجّل دخولك من هنا
         </Link>
       </p>
@@ -89,11 +104,11 @@ function StartGoogle({ initialError, invite }: { initialError: string | null; in
 function AlreadyLinked() {
   return (
     <PageShell title="الحساب مرتبط مسبقاً">
-      <p className="text-center text-sm text-white/80">
+      <p className={`text-center ${authMuted}`}>
         حساب جوجل هذا مرتبط بطالب مسجّل عندنا بالفعل. استخدم تسجيل الدخول العادي (اسم المستخدم وكلمة المرور
         اللذين أعطاك إياهما معلّمك).
       </p>
-      <Link href="/student" className="mt-4 block text-center text-sm font-semibold text-white hover:underline">
+      <Link href="/student" className={`${authLinkBlock} mt-2 w-full justify-center`}>
         الذهاب لتسجيل الدخول
       </Link>
     </PageShell>
@@ -120,8 +135,7 @@ function CompleteInviteForm({ initialInvite }: { initialInvite: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const field =
-    "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+  const field = `${authField} pr-11`;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -159,49 +173,44 @@ function CompleteInviteForm({ initialInvite }: { initialInvite: string }) {
           : "تم التحقق من حساب جوجل بنجاح. أدخل اسمك ورمز دعوة حلقتك لإتمام إنشاء حسابك."
       }
     >
-      <form onSubmit={submit} className="space-y-3">
-        <label className="block text-sm">
-          <span className="text-xs text-white/60">اسمك</span>
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block">
+          <span className={authLabel}>اسمك</span>
           <div className="relative">
             <input value={studentName} onChange={(e) => setStudentName(e.target.value)} required className={field} />
-            <UserIcon size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+            <UserIcon size={18} className={authFieldIcon} />
           </div>
         </label>
-        <label className="block text-sm">
-          <span className="text-xs text-white/60">رمز دعوة الحلقة</span>
+        <label className="block">
+          <span className={authLabel}>رمز دعوة الحلقة</span>
           <input
             value={inviteCode}
             onChange={(e) => setInviteCode(extractInviteCode(e.target.value))}
             placeholder="الصق رابط الدعوة أو الرمز"
             autoComplete="off"
             required
-            className="mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10"
+            className={authField}
           />
         </label>
         <PrivacyConsentField checked={privacyConsent} onChange={setPrivacyConsent} />
         {error && (
-          <div className="space-y-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
-            <p className="text-sm text-destructive-light">{error}</p>
+          <div role="alert" className="space-y-1 rounded-xl bg-destructive-soft p-3">
+            <p className="text-sm leading-relaxed text-destructive">{error}</p>
             <a
               href={
                 extractInviteCode(inviteCode)
                   ? `/api/student-auth/google/start?invite=${encodeURIComponent(extractInviteCode(inviteCode))}`
                   : "/api/student-auth/google/start"
               }
-              className="block text-center text-sm font-semibold text-white hover:underline"
+              className={authLinkBlock}
             >
               سجّل بحساب جوجل من جديد ←
             </a>
           </div>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold text-white shadow-lg transition-shadow duration-200 hover:shadow-accent/40 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-          style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
-        >
+        <Button type="submit" disabled={busy} className={authPrimary}>
           {busy ? "لحظة…" : "إنشاء حسابي"}
-        </button>
+        </Button>
       </form>
     </PageShell>
   );

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui";
+import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
+import { DevHeader, DevLoadError, DevLoading } from "@/components/dev/parts";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { WHATSAPP_TEMPLATE_LABELS, type WhatsappTemplateKey } from "@/lib/notify/templates";
 
@@ -35,7 +36,7 @@ const STATUS_TONE: Record<Row["status"], string> = {
   queued: "bg-accent-soft text-accent-ink",
   sent: "bg-success-soft text-success",
   failed: "bg-destructive-soft text-destructive",
-  skipped: "bg-stone-100 text-stone-500",
+  skipped: "bg-muted text-muted-foreground",
 };
 
 const SKIP_REASON: Record<string, string> = {
@@ -74,18 +75,15 @@ export default function DevWhatsappOutboxPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-naskh text-2xl font-bold">صادر واتساب</h1>
-        <p className="text-sm text-muted-foreground">آخر ٢٠٠ رسالة عبر الميزة — الأحدث أولاً.</p>
-      </div>
+      <DevHeader title="صادر واتساب" sub="آخر ٢٠٠ رسالة عبر الميزة — الأحدث أولاً." />
 
-      <Card className="flex flex-wrap items-center gap-2 p-3 text-sm">
+      <SurfaceCard className="flex flex-wrap items-center gap-3 p-3 text-sm">
         <label className="flex items-center gap-1.5">
           <span className="text-muted-foreground">الحالة</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="cursor-pointer rounded-lg border border-border bg-surface px-2 py-1"
+            className="h-11 cursor-pointer rounded-xl border border-border bg-surface px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <option value="">الكل</option>
             {Object.keys(STATUS_LABEL).map((key) => (
@@ -103,27 +101,29 @@ export default function DevWhatsappOutboxPage() {
             placeholder="رقم الجامع"
             dir="ltr"
             inputMode="numeric"
-            className="tabular w-28 rounded-lg border border-border bg-surface px-2 py-1"
+            className="tabular h-11 w-32 rounded-xl border border-border bg-surface px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </label>
-        {message && <span className="text-xs text-muted-foreground">{message}</span>}
-      </Card>
+        {message && (
+          <span role="status" className="text-xs text-muted-foreground">
+            {message}
+          </span>
+        )}
+      </SurfaceCard>
 
       {loading ? (
-        <Card className="p-4 text-sm text-muted-foreground">جارٍ التحميل…</Card>
+        <DevLoading />
       ) : !rows ? (
-        <Card className="p-4 text-sm text-destructive">
-          {httpStatus === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}
-        </Card>
+        <DevLoadError>{httpStatus === 401 ? "الجلسة انتهت — سجّل الدخول من جديد." : "تعذّر التحميل."}</DevLoadError>
       ) : rows.length === 0 ? (
-        <Card className="p-4 text-sm text-muted-foreground">
-          لا رسائل بعد — الميزة معطّلة افتراضياً، وأول تفعيل وربط أولياء يظهران هنا.
-        </Card>
+        <EmptyState title="لا رسائل بعد — الميزة معطّلة افتراضياً، وأول تفعيل وربط أولياء يظهران هنا." />
       ) : (
-        <Card className="p-2">
-          <ul className="divide-y divide-border">
+        <section aria-labelledby="wa-rows">
+          <SectionTitle id="wa-rows">الرسائل</SectionTitle>
+          <SurfaceCard>
+            <ul className="divide-y divide-border">
             {rows.map((row) => (
-              <li key={row.id} className="px-3 py-2 text-sm">
+              <li key={row.id} className="px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_TONE[row.status]}`}>
                     {STATUS_LABEL[row.status]}
@@ -152,15 +152,16 @@ export default function DevWhatsappOutboxPage() {
                     type="button"
                     onClick={() => resend(row.id)}
                     disabled={resending === row.id}
-                    className="mt-1 cursor-pointer rounded-lg bg-accent-soft px-2 py-1 text-xs font-semibold text-accent-ink hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-1 inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-accent-soft px-4 text-xs font-semibold text-accent-ink hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {resending === row.id ? "لحظة…" : "↺ إعادة الإرسال"}
                   </button>
                 )}
               </li>
             ))}
-          </ul>
-        </Card>
+            </ul>
+          </SurfaceCard>
+        </section>
       )}
     </div>
   );

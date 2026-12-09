@@ -10,10 +10,11 @@ import {
 
 type Tone = "onDark" | "onLight" | "default";
 
+// التلميح تحذير لا خطأ: لون الهوية النصّي (accent-ink) يتبع الفاتح/الداكن؛ النغمات باقية لتوافق الاستدعاءات
 const toneClass: Record<Tone, string> = {
-  onDark: "text-amber-200",
-  onLight: "text-amber-700",
-  default: "text-amber-700 dark:text-amber-300",
+  onDark: "text-accent-ink",
+  onLight: "text-accent-ink",
+  default: "text-accent-ink",
 };
 
 /**

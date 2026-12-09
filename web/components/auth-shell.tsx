@@ -3,20 +3,59 @@ import { AuthBackLink } from "./auth-back-link";
 
 /**
  * الغلاف البصري المشترك لصفحات الدخول/إنشاء الحساب/استرجاع كلمة المرور
- * — هوية «أثر»: بطاقة زجاجية فوق خلفية الليل (token السايدبار) بكرات سماوية متدرّجة.
- * شكل فقط: لا منطق مصادقة هنا، فقط الخلفية + إطار البطاقة الزجاجية.
+ * — هوية «أثر» الفاتحة (مثل صفحة الترحيب): خلفية `bg-background`، بطاقة بيضاء `bg-surface`
+ * بحدّ وظل ناعم، وكرتان خفيفتان من `bg-accent-soft`. كله tokens فيتبع الفاتح/الداكن.
+ * شكل فقط: لا منطق مصادقة هنا. الثوابت المصدَّرة أدناه مشتركة بين نماذج الدخول والتسجيل.
  */
+
+/** حقل إدخال: ٤٨px، نص ١٦px، حدّ وسطح بالـtokens، حلقة تركيز */
+export const authField =
+  "mt-1.5 block min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-base text-foreground outline-none transition-colors duration-200 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 read-only:bg-muted";
+/** تسمية فوق الحقل */
+export const authLabel = "text-sm font-medium text-foreground";
+/** رابط نصّي بلون الهوية */
+export const authLink =
+  "cursor-pointer rounded-sm font-semibold text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** رابط مستقل بمساحة لمس ≥٤٤px */
+export const authLinkBlock = `${authLink} inline-flex min-h-11 items-center`;
+/** سطر مساعد خافت */
+export const authMuted = "text-sm leading-relaxed text-muted-foreground";
+/** أيقونة داخل حقل */
+export const authFieldIcon = "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground";
+/** زر إظهار/إخفاء كلمة المرور داخل الحقل (مساحة لمس ٤٤px) */
+export const authEyeButton =
+  "absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** رسالة خطأ (مع role="alert" عند الاستخدام) */
+export const authError = "rounded-xl bg-destructive-soft px-3 py-2.5 text-sm leading-relaxed text-destructive";
+/** رسالة نجاح (مع role="status") */
+export const authSuccess = "rounded-xl bg-success-soft px-3 py-2.5 text-sm leading-relaxed text-success";
+/** صندوق معلومة محايد */
+export const authNote = "rounded-xl border border-border bg-muted px-3 py-2.5 text-sm leading-relaxed text-foreground";
+/** زر ثانوي بعرض كامل (رابط أو زر) */
+export const authSecondaryBtn =
+  "flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+/** إضافة لـ Button الأساسي: ٤٨px بعرض كامل */
+export const authPrimary = "min-h-12 w-full rounded-xl text-base font-bold";
+/** رابط بشكل الزر الأساسي (٤٨px، بعرض كامل) */
+export const authPrimaryLink =
+  "inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-3 text-base font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** فاصل «أو» */
+export const authDivider = "my-4 flex items-center gap-3 text-xs text-muted-foreground";
+export const authDividerLine = "h-px flex-1 bg-border";
+/** عنوان الصفحة */
+export const authH1 = "font-display pb-[0.3em] text-center text-[28px] font-bold leading-[1.4] text-foreground sm:text-[34px]";
+
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-sidebar px-4 py-10">
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-background px-4 py-10">
       <AuthBackground />
-      <div className="relative z-10 w-full max-w-sm">
+      <div className="relative z-10 w-full max-w-md">
         <div className="mb-3">
           <AuthBackLink />
         </div>
         {children}
-        <p className="mt-5 text-center text-xs text-white/60">
-          <Link href="/privacy" className="font-semibold text-white/80 hover:text-white hover:underline">
+        <p className="mt-5 text-center text-xs text-muted-foreground">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
             سياسة الخصوصية
           </Link>
         </p>
@@ -27,81 +66,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
 export function AuthCard({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="relative overflow-hidden rounded-[32px] border border-white/15 p-6 shadow-2xl backdrop-blur-2xl sm:p-8"
-      style={{
-        background:
-          "linear-gradient(165deg, rgba(91,192,235,0.22) 0%, rgba(19,36,51,0.7) 45%, rgba(11,22,32,0.85) 100%)",
-        boxShadow: "0 30px 80px -20px rgba(0,0,0,0.6)",
-      }}
-    >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-70"
-        style={{
-          backgroundImage:
-            "radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.5), transparent), radial-gradient(1px 1px at 75% 15%, rgba(255,255,255,0.4), transparent), radial-gradient(1.5px 1.5px at 40% 45%, rgba(255,255,255,0.35), transparent), radial-gradient(1px 1px at 85% 60%, rgba(255,255,255,0.3), transparent), radial-gradient(1px 1px at 25% 75%, rgba(255,255,255,0.4), transparent), radial-gradient(1.5px 1.5px at 60% 85%, rgba(255,255,255,0.3), transparent), radial-gradient(1px 1px at 90% 90%, rgba(255,255,255,0.35), transparent)",
-        }}
-      />
-      <div className="relative">{children}</div>
+    <div className="relative rounded-3xl border border-border bg-surface p-6 shadow-[0_30px_60px_-36px_color-mix(in_srgb,var(--color-primary)_40%,transparent)] sm:p-8">
+      {children}
     </div>
-  );
-}
-
-function Blob({
-  size,
-  top,
-  bottom,
-  left,
-  right,
-  gradient,
-  blur,
-  opacity = 1,
-  duration,
-  delay = "0s",
-}: {
-  size: number;
-  top?: string;
-  bottom?: string;
-  left?: string;
-  right?: string;
-  gradient: string;
-  blur: number;
-  opacity?: number;
-  duration: string;
-  delay?: string;
-}) {
-  return (
-    <span
-      className="absolute rounded-full"
-      style={{
-        width: size,
-        height: size,
-        top,
-        bottom,
-        left,
-        right,
-        background: gradient,
-        filter: `blur(${blur}px)`,
-        opacity,
-        animation: `auth-float ${duration} ease-in-out ${delay} infinite alternate`,
-      }}
-    />
   );
 }
 
 function AuthBackground() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <style>{`
-        @keyframes auth-float {
-          from { transform: translateY(0px); }
-          to { transform: translateY(-22px); }
-        }
-      `}</style>
-      <Blob size={420} top="-140px" left="-160px" gradient="linear-gradient(135deg, #0a6a9e, #5bc0eb)" blur={70} opacity={0.5} duration="9s" />
-      <Blob size={340} bottom="-140px" right="-120px" gradient="linear-gradient(135deg, #085a87, #0a6a9e)" blur={80} opacity={0.45} duration="11s" delay="1.5s" />
-      <Blob size={70} top="14%" right="8%" gradient="linear-gradient(135deg, #5bc0eb, #0a6a9e)" blur={4} opacity={0.85} duration="7s" delay="0.5s" />
-      <Blob size={40} bottom="12%" left="7%" gradient="linear-gradient(135deg, #0a6a9e, #085a87)" blur={2} opacity={0.85} duration="8s" delay="2s" />
+      <span className="absolute -left-40 -top-36 h-[420px] w-[420px] rounded-full bg-accent-soft opacity-70 blur-3xl" />
+      <span className="absolute -bottom-36 -right-32 h-[340px] w-[340px] rounded-full bg-accent-soft opacity-60 blur-3xl" />
     </div>
   );
 }

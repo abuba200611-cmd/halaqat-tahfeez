@@ -86,8 +86,8 @@ function JoinFlow() {
   if (!parent) {
     return (
       <div className="mx-auto max-w-sm space-y-4">
-        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em] text-white">دعوة لمتابعة ابنك</h1>
-        <p className="text-[13px] text-white/70">أنشئ حساب ولي أمر أو سجّل دخولك لإكمال الربط.</p>
+        <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em] text-foreground">دعوة لمتابعة ابنك</h1>
+        <p className="text-[13px] text-muted-foreground">أنشئ حساب ولي أمر أو سجّل دخولك لإكمال الربط.</p>
         <ParentHowToCard />
         <ParentAuthForm initialMode="register" />
       </div>
@@ -107,7 +107,7 @@ function JoinFlow() {
   }
 
   return (
-    <SurfaceCard padding="md" className="force-light mx-auto max-w-sm space-y-4 p-5 text-center">
+    <SurfaceCard padding="md" className="mx-auto max-w-sm space-y-4 p-5 text-center">
       <p className="text-2xl">👪</p>
       <p className="text-sm text-foreground">
         ربط حسابك بالطالب «<span className="font-bold">{preview.studentName}</span>» في حلقة «
@@ -124,7 +124,7 @@ function JoinFlow() {
 
 function Message({ children }: { children: React.ReactNode }) {
   return (
-    <SurfaceCard padding="md" className="force-light p-5 text-sm leading-relaxed text-muted-foreground">
+    <SurfaceCard padding="md" className="p-5 text-sm leading-relaxed text-muted-foreground">
       {children}
     </SurfaceCard>
   );

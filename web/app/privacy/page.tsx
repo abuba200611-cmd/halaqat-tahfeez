@@ -148,10 +148,10 @@ const SECTIONS: Section[] = [
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
+    <main className="mx-auto w-full max-w-prose flex-1 px-5 py-10 sm:py-14">
       <div
         role="note"
-        className="mb-6 rounded-2xl border border-destructive/40 bg-destructive-soft p-4 text-sm font-semibold leading-7 text-destructive-light"
+        className="mb-6 rounded-[20px] border border-destructive/40 bg-destructive-soft p-4 text-sm font-semibold leading-7 text-destructive"
       >
         مسودة للمراجعة القانونية — هذا النص مسودة أولية، ولم يُعتمد نظامياً بعد، ويجب مراجعته من مختص قبل النشر في المتاجر.
       </div>
@@ -160,20 +160,20 @@ export default function PrivacyPage() {
         <AtharWordmark title="أثر" className="h-9 w-auto text-foreground" />
       </Link>
 
-      <h1 className="mt-8 text-3xl font-bold text-foreground">سياسة الخصوصية</h1>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <h1 className="font-display mt-8 text-[28px] font-bold leading-[1.4] pb-[0.3em] text-foreground sm:text-[34px]">سياسة الخصوصية</h1>
+      <p className="mt-1 text-[13px] text-muted-foreground">
         الإصدار {PRIVACY_POLICY_VERSION} · مسودة للمراجعة القانونية
       </p>
-      <p className="mt-3 text-sm leading-7 text-muted-foreground">
+      <p className="mt-4 text-base leading-8 text-muted-foreground">
         منصة «أثر» تحترم خصوصية طلابها ومعلّميها وأولياء أمورهم وإدارات الجوامع والجمعيات. توضّح هذه الصفحة بلغة مباشرة
         ما نجمعه ولماذا وكم نحتفظ به ومع من نشاركه وكيف تمارس حقوقك، انسجاماً مع مبادئ نظام حماية البيانات الشخصية في المملكة العربية السعودية.
       </p>
 
-      <nav aria-label="فهرس السياسة" className="mt-6 rounded-2xl border border-border bg-surface p-4">
-        <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+      <nav aria-label="فهرس السياسة" className="mt-6 rounded-[20px] border border-border bg-surface p-4">
+        <ul className="grid gap-x-4 text-sm sm:grid-cols-2">
           {SECTIONS.map((s) => (
             <li key={s.id}>
-              <a href={`#${s.id}`} className="text-accent-ink underline underline-offset-2">
+              <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-accent-ink underline underline-offset-2">
                 {s.title}
               </a>
             </li>
@@ -181,13 +181,13 @@ export default function PrivacyPage() {
         </ul>
       </nav>
 
-      <div className="mt-8 space-y-8">
+      <div className="mt-10 space-y-10">
         {SECTIONS.map((s) => (
           <section key={s.id} id={s.id} className="scroll-mt-6">
-            <h2 className="text-lg font-bold text-foreground">{s.title}</h2>
-            {s.intro && <p className="mt-2 text-sm leading-7 text-foreground/90">{s.intro}</p>}
+            <h2 className="text-xl font-bold leading-snug text-foreground">{s.title}</h2>
+            {s.intro && <p className="mt-3 text-base leading-8 text-foreground">{s.intro}</p>}
             {s.items && (
-              <ul className="mt-3 list-disc space-y-2 pr-5 text-sm leading-7 text-foreground/90">
+              <ul className="mt-3 list-disc space-y-3 pr-5 text-base leading-8 text-foreground marker:text-muted-foreground">
                 {s.items.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
