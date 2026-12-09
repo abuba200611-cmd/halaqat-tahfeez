@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
-import { ListRow, SectionTitle, Skeleton, StatCard } from "@/components/ds";
+import { ListRow, SectionTitle, Skeleton } from "@/components/ds";
 import { PageHeader } from "@/components/mosque/page-header";
 import { inputClass } from "@/components/mosque/mosque-page";
 import { DashboardShell } from "@/components/mosque/shell";
@@ -13,6 +13,9 @@ import { AgentChatPanel } from "@/components/mosque/agent-chat";
 import { BookIcon } from "@/components/mosque/icons";
 
 import { BackButton } from "@/components/back-button";
+import { HBarChart, Panel, TONES } from "@/components/charts";
+import { MosqueChartsSection } from "@/components/mosque/mosque-charts";
+import type { MosqueCharts } from "@/lib/dashboard-charts-db";
 type Mosque = { id: number; name: string; city: string };
 type Halaqah = { id: number; halaqahName: string; teacherName: string; inviteCode: string };
 type Pending = {
@@ -251,7 +254,7 @@ export default function MosqueDetailPage() {
   );
 }
 
-/** زيارات المشرف التربوي — متوسط درجة كل حلقة خلال آخر ٩٠ يوماً (بطاقة بسيطة) */
+/** زيارات المشرف التربوي — متوسط درجة كل حلقة خلال آخر ٩٠ يوماً (أعمدة أفقية) */
 function VisitAveragesCard({ mosqueId }: { mosqueId: number }) {
   const [data, setData] = useState<
     { halaqat: { halaqahId: number; halaqahName: string; visits: number; avgScore: number | null }[]; overall: number | null } | null | undefined
@@ -268,28 +271,28 @@ function VisitAveragesCard({ mosqueId }: { mosqueId: number }) {
   const withScore = data?.halaqat.filter((h) => h.avgScore !== null) ?? [];
 
   return (
-    <section aria-labelledby="visits-title">
-    <SectionTitle id="visits-title">زيارات المشرف التربوي</SectionTitle>
-    <Card className="p-4">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-[13px] text-muted-foreground">متوسط درجات الزيارات المنجزة لكل حلقة خلال آخر ٩٠ يوماً.</p>
-        {data?.overall !== null && data?.overall !== undefined && (
-          <Badge tone="good">متوسط الجامع {data.overall}٪</Badge>
-        )}
-      </div>
+    <Panel
+      title="زيارات المشرف التربوي (٩٠ يوماً)"
+      action={
+        <Link href={`/mosque/${mosqueId}/supervisor-visits`} className="text-xs text-accent-ink hover:underline">
+          جدولة زيارة
+        </Link>
+      }
+    >
       {withScore.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">لا زيارات منجزة خلال الفترة — <Link href={`/mosque/${mosqueId}/supervisor-visits`} className="text-accent-ink hover:underline">جدولة زيارة</Link>.</p>
+        <p className="text-xs text-muted-foreground">لا زيارات منجزة خلال الفترة.</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {withScore.map((h) => (
-            <Badge key={h.halaqahId} tone={h.avgScore !== null && h.avgScore >= 70 ? "good" : "warn"}>
-              {h.halaqahName}: {h.avgScore}٪ ({h.visits})
-            </Badge>
-          ))}
-        </div>
+        <HBarChart
+          ariaLabel={`متوسط درجات زيارات المشرف لكل حلقة خلال آخر ٩٠ يوماً: ${withScore.map((h) => `${h.halaqahName} ${h.avgScore}٪ من ${h.visits} زيارة`).join("، ")}`}
+          bars={withScore.map((h) => ({
+            label: h.halaqahName,
+            value: h.avgScore ?? 0,
+            tone: h.avgScore !== null && h.avgScore >= 70 ? TONES.success : TONES.accent70,
+            pct: true,
+          }))}
+        />
       )}
-    </Card>
-    </section>
+    </Panel>
   );
 }
 
@@ -557,6 +560,7 @@ type Stats = {
     teacherName: string;
     stats: { activeStudents: number; totalPages: number; avgPages: number; avgMastery: number } | null;
   }[];
+  charts?: MosqueCharts;
 };
 
 /** ينزل إلى إرشاد إضافة الحلقات (رابط انضمام المعلّمين) — زر الخطوة التالية بحالة الفراغ */
@@ -565,9 +569,8 @@ function openManualAdd() {
 }
 
 /**
- * اللوحة الحقيقية — أرقام حية من قاعدة الحلقات (لا بيانات مخزّنة هنا)،
- * تُحدَّث كل ما فُتحت الصفحة. حلقة يفشل استعلامها تظهر بشارة بدل
- * ما تكسر الإجمالي.
+ * اللوحة الحقيقية — رسوم حية من قاعدة الحلقات (لا بيانات مخزّنة هنا)،
+ * تُحدَّث كل ما فُتحت الصفحة. حلقة يفشل استعلامها تُستثنى من التجميع.
  */
 function MosqueStatsSection({ mosqueId }: { mosqueId: number }) {
   const [stats, setStats] = useState<Stats | null | undefined>(undefined);
@@ -604,17 +607,13 @@ function MosqueStatsSection({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="الحلقات" value={stats.halaqahCount} />
-        <StatCard label="الطلاب النشطون" value={stats.totalActiveStudents} foot="بكل حلقات الجامع" />
-        <StatCard label="متوسط الإتقان" value={`${stats.avgMastery}٪`} meter={stats.avgMastery} foot="محسوب من التسميعات" />
-        <StatCard label="إجمالي المحفوظ" value={stats.totalPages.toLocaleString("en")} foot="صفحة بالجامع كله" />
-      </div>
       {stats.unreachableCount > 0 && (
         <p className="text-[13px] text-accent-ink">
-          تعذّر جلب إحصائيات {stats.unreachableCount} حلقة مؤقتاً — الإجمالي أعلاه يستثنيها.
+          تعذّر جلب إحصائيات {stats.unreachableCount} حلقة مؤقتاً واستُثنيت من الرسوم والقائمة أدناه.
         </p>
       )}
+
+      {stats.charts && <MosqueChartsSection charts={stats.charts} />}
 
       <section aria-labelledby="per-halaqah-title">
         <SectionTitle id="per-halaqah-title">أداء الحلقات</SectionTitle>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ListRow, Pill, PillSkeleton, ProgressRing, SectionTitle, StatCard, SurfaceCard, EmptyState, Skeleton } from "@/components/ds";
+import { ListRow, Pill, PillSkeleton, ProgressRing, SectionTitle, SurfaceCard, EmptyState } from "@/components/ds";
 import { BellIcon, BookIcon, CalendarIcon, MessageIcon, MicIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { useIsChildStudent } from "@/components/use-is-child-student";
@@ -13,13 +13,16 @@ import { useStudentWards } from "@/components/use-student-wards";
 import { useStudentSession } from "@/components/student-gate";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { AttendanceSummaryCard } from "@/components/attendance-summary";
+import { AreaChart, BarChart, Panel, TONES } from "@/components/charts";
+import { monthlyBars, type MonthlySummary } from "@/lib/monthly-report";
 import type { AttendanceSummary } from "@/lib/attendance";
 import { MonthlyPlanCard } from "@/components/monthly-plan-card";
 import type { PlanView } from "@/lib/monthly-plan";
+import type { DailyPoint } from "@/lib/chart-series";
 import { canEditWard } from "@/lib/ward-ayah";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { surahName } from "@/lib/quran-surahs";
-import { computeStreak, latestHifzProgress, STATUS_LABEL } from "@/lib/student-ward-display";
+import { latestHifzProgress } from "@/lib/student-ward-display";
 import { JuzProgressCard } from "@/components/juz-progress";
 import { ReviewTrackCountsCard } from "@/components/review-track-bits";
 import type { JuzProgress } from "@/lib/juz-progress";
@@ -211,19 +214,15 @@ export default function StudentDashboardPage() {
   const router = useRouter();
   const student = useStudentSession();
   const child = useIsChildStudent();
-  const { logs, loadingLogs, months, loadingMonths, reviewTrackConfig, unit } = useStudentWards();
+  const { logs, loadingLogs, months, loadingMonths, reviewTrackConfig, unit, wardsDaily } = useStudentWards();
   const reminderEnabled = useReminderEnabled();
   const attendance = useMyAttendance();
   const monthlyPlan = useMyPlan();
 
   const today = riyadhTodayISO();
-  const thisMonthKey = today.slice(0, 7);
-  const thisMonth = months.find((m) => m.key === thisMonthKey) ?? null;
   const myProgress = useMyProgress();
 
-  const streak = useMemo(() => computeStreak(logs.map((l) => l.date), today), [logs, today]);
   const loggedToday = logs.some((l) => l.date === today);
-  const lastLog = logs[0] ?? null;
   const lastHifz = useMemo(() => latestHifzProgress(logs), [logs]);
   const editableLastLogs = logs.slice(0, 5);
 
@@ -322,21 +321,8 @@ export default function StudentDashboardPage() {
       {!isNewStudent && (
         <>
           <section aria-labelledby="student-stats-title">
-            <SectionTitle id="student-stats-title">هذا الشهر</SectionTitle>
-            {loading ? (
-              <div className="grid grid-cols-2 gap-3">
-                {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-24" />
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <StatCard label="صفحات حفظ هذا الشهر" value={thisMonth?.hifzPages ?? 0} />
-                <StatCard label="صفحات مراجعة هذا الشهر" value={thisMonth?.reviewPages ?? 0} />
-                <StatCard label="أيام متتالية" value={streak} />
-                <StatCard label="حالة آخر ورد" value={<span className="text-xl">{lastLog ? STATUS_LABEL[lastLog.status] : "—"}</span>} />
-              </div>
-            )}
+            <SectionTitle id="student-stats-title">إحصاءاتي</SectionTitle>
+            <StudentCharts wardsDaily={wardsDaily} months={months} attendance={attendance} />
           </section>
 
           {myProgress && (
@@ -391,8 +377,6 @@ export default function StudentDashboardPage() {
 
       <MonthlyPlanCard view={monthlyPlan} />
 
-      <AttendanceSummaryCard summary={attendance} />
-
       <section aria-labelledby="student-parent-title">
         <SectionTitle id="student-parent-title">👪 شارك مع ولي أمرك</SectionTitle>
         <SurfaceCard padding="md">
@@ -403,6 +387,54 @@ export default function StudentDashboardPage() {
           />
         </SurfaceCard>
       </section>
+    </div>
+  );
+}
+
+/*
+  رسوم لوحة الطالب (مواصفة 003) — أوراده اليومية بعرض كامل أولاً، ثم
+  الحضور وصفحاته الشهرية جنباً إلى جنب، كلها من مسارات الصفحة نفسها
+  (wards/mine + wards/monthly + student/attendance) بلا أي طلب إضافي.
+*/
+function StudentCharts({
+  wardsDaily,
+  months,
+  attendance,
+}: {
+  wardsDaily: DailyPoint[];
+  months: MonthlySummary[];
+  attendance: AttendanceSummary | null;
+}) {
+  const wardsTotal = wardsDaily.reduce((sum, p) => sum + p.value, 0);
+  const hifzBars = monthlyBars(months, (m) => m.hifzPages);
+  const reviewBars = monthlyBars(months, (m) => m.reviewPages);
+
+  return (
+    <div className="space-y-3 sm:space-y-4">
+      <Panel title="أورادي اليومية (٣٠ يوماً)">
+        <AreaChart
+          points={wardsDaily}
+          ariaLabel={`أورادي يومياً خلال آخر ٣٠ يوماً، الإجمالي ${wardsTotal} ورداً`}
+        />
+      </Panel>
+
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        <AttendanceSummaryCard summary={attendance} />
+
+        <Panel title="صفحات حفظي شهرياً">
+          <BarChart
+            ariaLabel={`صفحات الحفظ شهرياً: ${hifzBars.map((b) => `${b.label} ${b.value}`).join("، ")}`}
+            bars={hifzBars.map((b) => ({ label: b.label, value: b.value, tone: TONES.accent100 }))}
+          />
+        </Panel>
+
+        <Panel title="صفحات مراجعتي شهرياً">
+          <BarChart
+            ariaLabel={`صفحات المراجعة شهرياً: ${reviewBars.map((b) => `${b.label} ${b.value}`).join("، ")}`}
+            bars={reviewBars.map((b) => ({ label: b.label, value: b.value, tone: TONES.accent70 }))}
+          />
+        </Panel>
+      </div>
     </div>
   );
 }

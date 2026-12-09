@@ -2,14 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { DeltaFoot, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
+import { SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
 import { TeacherOnboarding } from "@/components/teacher-onboarding";
 import { TeacherToday } from "@/components/teacher-today";
+import { AreaChart, BarChart, Donut, Panel, PanelEmpty, TONES, type Tone } from "@/components/charts";
+import type { DailyPoint } from "@/lib/chart-series";
+import { attendanceTotals, masteryDistribution, type MasteryBucketKey } from "@/lib/students-stats";
 import { useStudents } from "@/lib/store";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import type { SavedScheduleInfo, SavedScheduleRecord } from "@/lib/schedule";
 import { dayMonthLabel, weekStripDays, type WeekStripDay } from "@/lib/today-tasks";
-import type { WardLog } from "@/lib/types";
+import type { AttendanceSummary } from "@/lib/attendance";
+import type { Student, WardLog } from "@/lib/types";
 
 /* ————— تواريخ وأسابيع — كل الحسابات بتوقيت UTC لتطابق date المخزَّنة (YYYY-MM-DD UTC) ————— */
 
@@ -40,72 +44,29 @@ function pagesInRange(range: { from: number; to: number } | null): number {
   return range ? range.to - range.from + 1 : 0;
 }
 
-/** أيام متتالية (بالحلقة كلها) فيها ورد واحد على الأقل، بدءاً من اليوم أو أمس لو اليوم لسه بلا ورد */
-function computeStreak(activeDates: Set<string>): number {
-  let cursor = todayUTC();
-  if (!activeDates.has(isoUTC(cursor))) cursor = addDaysUTC(cursor, -1);
-  let streak = 0;
-  while (activeDates.has(isoUTC(cursor))) {
-    streak++;
-    cursor = addDaysUTC(cursor, -1);
-  }
-  return streak;
-}
-
-/** عدّاد متحرك خفيف (~600ms)، يحترم تفضيل تقليل الحركة */
-function useCountUp(target: number, durationMs = 600): number {
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (!Number.isFinite(target)) return;
-
-    const reduced =
-      typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const effectiveDuration = reduced ? 0 : durationMs;
-
-    let raf = 0;
-    const start = performance.now();
-    // كل تحديث للحالة يقع داخل هذا الاستدعاء (مُشغَّل عبر requestAnimationFrame)
-    // لا مباشرة بجسم الأثر — بلا حركة، الإطار الأول يصل t=1 فوراً فيقفز للقيمة.
-    function tick(now: number) {
-      const t = effectiveDuration === 0 ? 1 : Math.min(1, (now - start) / effectiveDuration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setValue(Math.round(target * eased));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    }
-    raf = requestAnimationFrame(tick);
-
-    // شبكة أمان: rAF قد لا يُشغَّل بمعدّل موثوق ببعض السياقات (تبويب غير
-    // نشط، أدوات معاينة آلية) — بلا هذا، الرقم يبقى عالقاً على ٠ للأبد.
-    // نضمن الوصول للقيمة الصحيحة نهائياً بصرف النظر عن سلوك rAF.
-    const settle = window.setTimeout(() => setValue(target), effectiveDuration + 50);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(settle);
-    };
-  }, [target, durationMs]);
-
-  return value;
-}
-
-/** يجمع بيانات لوحة المعلّم من مسارين قائمين أصلاً (wards/schedules) — بلا أي endpoint جديد */
+/** يجمع بيانات لوحة المعلّم من مساراته القائمة (wards/schedules/attendance-summary) — بلا أي endpoint جديد */
 function useDashboardData() {
   const [wards, setWards] = useState<WardLog[] | null>(null);
   const [scheduleDays, setScheduleDays] = useState<SavedScheduleRecord["schedule"]["days"] | null>(null);
+  // ملخصات الحضور والأوراد اليومية (مواصفة 003) — سلاسل رسوم اللوحة
+  const [attendance, setAttendance] = useState<Record<string, AttendanceSummary>>({});
+  const [wardsDaily, setWardsDaily] = useState<DailyPoint[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      const [wardsRes, schedulesRes] = await Promise.all([
+      const [wardsRes, schedulesRes, summaryRes] = await Promise.all([
         fetch("/api/wards").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch("/api/schedules").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("/api/attendance/summary").then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       if (cancelled) return;
 
       setWards((wardsRes?.wards as WardLog[]) ?? []);
+      setAttendance((summaryRes?.summaries as Record<string, AttendanceSummary>) ?? {});
+      setWardsDaily((summaryRes?.wardsDaily as DailyPoint[]) ?? []);
 
       // الجدول المحفوظ لشهرنا الحالي فقط — إن وُجد، نجلب محتواه الكامل (نداء ثانٍ لنفس /api/schedules)
       const now = todayUTC();
@@ -129,39 +90,20 @@ function useDashboardData() {
     };
   }, []);
 
-  return { wards, scheduleDays, loading };
+  return { wards, scheduleDays, attendance, wardsDaily, loading };
 }
 
 export default function DashboardPage() {
   const { students, loading: studentsLoading } = useStudents();
-  const { scheduleDays, wards, loading: dataLoading } = useDashboardData();
-  const active = students.filter((s) => s.active);
+  const { scheduleDays, wards, attendance, wardsDaily, loading: dataLoading } = useDashboardData();
 
   const loading = studentsLoading || dataLoading;
 
   const stats = useMemo(() => {
     const now = todayUTC();
-    const thisWeekStart = startOfWeekUTC(now);
-    const lastWeekStart = addDaysUTC(thisWeekStart, -7);
-    const thisWeek = weekDates(thisWeekStart);
-    const lastWeek = weekDates(lastWeekStart);
+    const thisWeek = weekDates(startOfWeekUTC(now));
 
-    const list = wards ?? [];
-    const approved = list.filter((w) => w.status === "approved");
-
-    const sumHifzPages = (dates: Set<string>) =>
-      approved.filter((w) => dates.has(w.date)).reduce((sum, w) => sum + pagesInRange(w.hifz), 0);
-
-    const pagesThisWeek = sumHifzPages(thisWeek);
-    const pagesLastWeek = sumHifzPages(lastWeek);
-
-    const activeDates = new Set(list.map((w) => w.date));
-    const streak = computeStreak(activeDates);
-
-    const sessionsInWeek = (dates: Set<string>) =>
-      scheduleDays ? scheduleDays.filter((d) => dates.has(d.date)).length : null;
-    const sessionsThisWeek = sessionsInWeek(thisWeek);
-    const sessionsLastWeek = sessionsInWeek(lastWeek);
+    const approved = (wards ?? []).filter((w) => w.status === "approved");
 
     // نجوم الأسبوع: أعلى ٣ طلاب بمجموع صفحات الحفظ المعتمدة هذا الأسبوع
     const perStudent = new Map<string, { name: string; pages: number }>();
@@ -185,18 +127,7 @@ export default function DashboardPage() {
       ?.filter((d) => d.date > todayIso)
       .sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
 
-    return {
-      todayIso,
-      pagesThisWeek,
-      pagesLastWeek,
-      pagesDelta: wards ? pagesThisWeek - pagesLastWeek : null,
-      streak,
-      sessionsThisWeek,
-      sessionsDelta: sessionsThisWeek !== null && sessionsLastWeek !== null ? sessionsThisWeek - sessionsLastWeek : null,
-      starsOfWeek,
-      todaySession,
-      nextSession,
-    };
+    return { todayIso, starsOfWeek, todaySession, nextSession };
   }, [wards, scheduleDays]);
 
   const weekDays = useMemo(
@@ -205,7 +136,7 @@ export default function DashboardPage() {
   );
 
   // «اليوم» تظهر فوراً (رأس + مهام) حتى قبل اكتمال بقية اللوحة؛ الباقي هيكل بنفس الأماكن.
-  // الجوال: عمود واحد بترتيب الكود نفسه (رأس، مهام، حلقة، أسبوع، نجوم) فيقرأه قارئ الشاشة
+  // الجوال: عمود واحد بترتيب الكود نفسه (رأس، مهام، حلقة، نظرة عامة، نجوم) فيقرأه قارئ الشاشة
   // كما يُرى؛ من 1024px: عمود رئيسي + جانبي 360px. «الحلقة» تُرسم مرتين (lg:hidden / hidden lg:block)
   // لأن مكانها يختلف بين العمودين، والنسخة المخفية خارج شجرة الوصول.
   const session = (where: "main" | "side") =>
@@ -229,66 +160,17 @@ export default function DashboardPage() {
           {session("main")}
 
           {loading ? (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-32" />
-              ))}
+            <div className="space-y-3" aria-hidden="true">
+              <Skeleton className="h-64" />
+              <div className="grid gap-3 lg:grid-cols-2">
+                <Skeleton className="h-48" />
+                <Skeleton className="h-48" />
+              </div>
             </div>
           ) : (
-            <section aria-labelledby="week-title">
-              <SectionTitle id="week-title">هذا الأسبوع</SectionTitle>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <CountStat
-                  label="الطلاب النشطون"
-                  value={active.length}
-                  progress={students.length > 0 ? Math.round((active.length / students.length) * 100) : 0}
-                  foot={
-                    students.length > 0 ? (
-                      <>
-                        <span>
-                          {active.length.toLocaleString("en")} من {students.length.toLocaleString("en")}
-                        </span>
-                        <span>{Math.round((active.length / students.length) * 100)}%</span>
-                      </>
-                    ) : (
-                      <span>لا طلاب بعد</span>
-                    )
-                  }
-                />
-                <CountStat
-                  label="صفحات محفوظة"
-                  value={stats.pagesThisWeek}
-                  progress={
-                    stats.pagesLastWeek > 0
-                      ? (stats.pagesThisWeek / stats.pagesLastWeek) * 100
-                      : stats.pagesThisWeek > 0
-                        ? 100
-                        : 0
-                  }
-                  foot={<DeltaFoot delta={stats.pagesDelta} />}
-                />
-                <CountStat
-                  label="الحلقات"
-                  value={stats.sessionsThisWeek}
-                  progress={stats.sessionsThisWeek !== null ? (stats.sessionsThisWeek / 5) * 100 : 0}
-                  foot={
-                    <>
-                      <span>
-                        {stats.sessionsThisWeek === null
-                          ? "لا جدول معتمَد"
-                          : `${stats.sessionsThisWeek.toLocaleString("en")} من 5 أيام`}
-                      </span>
-                      <DeltaFoot delta={stats.sessionsDelta} />
-                    </>
-                  }
-                />
-                <CountStat
-                  label="أيام متتالية"
-                  value={stats.streak}
-                  progress={(stats.streak / 7) * 100}
-                  foot={<span>{stats.streak > 0 ? "بلا انقطاع" : "ابدأ بورد اليوم"}</span>}
-                />
-              </div>
+            <section aria-labelledby="overview-title">
+              <SectionTitle id="overview-title">نظرة عامة</SectionTitle>
+              <DashboardCharts students={students} attendance={attendance} wardsDaily={wardsDaily} />
             </section>
           )}
         </div>
@@ -315,27 +197,72 @@ export default function DashboardPage() {
   );
 }
 
-/* ————— بطاقة إحصائية بعدّاد تصاعدي: تلفّ StatCard المشتركة ————— */
+/* ————— رسوم اللوحة (مواصفة 003) — نفس مكوّنات صفحة الطلاب المشتركة ومسارها الجاهز ————— */
 
-function CountStat({
-  label,
-  value,
-  progress,
-  foot,
+/** ألوان شرائح الإتقان — نفس خريطة لوحة الطلاب في students-dashboard/panels */
+const MASTERY_TONES: Record<MasteryBucketKey, Tone> = {
+  excellent: TONES.success,
+  veryGood: TONES.accent100,
+  good: TONES.accent70,
+  needsFollowUp: TONES.destructive,
+};
+
+/** المساحي بعرض كامل ثم الإتقان والحضور جنباً إلى جنب من lg، عموديان على الجوّال */
+function DashboardCharts({
+  students,
+  attendance,
+  wardsDaily,
 }: {
-  label: string;
-  value: number | null;
-  progress: number;
-  foot: React.ReactNode;
+  students: Student[];
+  attendance: Record<string, AttendanceSummary>;
+  wardsDaily: DailyPoint[];
 }) {
-  const animated = useCountUp(value ?? 0);
+  const wardsTotal = wardsDaily.reduce((sum, p) => sum + p.value, 0);
+  const mastery = masteryDistribution(students);
+  const totals = attendanceTotals(attendance);
+  const totalMarks = totals.present + totals.late + totals.excused + totals.absent;
+
   return (
-    <StatCard
-      label={label}
-      value={value === null ? "—" : animated.toLocaleString("en")}
-      meter={progress}
-      foot={foot}
-    />
+    <div className="space-y-4">
+      <Panel title="أوراد الحلقة اليومية (٣٠ يوماً)">
+        <AreaChart
+          points={wardsDaily}
+          ariaLabel={`أوراد الحلقة يومياً خلال آخر ٣٠ يوماً، الإجمالي ${wardsTotal} ورداً`}
+        />
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="توزيع الإتقان">
+          <Donut
+            total={mastery.total}
+            centerLabel="طالب"
+            ariaLabel={`توزيع الإتقان: ${mastery.buckets.map((b) => `${b.label} ${b.count}`).join("، ")}`}
+            slices={mastery.buckets.map((b) => ({
+              label: b.label,
+              value: b.count,
+              pct: b.pct,
+              tone: MASTERY_TONES[b.key],
+            }))}
+          />
+        </Panel>
+
+        <Panel title="الحضور (٣٠ يوماً)">
+          {totalMarks === 0 ? (
+            <PanelEmpty />
+          ) : (
+            <BarChart
+              ariaLabel={`الحضور خلال ٣٠ يوماً: حاضر ${totals.present}، متأخر ${totals.late}، مستأذن ${totals.excused}، غائب ${totals.absent}`}
+              bars={[
+                { label: "حاضر", value: totals.present, tone: TONES.success },
+                { label: "متأخر", value: totals.late, tone: TONES.accent100 },
+                { label: "مستأذن", value: totals.excused, tone: TONES.accent45 },
+                { label: "غائب", value: totals.absent, tone: TONES.destructive },
+              ]}
+            />
+          )}
+        </Panel>
+      </div>
+    </div>
   );
 }
 

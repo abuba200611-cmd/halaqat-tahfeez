@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge, Button } from "@/components/ui";
-import { EmptyState, Pill, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
+import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
 import { ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { LinkPanel } from "@/components/link-button";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { pageCount, studentJuzes } from "@/lib/pairing";
 import { juzLabel, juzToPages } from "@/lib/quran";
-import { avgMastery, computeStudentStats, masteredCount } from "@/lib/students-stats";
+import { avgMastery } from "@/lib/students-stats";
 import { StudentsPanels } from "@/components/students-dashboard/panels";
-import { Chip } from "@/components/students-dashboard/panel";
+import { AreaChart, Panel } from "@/components/charts";
+import type { DailyPoint } from "@/lib/chart-series";
 import { useStudents } from "@/lib/store";
 import type { AttendanceSummary } from "@/lib/attendance";
 import { STATUS_LABELS, type FeeStatus } from "@/lib/fees";
@@ -53,6 +54,8 @@ export default function StudentsPage() {
   const [isSupervisor, setIsSupervisor] = useState(false);
   const [parentsFor, setParentsFor] = useState<Student | null>(null);
   const [attendance, setAttendance] = useState<Record<string, AttendanceSummary>>({});
+  // أوراد الحلقة اليومية (مواصفة 003) — سلسلة الرسم المساحي أعلى اللوحات
+  const [wardsDaily, setWardsDaily] = useState<DailyPoint[]>([]);
   // حالة رسوم آخر فترة (قراءة فقط) — تظهر الخانة فقط إن فُعّلت الميزة لجامع الحلقة
   const [importEnabled, setImportEnabled] = useState(false);
   const [fees, setFees] = useState<Record<string, { status: FeeStatus; periodLabel: string }> | null>(null);
@@ -96,9 +99,17 @@ export default function StudentsPage() {
     let cancelled = false;
     fetch("/api/attendance/summary")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { summaries?: Record<string, AttendanceSummary> } | null) => {
-        if (!cancelled && data?.summaries) setAttendance(data.summaries);
-      })
+      .then(
+        (
+          data:
+            | { summaries?: Record<string, AttendanceSummary>; wardsDaily?: DailyPoint[] }
+            | null,
+        ) => {
+          if (cancelled) return;
+          if (data?.summaries) setAttendance(data.summaries);
+          if (data?.wardsDaily) setWardsDaily(data.wardsDaily);
+        },
+      )
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -178,15 +189,7 @@ export default function StudentsPage() {
     return [...list].sort((a, b) => pageCount(b) - pageCount(a));
   }, [students, query]);
 
-  const stats = useMemo(
-    () => computeStudentStats({ students, attendance, fees }),
-    [students, attendance, fees],
-  );
-  const mastered = useMemo(() => masteredCount(students), [students]);
-  const absentTotal = useMemo(
-    () => Object.values(attendance).reduce((sum, s) => sum + s.absent, 0),
-    [attendance],
-  );
+  const wardsTotal = useMemo(() => wardsDaily.reduce((sum, p) => sum + p.value, 0), [wardsDaily]);
 
   if (loading) {
     return (
@@ -334,30 +337,14 @@ export default function StudentsPage() {
       <section aria-labelledby="students-overview-title">
         <SectionTitle id="students-overview-title">نظرة عامة</SectionTitle>
         <div className="space-y-3 sm:space-y-4">
-          <div
-            className={`grid grid-cols-2 gap-3 sm:gap-4 ${
-              stats.feesOutstanding === null ? "lg:grid-cols-3" : "lg:grid-cols-4"
-            }`}
-          >
-            <StatCard label="عدد الطلاب" value={stats.total.toLocaleString("en")} />
-            <StatCard
-              label="متوسط الحضور (٣٠ يوماً)"
-              value={stats.avgAttendance === null ? "—" : `${stats.avgAttendance}٪`}
-              meter={stats.avgAttendance ?? undefined}
-              foot={absentTotal > 0 ? <Chip tone="destructive">غياب {absentTotal}</Chip> : undefined}
+          <Panel title="أوراد الحلقة اليومية (٣٠ يوماً)">
+            <AreaChart
+              points={wardsDaily}
+              ariaLabel={`أوراد الحلقة يومياً خلال آخر ٣٠ يوماً، الإجمالي ${wardsTotal} ورداً`}
             />
-            <StatCard
-              label="متوسط الإتقان"
-              value={stats.avgMastery === null ? "—" : `${stats.avgMastery}٪`}
-              meter={stats.avgMastery ?? undefined}
-              foot={mastered > 0 ? <Chip tone="success" arrow="up">{mastered} متقن</Chip> : undefined}
-            />
-            {stats.feesOutstanding !== null && (
-              <StatCard label="رسوم مستحقة" value={stats.feesOutstanding.toLocaleString("en")} />
-            )}
-          </div>
+          </Panel>
 
-          <StudentsPanels students={students} attendance={attendance} fees={fees} avgAttendance={stats.avgAttendance} />
+          <StudentsPanels students={students} attendance={attendance} fees={fees} />
         </div>
       </section>
 
