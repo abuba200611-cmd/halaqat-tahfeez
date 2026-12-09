@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
-import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
+import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { useApi, callApi } from "@/components/mosque/use-api";
 import { DISCIPLINE_COMMITTEE_NOTE_MAX, eventLabel, type DisciplineConfig } from "@/lib/discipline";
 import type { DisciplineEventRow, SuspensionRow } from "@/lib/discipline-db";
@@ -28,6 +30,7 @@ export default function MosqueDisciplinePage() {
   const mosqueId = Number(params.id);
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/discipline`} title="الانضباط والمتابعة">
+      <PageHeader title="الانضباط والمتابعة" subtitle="الإيقافات السارية وسجلّ أحداث الانضباط في الجامع." />
       <DisciplinePanel mosqueId={mosqueId} />
     </MosquePage>
   );
@@ -41,13 +44,13 @@ function DisciplinePanel({ mosqueId }: { mosqueId: number }) {
       <div className="flex flex-wrap gap-2">
         <Link
           href={`/mosque/${mosqueId}/discipline/settings`}
-          className="rounded-xl border border-border px-3 py-1.5 text-sm font-semibold hover:bg-muted"
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
         >
           إعدادات السُلّم
         </Link>
         <Link
           href={`/mosque/${mosqueId}/discipline/sheets`}
-          className="rounded-xl border border-border px-3 py-1.5 text-sm font-semibold hover:bg-muted"
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
         >
           كشوف المتابعة الشهرية
         </Link>
@@ -55,7 +58,8 @@ function DisciplinePanel({ mosqueId }: { mosqueId: number }) {
 
       <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="الانضباط والمتابعة" />
       {data && (
-        <>
+        <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
+          <div className="space-y-5 lg:col-span-2 lg:order-2">
           {data.criticalAlerts > 0 && (
             <Card className="border-accent/40 bg-accent/5 p-4">
               <p className="font-semibold text-accent-ink">🚨 {data.criticalAlerts} تنبيهاً حرجاً بانتظار الاطلاع</p>
@@ -69,34 +73,40 @@ function DisciplinePanel({ mosqueId }: { mosqueId: number }) {
           <DismissalForm mosqueId={mosqueId} onDone={reload} />
 
           {data.suspensions.length > 0 && (
-            <Card className="space-y-2 p-4">
-              <h2 className="font-semibold">الإيقافات السارية</h2>
-              <ul className="space-y-1 text-sm">
-                {data.suspensions.map((s) => (
-                  <li key={`${s.halaqahId}:${s.studentId}`} className="flex items-center justify-between gap-2">
-                    <span>
-                      {s.studentName} <span className="text-xs text-muted-foreground">— {s.halaqahName}</span>
-                    </span>
-                    <span className="tabular text-xs text-muted-foreground">حتى {s.until.slice(0, 10)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <section aria-labelledby="dis-suspensions">
+              <SectionTitle id="dis-suspensions">الإيقافات السارية</SectionTitle>
+              <Card>
+                <ul className="divide-y divide-border">
+                  {data.suspensions.map((s) => (
+                    <li key={`${s.halaqahId}:${s.studentId}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold">{s.studentName}</span>
+                        <span className="block text-xs text-muted-foreground">{s.halaqahName}</span>
+                      </span>
+                      <Badge tone="warn">حتى {s.until.slice(0, 10)}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </section>
           )}
+          </div>
 
-          <section className="space-y-3">
-            <h2 className="font-display text-lg font-bold">سجلّ الأحداث ({data.events.length})</h2>
+          <section aria-labelledby="dis-events" className="lg:col-span-3 lg:order-1">
+            <SectionTitle id="dis-events">{`سجلّ الأحداث (${data.events.length})`}</SectionTitle>
             {data.events.length === 0 ? (
               <Empty title="لا أحداث انضباط في الجامع بعد." />
             ) : (
-              <ul className="space-y-2">
-                {data.events.map((event) => (
-                  <EventRow key={event.id} mosqueId={mosqueId} event={event} onAck={reload} />
-                ))}
-              </ul>
+              <Card>
+                <ul className="divide-y divide-border">
+                  {data.events.map((event) => (
+                    <EventRow key={event.id} mosqueId={mosqueId} event={event} onAck={reload} />
+                  ))}
+                </ul>
+              </Card>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );
@@ -104,40 +114,42 @@ function DisciplinePanel({ mosqueId }: { mosqueId: number }) {
 
 function EventRow({ mosqueId, event, onAck }: { mosqueId: number; event: DisciplineEventRow; onAck: () => void }) {
   const [busy, setBusy] = useState(false);
+  const pending = event.kind === "admin_alert" && !event.acknowledgedAt;
   return (
-    <li>
-      <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-semibold">{event.studentName}</span>
-          <span className="text-xs text-muted-foreground">{event.halaqahName}</span>
-          <Badge tone={event.kind === "admin_alert" && !event.acknowledgedAt ? "warn" : "neutral"}>
-            {eventLabel(event.kind, event.level)}
-          </Badge>
-          <span className="text-xs text-muted-foreground">
-            {event.origin === "auto" ? "تلقائي" : "يدوي"} · {event.createdAt.slice(0, 10)}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          {event.kind === "dismissal" && <span className="text-xs text-destructive">مفصول</span>}
-          {event.acknowledgedAt ? (
-            <span className="text-xs text-success">مُستلم</span>
-          ) : (
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                await callApi(`/api/mosques/${mosqueId}/discipline/events/${event.id}`, "PATCH");
-                setBusy(false);
-                onAck();
-              }}
-            >
-              إقرار
-            </Button>
-          )}
-        </div>
-        {event.reason && <p className="w-full text-xs text-muted-foreground">{event.reason}</p>}
-      </Card>
+    <li className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2.5">
+      <span
+        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+          event.kind === "dismissal" ? "bg-destructive" : pending ? "bg-accent-ink" : "bg-border"
+        }`}
+        aria-hidden="true"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">{event.studentName}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {event.halaqahName} · {event.origin === "auto" ? "تلقائي" : "يدوي"} · <span className="tabular">{event.createdAt.slice(0, 10)}</span>
+        </p>
+        {event.reason && <p className="mt-0.5 text-xs text-muted-foreground">{event.reason}</p>}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Badge tone={pending ? "warn" : "neutral"}>{eventLabel(event.kind, event.level)}</Badge>
+        {event.kind === "dismissal" && <Badge tone="error">مفصول</Badge>}
+        {event.acknowledgedAt ? (
+          <Badge tone="good">مُستلم</Badge>
+        ) : (
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await callApi(`/api/mosques/${mosqueId}/discipline/events/${event.id}`, "PATCH");
+              setBusy(false);
+              onAck();
+            }}
+          >
+            إقرار
+          </Button>
+        )}
+      </div>
     </li>
   );
 }
@@ -188,21 +200,20 @@ function DismissalForm({ mosqueId, onDone }: { mosqueId: number; onDone: () => v
   }
 
   return (
+    <section aria-labelledby="dis-dismissal">
+    <SectionTitle id="dis-dismissal">فصل نهائي</SectionTitle>
     <Card className="space-y-3 p-4">
-      <div>
-        <h2 className="font-display text-lg font-bold">فصل نهائي</h2>
-        <p className="text-xs text-muted-foreground">
-          من إدارة الجامع فقط، بملاحظة لجنة إلزامية — الطالب يصير غير فعّال بلا استرجاع.
-        </p>
-      </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {done && <p className="text-sm text-success">{done}</p>}
-      <div className="grid gap-2 sm:grid-cols-3">
+      <p className="text-[13px] text-muted-foreground">
+        من إدارة الجامع فقط، بملاحظة لجنة إلزامية — الطالب يصير غير فعّال بلا استرجاع.
+      </p>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {done && <p role="status" className="text-sm text-success">{done}</p>}
+      <div className="grid gap-3">
         <select value={halaqahId} onChange={(e) => {
           setHalaqahId(e.target.value);
           setStudentId("");
           setStudents([]);
-        }} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm" aria-label="الحلقة">
+        }} className={inputClass} aria-label="الحلقة">
           <option value="">— الحلقة —</option>
           {(halaqat?.halaqahs ?? []).map((h) => (
             <option key={h.id} value={h.id}>
@@ -210,7 +221,7 @@ function DismissalForm({ mosqueId, onDone }: { mosqueId: number; onDone: () => v
             </option>
           ))}
         </select>
-        <select value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={!halaqahId} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm" aria-label="الطالب">
+        <select value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={!halaqahId} className={inputClass} aria-label="الطالب">
           <option value="">— الطالب —</option>
           {students.map((s) => (
             <option key={s.id} value={s.id}>
@@ -224,12 +235,13 @@ function DismissalForm({ mosqueId, onDone }: { mosqueId: number; onDone: () => v
           onChange={(e) => setNote(e.target.value)}
           placeholder="ملاحظة اللجنة (إلزامية)"
           aria-label="ملاحظة اللجنة"
-          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm"
+          className={inputClass}
         />
       </div>
       <Button onClick={submit} disabled={busy || !halaqahId || !studentId || note.trim().length < 10}>
         {busy ? "جارٍ التنفيذ…" : "تنفيذ الفصل"}
       </Button>
     </Card>
+    </section>
   );
 }

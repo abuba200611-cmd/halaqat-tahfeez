@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
+import { SectionTitle } from "@/components/ds";
 import type { Activity } from "@/lib/mosque/db";
 import type { TagKind } from "@/lib/mosque/archive";
 
@@ -88,10 +90,13 @@ function ArchiveList({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="أرشيف الأنشطة" subtitle="وثّق أنشطة الجامع بالصور وروابط الفيديو." />
+      <section aria-labelledby="arc-new">
+      <SectionTitle id="arc-new">نشاط جديد</SectionTitle>
       <Card className="p-4">
         <form onSubmit={create} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               عنوان النشاط
               <input
                 value={title}
@@ -102,7 +107,7 @@ function ArchiveList({ mosqueId }: { mosqueId: number }) {
                 className={`${inputClass} mt-1`}
               />
             </label>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               التاريخ
               <input
                 type="date"
@@ -113,7 +118,7 @@ function ArchiveList({ mosqueId }: { mosqueId: number }) {
               />
             </label>
           </div>
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             وصف (اختياري)
             <textarea
               value={description}
@@ -125,7 +130,7 @@ function ArchiveList({ mosqueId }: { mosqueId: number }) {
           </label>
           <div className="flex flex-wrap items-end gap-3">
             {tagGroups.length > 0 && (
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 وسم (اختياري)
                 <select value={tag} onChange={(e) => setTag(e.target.value)} className={`${inputClass} mt-1`}>
                   <option value="">بدون وسم</option>
@@ -148,6 +153,7 @@ function ArchiveList({ mosqueId }: { mosqueId: number }) {
         </form>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </Card>
+      </section>
 
       {data.activities.length > 0 && (
         <div className="flex flex-wrap gap-3">

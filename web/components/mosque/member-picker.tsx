@@ -148,7 +148,7 @@ export function MemberPicker({
         <button
           type="button"
           onClick={() => setShowFree(true)}
-          className="cursor-pointer text-xs text-accent-ink hover:underline"
+          className="inline-flex min-h-11 cursor-pointer items-center text-sm text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           + عضو جديد ليس طالباً (ولي أمر، متطوع…)
         </button>

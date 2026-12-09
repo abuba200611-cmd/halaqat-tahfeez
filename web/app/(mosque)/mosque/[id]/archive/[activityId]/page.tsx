@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { compressImage } from "@/components/mosque/image-compress";
@@ -42,7 +43,7 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
       <Empty
         title="النشاط غير موجود أو الميزة غير مفعّلة."
         action={
-          <Link href={`/mosque/${mosqueId}/archive`} className="text-sm text-accent-ink hover:underline">
+          <Link href={`/mosque/${mosqueId}/archive`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
             العودة للأرشيف
           </Link>
         }
@@ -126,34 +127,36 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
 
   return (
     <div className="space-y-5">
-      <Link href={`/mosque/${mosqueId}/archive`} className="text-sm text-accent-ink hover:underline">
+      <Link href={`/mosque/${mosqueId}/archive`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
         ← كل الأنشطة
       </Link>
 
-      <Card className="flex flex-wrap items-start justify-between gap-3 p-4">
-        <div className="min-w-0">
-          <h2 className="font-display text-xl font-bold">{activity.title}</h2>
-          <p className="tabular mt-1 text-sm text-muted-foreground">{activity.activityDate}</p>
+      <PageHeader
+        title={activity.title}
+        subtitle={activity.activityDate}
+        action={
+          <Button variant="danger" onClick={removeActivity}>
+            حذف النشاط
+          </Button>
+        }
+      />
+      {(activity.tagKind || activity.description) && (
+        <div className="space-y-2">
           {activity.tagKind && activity.tagName && (
-            <div className="mt-2">
-              <Badge>
-                {TAG_LABEL[activity.tagKind]}: {activity.tagName}
-              </Badge>
-            </div>
+            <Badge>
+              {TAG_LABEL[activity.tagKind]}: {activity.tagName}
+            </Badge>
           )}
-          {activity.description && <p className="mt-2 whitespace-pre-wrap text-sm">{activity.description}</p>}
+          {activity.description && <p className="whitespace-pre-wrap text-sm">{activity.description}</p>}
         </div>
-        <Button variant="danger" onClick={removeActivity}>
-          حذف النشاط
-        </Button>
-      </Card>
+      )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <Card className="space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold">الصور</h3>
+            <h2 className="text-[15px] font-semibold">الصور</h2>
             <Badge>{photos.length}</Badge>
           </div>
           <div>
@@ -169,7 +172,7 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
             />
             <label
               htmlFor="photo-input"
-              className={`inline-block cursor-pointer rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-primary-hover ${
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover ${
                 uploading ? "pointer-events-none opacity-50" : ""
               }`}
             >
@@ -213,7 +216,7 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
                   type="button"
                   onClick={() => removeMedia(photo)}
                   aria-label="حذف الصورة"
-                  className="absolute top-1.5 end-1.5 cursor-pointer rounded-full bg-black/60 px-2 py-0.5 text-xs text-white hover:bg-black/80"
+                  className="absolute top-1.5 end-1.5 inline-flex min-h-11 cursor-pointer items-center rounded-full bg-foreground/70 px-3 text-xs text-background hover:bg-foreground/85"
                 >
                   حذف
                 </button>
@@ -225,7 +228,7 @@ function ActivityDetail({ mosqueId, activityId }: { mosqueId: number; activityId
 
       <Card className="space-y-4 p-4">
         <div className="flex items-center gap-2">
-          <h3 className="font-semibold">الفيديو</h3>
+          <h2 className="text-[15px] font-semibold">الفيديو</h2>
           <Badge>{videos.length}</Badge>
         </div>
         <p className="text-xs text-muted-foreground">

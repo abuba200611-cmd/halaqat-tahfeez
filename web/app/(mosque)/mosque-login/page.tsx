@@ -9,7 +9,7 @@ import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@
 import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
 
 const field =
-  "mt-1 w-full rounded-xl border border-white/20 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
+  "mt-1 w-full rounded-xl border border-white/20 bg-white/5 min-h-12 px-4 py-3 pr-11 text-base text-white placeholder-white/35 outline-none transition-colors duration-200 focus-visible:border-white/40 focus-visible:bg-white/10";
 
 export default function MosqueLoginPage() {
   return (
@@ -100,7 +100,7 @@ function MosqueLoginInner() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/50 transition-colors duration-200 hover:text-white"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center text-white/50 transition-colors duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
               >
                 {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
@@ -129,7 +129,7 @@ function MosqueLoginInner() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold shadow-lg transition-shadow duration-200 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+            className="ink-press min-h-12 w-full cursor-pointer rounded-xl px-3 py-3 text-sm font-bold shadow-lg transition-shadow duration-200 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
             style={{ backgroundColor: "var(--color-secondary)", color: "var(--color-on-secondary)" }}
           >
             {busy ? "لحظة…" : "دخول"}

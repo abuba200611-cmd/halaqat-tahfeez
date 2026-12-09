@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { useApi } from "@/components/mosque/use-api";
 import { PERIOD_CHOICES, periodLabel, type PeriodChoice } from "@/lib/mosque/report-periods";
@@ -59,6 +61,7 @@ export default function ReportsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/reports`} title="التقارير">
+      <PageHeader title="التقارير" subtitle="مؤشرات الفترة وترتيب الأسر والطلاب والحلقات، مع طباعة وتصدير CSV." />
       <ReportsSection mosqueId={mosqueId} />
     </MosquePage>
   );
@@ -80,7 +83,7 @@ function ReportsSection({ mosqueId }: { mosqueId: number }) {
   return (
     <div className="space-y-5">
       <Card className="flex flex-wrap items-end gap-3 p-4 print:hidden">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] text-muted-foreground">
           الفترة
           <select
             value={choice}
@@ -96,11 +99,11 @@ function ReportsSection({ mosqueId }: { mosqueId: number }) {
         </label>
         {choice === "custom" && (
           <>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] text-muted-foreground">
               من
               <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${inputClass} tabular mt-1`} />
             </label>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] text-muted-foreground">
               إلى
               <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${inputClass} tabular mt-1`} />
             </label>
@@ -133,7 +136,7 @@ function ReportBody({ data }: { data: ReportData }) {
     <div className="space-y-5">
       {/* رأس التقرير — يظهر عند الطباعة */}
       <div className="print:mb-4 print:border-b print:border-border print:pb-3">
-        <h2 className="font-display text-xl font-bold">{data.mosque.name}</h2>
+        <h2 className="text-base font-semibold">{data.mosque.name}</h2>
         <p className="text-sm text-muted-foreground">
           تقرير الفترة: {periodLabel(data.period)}
           <span className="tabular"> ({data.period.from} — {data.period.to})</span>
@@ -189,9 +192,36 @@ function ReportBody({ data }: { data: ReportData }) {
           title="الحلقات"
           filename="report-halaqat.csv"
           headers={["الحلقة", "المعلّم", "الطلاب النشطون", "متوسط الإتقان", "إجمالي المحفوظ", "الحضور", "وردات معتمدة", "الخطة على المسار", "التسميعات"]}
+          mobileRows={
+            data.halaqat.length === 0 ? null : (
+              <ul className="divide-y divide-border">
+                {data.halaqat.map((halaqah) => (
+                  <li key={halaqah.name} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 font-semibold">{halaqah.name}</p>
+                      {halaqah.activeStudents === null ? (
+                        <Badge tone="warn">غير متاح</Badge>
+                      ) : (
+                        <Badge>{halaqah.activeStudents} طالباً</Badge>
+                      )}
+                    </div>
+                    <p className="text-[13px] text-muted-foreground">{halaqah.teacher}</p>
+                    <dl className="tabular grid grid-cols-2 gap-x-3 gap-y-1 text-[13px]">
+                      <div className="flex justify-between gap-2"><dt className="text-muted-foreground">الإتقان</dt><dd>{halaqah.avgMastery === null ? "—" : `${halaqah.avgMastery}٪`}</dd></div>
+                      <div className="flex justify-between gap-2"><dt className="text-muted-foreground">المحفوظ</dt><dd>{halaqah.totalPages ?? "—"}</dd></div>
+                      <div className="flex justify-between gap-2"><dt className="text-muted-foreground">الحضور</dt><dd>{halaqah.metrics?.attendanceRate == null ? "—" : `${Math.round(halaqah.metrics.attendanceRate)}٪`}</dd></div>
+                      <div className="flex justify-between gap-2"><dt className="text-muted-foreground">وردات</dt><dd>{halaqah.metrics ? halaqah.metrics.wardsApproved : "—"}</dd></div>
+                      <div className="flex justify-between gap-2"><dt className="text-muted-foreground">الخطة</dt><dd>{halaqah.metrics?.planOnTrackRatio == null ? "—" : `${Math.round(halaqah.metrics.planOnTrackRatio * 100)}٪`}</dd></div>
+                      <div className="flex justify-between gap-2"><dt className="text-muted-foreground">تسميعات</dt><dd>{halaqah.metrics ? halaqah.metrics.recitationsCount : "—"}</dd></div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
         >
           {data.halaqat.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">لا حلقات بعد.</p>
+            <tr><td colSpan={9} className="px-2 py-4 text-center text-sm text-muted-foreground">لا حلقات بعد.</td></tr>
           ) : (
             data.halaqat.map((halaqah) => (
               <tr key={halaqah.name} className="border-b border-border/60 last:border-0">
@@ -233,7 +263,7 @@ function ReportBody({ data }: { data: ReportData }) {
       {enabled.badges ? (
         <TableCard title="الأوسمة الممنوحة" filename="report-badges.csv" headers={["الوسام", "مرات المنح"]}>
           {data.badges.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">لا أوسمة ممنوحة في هذه الفترة.</p>
+            <tr><td colSpan={2} className="px-2 py-4 text-center text-sm text-muted-foreground">لا أوسمة ممنوحة في هذه الفترة.</td></tr>
           ) : (
             data.badges.map((badge) => (
               <tr key={badge.name} className="border-b border-border/60 last:border-0">
@@ -259,12 +289,16 @@ function TableCard({
   filename,
   headers,
   children,
+  mobileRows,
 }: {
   title: string;
   filename: string;
   headers: string[];
   children: React.ReactNode;
+  /** عرض صفوف مكدّسة للجوال (<768px) بدل الجدول العريض؛ الجدول يبقى بالـDOM للتصدير */
+  mobileRows?: React.ReactNode;
 }) {
+  const titleId = `rep-${filename.replace(/[^a-z0-9]+/gi, "-")}`;
   function tableRows() {
     const table = document.querySelector<HTMLTableElement>(`table[data-csv-filename="${filename}"]`);
     return Array.from(table?.querySelectorAll("tbody tr") ?? []).map((row) =>
@@ -273,26 +307,31 @@ function TableCard({
   }
 
   return (
-    <Card className="overflow-x-auto p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
-        <Button variant="ghost" className="!px-3 !py-1 text-xs print:hidden" onClick={() => exportCsv(filename, headers, tableRows())}>
+    <section aria-labelledby={titleId}>
+      <div className="flex items-center justify-between gap-2">
+        <SectionTitle id={titleId}>{title}</SectionTitle>
+        <Button variant="ghost" className="mb-2.5 !min-h-11 !px-3 text-xs print:hidden" onClick={() => exportCsv(filename, headers, tableRows())}>
           تصدير CSV
         </Button>
       </div>
-      <table className="w-full text-sm" data-csv-filename={filename}>
-        <thead>
-          <tr className="border-b border-border text-xs text-muted-foreground">
-            {headers.map((header) => (
-              <th key={header} className="px-2 py-2 text-start font-medium">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </Card>
+      <Card className="p-4">
+        {mobileRows && <div className="md:hidden print:hidden">{mobileRows}</div>}
+        <div className={mobileRows ? "hidden overflow-x-auto md:block print:block" : "overflow-x-auto"}>
+          <table className="w-full text-sm" data-csv-filename={filename}>
+            <thead>
+              <tr className="border-b border-border text-xs text-muted-foreground">
+                {headers.map((header) => (
+                  <th key={header} className="px-2 py-2 text-start font-medium">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>{children}</tbody>
+          </table>
+        </div>
+      </Card>
+    </section>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { ScheduleGrid } from "@/components/mosque/schedule-grid";
 import { callApi, useApi } from "@/components/mosque/use-api";
@@ -61,6 +62,7 @@ function ScheduleSection({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="الجدول الأسبوعي" subtitle="برامج الجامع موزّعة على أيام الأسبوع وفتراته." />
       <PublicLinkCard mosqueId={mosqueId} />
 
       {data.slots.length === 0 && !draft ? (
@@ -118,7 +120,7 @@ function PublicLinkCard({ mosqueId }: { mosqueId: number }) {
           dir="ltr"
           value={link}
           onFocus={(e) => e.currentTarget.select()}
-          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground"
+          className="min-h-12 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-muted-foreground"
         />
         <Button onClick={copy} className="shrink-0">
           {copied ? "نُسخ ✓" : "نسخ"}
@@ -191,18 +193,18 @@ function SlotModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
       <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-semibold">{local.id === null ? "خانة جديدة" : "تعديل الخانة"}</h3>
-          <button type="button" onClick={onClose} className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+          <h2 className="text-[15px] font-semibold">{local.id === null ? "خانة جديدة" : "تعديل الخانة"}</h2>
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm text-muted-foreground hover:text-foreground">
             إغلاق
           </button>
         </div>
 
         <form onSubmit={save} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               اليوم
               <select
                 value={local.dayOfWeek}
@@ -216,7 +218,7 @@ function SlotModal({
                 ))}
               </select>
             </label>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               الفترة
               <select
                 value={local.period}
@@ -232,7 +234,7 @@ function SlotModal({
             </label>
           </div>
 
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             العنوان
             <input
               value={local.title}
@@ -245,7 +247,7 @@ function SlotModal({
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               وقت البداية (اختياري)
               <input
                 type="time"
@@ -254,7 +256,7 @@ function SlotModal({
                 className={`${inputClass} tabular mt-1`}
               />
             </label>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               نوع البرنامج
               <select
                 value={local.programKind}
@@ -271,7 +273,7 @@ function SlotModal({
           </div>
 
           {REF_KINDS.includes(local.programKind) && (
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               الربط ({programKindLabel(local.programKind)} من الجامع — اختياري)
               {refOptions.length === 0 ? (
                 <p className="mt-1 rounded-xl bg-muted px-3 py-2 text-xs">
@@ -294,7 +296,7 @@ function SlotModal({
             </label>
           )}
 
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             المكان (اختياري)
             <input
               value={local.location}
@@ -305,7 +307,7 @@ function SlotModal({
             />
           </label>
 
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             ملاحظات (اختياري)
             <textarea
               value={local.notes}

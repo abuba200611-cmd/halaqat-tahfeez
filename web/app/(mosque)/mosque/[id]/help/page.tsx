@@ -27,7 +27,7 @@ export default function MosqueHelpPage() {
           },
           {
             title: "فعّل مزايا الجامع",
-            hint: "الرسوم والانضباط والاختبارات وغيرها — تشغَّل وتوقَف من الإعدادات.",
+            hint: "الرسوم والانضباط وغيرها — تشغَّل وتوقَف من الإعدادات.",
             cta: { label: "الإعدادات", href: `/mosque/${mosqueId}/settings` },
           },
           {

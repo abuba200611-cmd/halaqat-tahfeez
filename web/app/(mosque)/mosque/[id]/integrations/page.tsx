@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 
@@ -45,34 +47,37 @@ export default function MosqueIntegrationsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/integrations`} title="التكاملات وواجهة البرمجة">
+      <PageHeader title="التكاملات وواجهة البرمجة" subtitle="مفاتيح قراءة فقط وويب هوكس وتصدير CSV." />
       {!data && <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="التكاملات وواجهة البرمجة" />}
       {data && (
         <div className="space-y-5">
           <p className="text-xs text-muted-foreground">
             واجهة قراءة فقط مقيّدة بجامعك. لا يظهر أي مفتاح أو سرّ مرة ثانية بعد إنشائه — احفظه فوراً.
           </p>
-          <KeysCard base={base} data={data} onChanged={reload} />
-          <WebhooksCard base={base} data={data} onChanged={reload} />
-          <Card className="space-y-3 p-4">
-            <h2 className="font-display text-lg font-bold">تصدير CSV</h2>
-            <div className="flex flex-wrap gap-2">
+          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+            <KeysCard base={base} data={data} onChanged={reload} />
+            <WebhooksCard base={base} data={data} onChanged={reload} />
+          </div>
+          <section aria-labelledby="int-export">
+            <SectionTitle id="int-export">تصدير CSV</SectionTitle>
+            <Card className="flex flex-wrap gap-2 p-4">
               {EXPORTS.map((e) => (
                 <a
                   key={e.kind}
                   href={`${base}/export/${e.kind}`}
-                  className="rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium hover:bg-muted"
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-muted"
                 >
                   {e.label}
                 </a>
               ))}
-            </div>
-          </Card>
-          <section className="space-y-3">
-            <h2 className="font-display text-lg font-bold">الموصّلات</h2>
+            </Card>
+          </section>
+          <section aria-labelledby="int-connectors">
+            <SectionTitle id="int-connectors">الموصّلات</SectionTitle>
             <div className="grid gap-3 sm:grid-cols-3">
               {data.connectors.map((c) => (
                 <Card key={c.key} className="space-y-2 p-4">
-                  <h3 className="font-semibold">
+                  <h3 className="text-base font-semibold">
                     {c.nameAr} <span className="text-xs text-muted-foreground" dir="ltr">{c.nameEn}</span>
                   </h3>
                   <p className="text-xs text-muted-foreground">{c.descriptionAr}</p>
@@ -120,11 +125,12 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
   const label = (scope: string) => data.scopes.find((s) => s.key === scope)?.label ?? scope;
 
   return (
+    <section aria-labelledby="int-keys">
+    <SectionTitle id="int-keys">مفاتيح API</SectionTitle>
     <Card className="space-y-3 p-4">
-      <h2 className="font-display text-lg font-bold">مفاتيح API</h2>
       <form onSubmit={create} className="space-y-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted-foreground">اسم المفتاح</span>
+          <span className="mb-1 block text-[13px] text-muted-foreground">اسم المفتاح</span>
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} className={inputClass} />
         </label>
         <fieldset>
@@ -133,7 +139,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
             {data.scopes.map((s) => (
               <label
                 key={s.key}
-                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${
                   picked.includes(s.key) ? "border-primary bg-primary/10" : "border-border bg-surface"
                 }`}
               >
@@ -147,7 +153,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
             ))}
           </div>
         </fieldset>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={busy || picked.length === 0}>
           {busy ? "لحظة…" : "إنشاء مفتاح"}
         </Button>
@@ -175,7 +181,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
       ) : (
         <ul className="divide-y divide-border">
           {data.keys.map((key) => (
-            <li key={key.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <li key={key.id} className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span className="min-w-0">
                 <span className="block font-semibold">{key.name}</span>
                 <span className="block text-xs text-muted-foreground">
@@ -189,7 +195,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
                 <button
                   type="button"
                   onClick={() => revoke(key)}
-                  className="cursor-pointer rounded-lg px-2 py-1 text-xs text-destructive hover:bg-muted"
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-destructive hover:bg-muted"
                 >
                   سحب
                 </button>
@@ -199,6 +205,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
         </ul>
       )}
     </Card>
+    </section>
   );
 }
 
@@ -249,14 +256,15 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
   }
 
   return (
+    <section aria-labelledby="int-webhooks">
+    <SectionTitle id="int-webhooks">ويب هوكس</SectionTitle>
     <Card className="space-y-3 p-4">
-      <h2 className="font-display text-lg font-bold">ويب هوكس</h2>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         رابط https عام فقط. كل طلب يحمل توقيع <span dir="ltr">X-Salam-Signature</span> للتحقق منه (راجع docs/API.md).
       </p>
       <form onSubmit={create} className="space-y-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted-foreground">الرابط</span>
+          <span className="mb-1 block text-[13px] text-muted-foreground">الرابط</span>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -273,7 +281,7 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
             {data.events.map((ev) => (
               <label
                 key={ev}
-                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${
                   events.includes(ev) ? "border-primary bg-primary/10" : "border-border bg-surface"
                 }`}
               >
@@ -291,8 +299,8 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
           {busy ? "لحظة…" : "إضافة نقطة"}
         </Button>
       </form>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {message && <p className="text-sm text-success">{message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {message && <p role="status" className="text-sm text-success">{message}</p>}
 
       {secret && (
         <div role="status" className="space-y-2 rounded-xl border border-border bg-muted p-3">
@@ -331,7 +339,7 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
                     key={a.label}
                     type="button"
                     onClick={a.fn}
-                    className="cursor-pointer rounded-lg px-2 py-1 text-xs text-accent-ink hover:bg-muted"
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-accent-ink hover:bg-muted"
                   >
                     {a.label}
                   </button>
@@ -342,5 +350,6 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
         </ul>
       )}
     </Card>
+    </section>
   );
 }

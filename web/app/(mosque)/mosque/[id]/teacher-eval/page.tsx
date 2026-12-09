@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import {
@@ -57,11 +59,12 @@ export default function MosqueTeacherEvalPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/teacher-eval`} title="تقييم المعلّمين والحوافز">
+      <PageHeader title="تقييم المعلّمين والحوافز" subtitle="تقييم دوري للمعلّمين وتقرير الحوافز، للعرض فقط." />
       <ApiState loading={loading && !data} status={status} mosqueId={mosqueId} featureName="تقييم المعلّمين والحوافز" />
       <div className="space-y-5">
         <Card className="flex flex-wrap items-end gap-3 p-4">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">العام الدراسي (هجري)</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">العام الدراسي (هجري)</span>
             <input
               value={year}
               onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
@@ -71,7 +74,7 @@ export default function MosqueTeacherEvalPage() {
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">الفترة</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">الفترة</span>
             <select value={term} onChange={(e) => setTerm(e.target.value as EvalTerm)} className={inputClass}>
               {(Object.keys(TERM_LABELS) as EvalTerm[]).map((t) => (
                 <option key={t} value={t}>
@@ -89,49 +92,65 @@ export default function MosqueTeacherEvalPage() {
 
         {data && (
           <>
-            <section className="space-y-2">
-              <h2 className="font-display text-lg font-bold">المعلّمون</h2>
+            <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
+            <div className="space-y-5 lg:col-span-3">
+            <section aria-labelledby="te-teachers">
+              <SectionTitle id="te-teachers">المعلّمون</SectionTitle>
               {data.teachers.length === 0 ? (
                 <Empty title="لا معلّمين فعّالين في حلقات هذا الجامع." />
               ) : (
-                data.teachers.map((t) => (
-                  <Card key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      <p className="font-semibold">{t.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {t.halaqahName} · {t.role === "assistant" ? "مساعد" : "مشرف"}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {t.evaluation === null ? (
-                        <Badge>لم يُقيَّم</Badge>
-                      ) : t.evaluation.totalPct === null ? (
-                        <Badge tone="warn">تقييم ناقص</Badge>
-                      ) : (
-                        <>
-                          <Badge tone="good">{t.evaluation.totalPct}%</Badge>
-                          {t.evaluation.recommendation && (
-                            <Badge tone={REC_TONE[t.evaluation.recommendation]}>
-                              {RECOMMENDATION_LABELS[t.evaluation.recommendation]}
-                            </Badge>
+                <Card>
+                  <ul className="divide-y divide-border">
+                    {data.teachers.map((t) => (
+                      <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full ${t.evaluation === null ? "bg-border" : t.evaluation.totalPct === null ? "bg-accent-ink" : "bg-success"}`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold">{t.name}</p>
+                            <p className="text-[13px] text-muted-foreground">
+                              {t.halaqahName} · {t.role === "assistant" ? "مساعد" : "مشرف"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {t.evaluation === null ? (
+                            <Badge>لم يُقيَّم</Badge>
+                          ) : t.evaluation.totalPct === null ? (
+                            <Badge tone="warn">تقييم ناقص</Badge>
+                          ) : (
+                            <>
+                              <Badge tone="good">{t.evaluation.totalPct}%</Badge>
+                              {t.evaluation.recommendation && (
+                                <Badge tone={REC_TONE[t.evaluation.recommendation]}>
+                                  {RECOMMENDATION_LABELS[t.evaluation.recommendation]}
+                                </Badge>
+                              )}
+                            </>
                           )}
-                        </>
-                      )}
-                      <Link
-                        href={`/mosque/${mosqueId}/teacher-eval/${t.id}?year=${data.period.year}&term=${data.period.term}`}
-                        className="rounded-xl border border-border px-3 py-1.5 text-sm font-semibold hover:bg-muted"
-                      >
-                        {t.evaluation ? "فتح التقييم" : "تقييم"}
-                      </Link>
-                    </div>
-                  </Card>
-                ))
+                          <Link
+                            href={`/mosque/${mosqueId}/teacher-eval/${t.id}?year=${data.period.year}&term=${data.period.term}`}
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
+                          >
+                            {t.evaluation ? "فتح التقييم" : "تقييم"}
+                          </Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
               )}
             </section>
 
             <IncentivesSection data={data} />
+            </div>
 
-            <SettingsCard mosqueId={mosqueId} initial={data.config} onSaved={reload} />
+            <div className="lg:col-span-2">
+              <SettingsCard mosqueId={mosqueId} initial={data.config} onSaved={reload} />
+            </div>
+            </div>
           </>
         )}
       </div>
@@ -146,9 +165,9 @@ function money(n: number, currency: string): string {
 function IncentivesSection({ data }: { data: ListData }) {
   const currency = data.config.incentives.currency;
   return (
-    <section className="space-y-2">
-      <h2 className="font-display text-lg font-bold">تقرير الحوافز</h2>
-      <p className="text-xs text-muted-foreground">
+    <section aria-labelledby="te-incentives" className="space-y-3">
+      <SectionTitle id="te-incentives">تقرير الحوافز</SectionTitle>
+      <p className="-mt-1 text-[13px] text-muted-foreground">
         محسوب من الاختبارات المجتازة بالفترة (الجزء بسعره، والختم بسعره وحده) — للعرض فقط، لا تُنفَّذ مدفوعات من هنا.
       </p>
       {data.incentives.halaqat.every((h) => h.report.lines.length === 0) ? (
@@ -161,7 +180,7 @@ function IncentivesSection({ data }: { data: ListData }) {
               <Card key={h.halaqahId} className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">
-                    {h.halaqahName} <span className="text-xs font-normal text-muted-foreground">{h.teacherNames}</span>
+                    {h.halaqahName} <span className="text-[13px] font-normal text-muted-foreground">{h.teacherNames}</span>
                   </p>
                   <p className="tabular text-xs text-muted-foreground">
                     حافز المعلّم (للحلقة): {money(h.report.teacherTotal, currency)}
@@ -171,19 +190,19 @@ function IncentivesSection({ data }: { data: ListData }) {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-right text-xs text-muted-foreground">
-                        <th className="py-1 font-medium">الطالب</th>
-                        <th className="py-1 font-medium">أجزاء</th>
-                        <th className="py-1 font-medium">ختم</th>
-                        <th className="py-1 font-medium">حافز الطالب</th>
+                        <th className="px-1 py-2 font-medium">الطالب</th>
+                        <th className="px-1 py-2 font-medium">أجزاء</th>
+                        <th className="px-1 py-2 font-medium">ختم</th>
+                        <th className="px-1 py-2 font-medium">حافز الطالب</th>
                       </tr>
                     </thead>
                     <tbody>
                       {h.report.lines.map((l) => (
                         <tr key={l.studentId} className="border-t border-border">
-                          <td className="py-1">{l.studentName}</td>
-                          <td className="tabular py-1">{l.juz}</td>
-                          <td className="tabular py-1">{l.khatm}</td>
-                          <td className="tabular py-1">{money(l.studentAmount, currency)}</td>
+                          <td className="px-1 py-2">{l.studentName}</td>
+                          <td className="tabular px-1 py-2">{l.juz}</td>
+                          <td className="tabular px-1 py-2">{l.khatm}</td>
+                          <td className="tabular px-1 py-2">{money(l.studentAmount, currency)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -249,13 +268,14 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
   }
 
   return (
+    <section aria-labelledby="te-settings">
+    <div className="flex items-center justify-between gap-2">
+      <SectionTitle id="te-settings">إعدادات التقييم والحوافز</SectionTitle>
+      <Button variant="ghost" type="button" className="mb-2.5" onClick={() => setConfig(DEFAULT_TEACHER_EVAL_CONFIG)}>
+        الافتراضيات
+      </Button>
+    </div>
     <Card className="space-y-4 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-bold">إعدادات التقييم والحوافز</h2>
-        <Button variant="ghost" type="button" onClick={() => setConfig(DEFAULT_TEACHER_EVAL_CONFIG)}>
-          الافتراضيات
-        </Button>
-      </div>
 
       <div className="space-y-2">
         <p className="text-sm font-semibold">
@@ -274,7 +294,7 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
             />
             <button
               type="button"
-              className="cursor-pointer rounded-lg px-2 py-1 text-xs text-destructive hover:bg-muted disabled:opacity-40"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-destructive hover:bg-muted disabled:opacity-40"
               disabled={config.criteria.length <= 1}
               onClick={() => setConfig((prev) => ({ ...prev, criteria: prev.criteria.filter((_, i) => i !== index) }))}
             >
@@ -296,7 +316,7 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3">
         {NUM_FIELDS.map((field) => (
           <label key={`${field.section}.${field.key}`} className="block text-sm">
             <span className="mb-1 block">{field.label}</span>
@@ -330,7 +350,7 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
 
       <div className="space-y-2">
         <p className="text-sm font-semibold">مبالغ الحوافز</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {RATE_FIELDS.map((field) => (
             <label key={field.key} className="block text-sm">
               <span className="mb-1 block">{field.label}</span>
@@ -358,11 +378,12 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
         </div>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {saved && <p className="text-sm text-success">حُفظت الإعدادات.</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {saved && <p role="status" className="text-sm text-success">حُفظت الإعدادات.</p>}
       <Button type="button" disabled={busy} onClick={save}>
         {busy ? "لحظة…" : "حفظ الإعدادات"}
       </Button>
     </Card>
+    </section>
   );
 }

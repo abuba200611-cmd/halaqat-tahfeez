@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
+import { SectionTitle } from "@/components/ds";
 import type { Family } from "@/lib/mosque/db";
 
 /** أسر الجامع: قائمة بعدد الأفراد + إنشاء أسرة جديدة */
@@ -46,9 +48,12 @@ function FamiliesList({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="الأسر" subtitle="أنشئ أسر الجامع وأضف أفرادها لتُقيَّم أسبوعياً." />
+      <section aria-labelledby="fam-new">
+      <SectionTitle id="fam-new">أسرة جديدة</SectionTitle>
       <Card className="p-4">
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             اسم الأسرة
             <input
               value={name}
@@ -59,7 +64,7 @@ function FamiliesList({ mosqueId }: { mosqueId: number }) {
               className={`${inputClass} mt-1`}
             />
           </label>
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             رئيس الأسرة (اختياري)
             <input
               value={leaderName}
@@ -74,6 +79,7 @@ function FamiliesList({ mosqueId }: { mosqueId: number }) {
         </form>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </Card>
+      </section>
 
       {data.families.length === 0 ? (
         <Empty title="لا توجد أسر بعد — أضف أول أسرة من النموذج أعلاه." />

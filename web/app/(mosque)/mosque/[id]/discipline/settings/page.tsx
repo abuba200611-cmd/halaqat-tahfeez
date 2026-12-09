@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button, Card } from "@/components/mosque/ui";
+import { SectionTitle, Switch } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { useApi, callApi } from "@/components/mosque/use-api";
 import { DEFAULT_DISCIPLINE_CONFIG, DISCIPLINE_NOTE_MAX, type DisciplineConfig } from "@/lib/discipline";
@@ -38,6 +40,7 @@ export default function DisciplineSettingsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/discipline/settings`} title="إعدادات الانضباط">
+      <PageHeader title="إعدادات الانضباط" subtitle="سُلّم الغياب والمخالفات التي يعتمد عليها الجامع." />
       <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="الانضباط والمتابعة" />
       {data && <SettingsForm mosqueId={mosqueId} initial={data.config} onSaved={reload} />}
     </MosquePage>
@@ -89,8 +92,8 @@ function SettingsForm({
 
   return (
     <div className="space-y-5">
-      <Card className="flex items-center justify-between gap-3 p-4">
-        <p className="text-xs text-muted-foreground">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <p className="min-w-0 flex-1 text-[13px] text-muted-foreground">
           عتبات سُلّمي الغياب والمخالفات — تُطبَّق على هذا الجامع فقط، والإعداد الغائب يعود للافتراضي.
         </p>
         <Button variant="ghost" onClick={resetDefaults}>
@@ -98,12 +101,14 @@ function SettingsForm({
         </Button>
       </Card>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {saved && <p className="text-sm text-success">حُفظت الإعدادات.</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {saved && <p role="status" className="text-sm text-success">حُفظت الإعدادات.</p>}
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">سُلّم الغياب</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <section aria-labelledby="ds-absence">
+        <SectionTitle id="ds-absence">سُلّم الغياب</SectionTitle>
+        <Card className="space-y-3 p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {ABSENCE_FIELDS.map((field) => (
             <label key={field.key} className="block text-sm">
               <span className="mb-1 block">{field.label}</span>
@@ -119,22 +124,23 @@ function SettingsForm({
             </label>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+        <div className="flex items-center gap-3">
+          <Switch
             checked={config.absence.defaultPresent}
-            onChange={(e) => setConfig((p) => ({ ...p, absence: { ...p.absence, defaultPresent: e.target.checked } }))}
-            className="h-4 w-4"
+            onCheckedChange={(next) => setConfig((p) => ({ ...p, absence: { ...p.absence, defaultPresent: next } }))}
+            aria-labelledby="ds-default-present"
           />
-          <span>
+          <span id="ds-default-present" className="text-sm">
             نمط «حاضر افتراضياً» — كل طالب بلا تحديد في يوم اجتماع يُعدّ حاضراً بالملخّصات (لا يمسّ قرارات الغياب المخزَّنة)
           </span>
-        </label>
-      </Card>
+        </div>
+        </Card>
+      </section>
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">سُلّم المخالفات</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section aria-labelledby="ds-viol">
+        <SectionTitle id="ds-viol">سُلّم المخالفات</SectionTitle>
+        <Card className="space-y-3 p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {VIOLATION_FIELDS.map((field) => (
             <label key={field.key} className="block text-sm">
               <span className="mb-1 block">{field.label}</span>
@@ -168,7 +174,9 @@ function SettingsForm({
             الافتراضي: {DEFAULT_DISCIPLINE_CONFIG.violations.categories.join("، ")}
           </span>
         </label>
-      </Card>
+        </Card>
+      </section>
+      </div>
 
       <Button onClick={save} disabled={busy}>
         {busy ? "جارٍ الحفظ…" : "حفظ الإعدادات"}

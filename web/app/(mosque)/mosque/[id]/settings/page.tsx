@@ -6,8 +6,8 @@ import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { DashboardShell } from "@/components/mosque/shell";
 import { mosqueNavItems } from "@/components/mosque/mosque-nav";
-import { SettingsIcon } from "@/components/mosque/icons";
-import { Switch } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
+import { SectionTitle, Switch } from "@/components/ds";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { DataDeletionCard } from "@/components/data-deletion-card";
@@ -138,51 +138,49 @@ export default function MosqueSettingsPage() {
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
     >
-      <div className="space-y-5">
-        <Card className="flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <SettingsIcon className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-semibold">مزايا الجامع</p>
-            <p className="text-xs text-muted-foreground">
-              شغّل ما تحتاجه وعرّض الباقي — التغيير يطبّق على هذا الجامع فقط.
-            </p>
+      <div className="mx-auto w-full max-w-5xl space-y-5">
+        <PageHeader
+          title="الإعدادات"
+          subtitle="شغّل ما تحتاجه وعرّض الباقي — التغيير يطبّق على هذا الجامع فقط."
+          action={
             <Link
               href={`/mosque/${mosqueId}/help`}
-              className="mt-1 block text-xs font-semibold text-accent-ink underline"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline"
             >
               كيف أستخدم المنصة؟
             </Link>
-          </div>
-        </Card>
+          }
+        />
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        {ready === null ? (
-          <Empty title="جارٍ تحميل المزايا…" />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {ready.map((feature) => (
-              <FeatureCard
-                key={feature.key}
-                feature={feature}
-                busy={busyKey === feature.key}
-                onToggle={() => toggle(feature)}
-              />
-            ))}
-          </div>
-        )}
+        <section aria-labelledby="features-title">
+          <SectionTitle id="features-title">مزايا الجامع</SectionTitle>
+          {ready === null ? (
+            <Empty title="جارٍ تحميل المزايا…" />
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {ready.map((feature) => (
+                <FeatureCard
+                  key={feature.key}
+                  feature={feature}
+                  busy={busyKey === feature.key}
+                  onToggle={() => toggle(feature)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
 
         {soon !== null && soon.length > 0 && (
-          <div>
-            <h2 className="mb-3 font-display text-lg font-bold">قريباً</h2>
+          <section aria-labelledby="soon-title">
+            <SectionTitle id="soon-title">قريباً</SectionTitle>
             <div className="grid gap-3 sm:grid-cols-2">
               {soon.map((feature) => (
                 <FeatureCard key={feature.key} feature={feature} busy={false} onToggle={() => undefined} />
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {reviewTracksFeature && (
@@ -364,7 +362,7 @@ function ReviewTracksCard({
                 ["swapped", "المجاورة للحفظ = الصغرى، والباقي = الكبرى"],
               ] as const
             ).map(([value, label]) => (
-              <label key={value} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
                 <input
                   type="radio"
                   name={`review-track-naming-${mosqueId}`}
@@ -383,7 +381,7 @@ function ReviewTracksCard({
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           {saved && <p role="status" className="text-sm text-success">حُفظت الإعدادات.</p>}
 
-          <Button onClick={save} disabled={saving} className="text-xs">
+          <Button onClick={save} disabled={saving}>
             {saving ? "جارٍ الحفظ…" : "حفظ الإعدادات"}
           </Button>
         </div>

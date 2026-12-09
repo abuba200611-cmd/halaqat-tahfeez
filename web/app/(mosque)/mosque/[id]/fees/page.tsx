@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import {
@@ -74,73 +76,80 @@ export default function MosqueFeesPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/fees`} title="الرسوم والاشتراكات">
+      <PageHeader title="الرسوم والاشتراكات" subtitle="سجل يدوي للرسوم والدفعات، وتُسجَّل الدفعة بعد استلامها فعلياً." />
       {!data && <ApiState loading={loading} status={httpStatus} mosqueId={mosqueId} featureName="الرسوم والاشتراكات" />}
       {data && (
         <div className="space-y-5">
-          <p className="text-xs text-muted-foreground">
-            سجل يدوي للرسوم والدفعات — لا يوجد دفع إلكتروني. تُسجَّل الدفعة بعد استلامها فعلياً.
-          </p>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Stat label="إجمالي المستحق" value={formatMoney(data.totals.dueCents)} hint="دون المعفى" />
             <Stat label="المحصَّل" value={formatMoney(data.totals.collectedCents)} />
             <Stat label="المتبقي" value={formatMoney(data.totals.outstandingCents)} tone="primary" />
           </div>
 
-          <PlansCard base={base} plans={data.plans} onChanged={reload} />
-          <GenerateCard base={base} plans={data.plans} halaqahs={halaqahs} onGenerated={reload} />
+          <div className="grid gap-5 lg:grid-cols-5 lg:items-start">
+            <section aria-labelledby="fees-list" className="space-y-3 lg:col-span-3">
+              <SectionTitle id="fees-list">{`المستحقات (${data.fees.length})`}</SectionTitle>
+              <Card className="grid gap-3 p-4 sm:grid-cols-2">
+                <label className="block text-sm">
+                  <span className="mb-1 block text-[13px] text-muted-foreground">الحلقة</span>
+                  <select value={halaqah} onChange={(e) => setHalaqah(e.target.value)} className={inputClass}>
+                    <option value="">كل الحلقات</option>
+                    {halaqahs.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.halaqahName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm">
+                  <span className="mb-1 block text-[13px] text-muted-foreground">الحالة</span>
+                  <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass}>
+                    <option value="">كل الحالات</option>
+                    {FEE_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm">
+                  <span className="mb-1 block text-[13px] text-muted-foreground">الفترة (مثل 2026-10)</span>
+                  <input
+                    value={period}
+                    onChange={(e) => setPeriod(e.target.value)}
+                    maxLength={20}
+                    dir="ltr"
+                    className={inputClass}
+                  />
+                </label>
+                <div className="flex items-end">
+                  <a
+                    href={`${base}/export${qs ? `?${qs}` : ""}`}
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-muted"
+                  >
+                    تصدير CSV
+                  </a>
+                </div>
+              </Card>
 
-          <section className="space-y-3">
-            <h2 className="font-display text-lg font-bold">المستحقات ({data.fees.length})</h2>
-            <Card className="grid gap-3 p-4 sm:grid-cols-4">
-              <label className="block text-sm">
-                <span className="mb-1 block text-xs text-muted-foreground">الحلقة</span>
-                <select value={halaqah} onChange={(e) => setHalaqah(e.target.value)} className={inputClass}>
-                  <option value="">كل الحلقات</option>
-                  {halaqahs.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.halaqahName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1 block text-xs text-muted-foreground">الحالة</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass}>
-                  <option value="">كل الحالات</option>
-                  {FEE_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1 block text-xs text-muted-foreground">الفترة (مثل 2026-10)</span>
-                <input
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value)}
-                  maxLength={20}
-                  dir="ltr"
-                  className={inputClass}
-                />
-              </label>
-              <div className="flex items-end">
-                <a
-                  href={`${base}/export${qs ? `?${qs}` : ""}`}
-                  className="w-full rounded-full border border-border bg-surface px-4 py-1.5 text-center text-sm font-medium hover:bg-muted"
-                >
-                  تصدير CSV
-                </a>
-              </div>
-            </Card>
+              {data.fees.length === 0 ? (
+                <Empty title="لا مستحقات بهذه المرشّحات — ولّد مستحقات فترة من الأعلى." />
+              ) : (
+                <Card>
+                  <ul className="divide-y divide-border">
+                    {data.fees.map((fee) => (
+                      <FeeCard key={fee.id} base={base} mosqueId={mosqueId} fee={fee} onChanged={reload} />
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </section>
 
-            {data.fees.length === 0 ? (
-              <Empty title="لا مستحقات بهذه المرشّحات — ولّد مستحقات فترة من الأعلى." />
-            ) : (
-              data.fees.map((fee) => <FeeCard key={fee.id} base={base} mosqueId={mosqueId} fee={fee} onChanged={reload} />)
-            )}
-          </section>
+            <div className="space-y-5 lg:col-span-2">
+              <PlansCard base={base} plans={data.plans} onChanged={reload} />
+              <GenerateCard base={base} plans={data.plans} halaqahs={halaqahs} onGenerated={reload} />
+            </div>
+          </div>
         </div>
       )}
     </MosquePage>
@@ -176,15 +185,16 @@ function PlansCard({ base, plans, onChanged }: { base: string; plans: Plan[]; on
   }
 
   return (
+    <section aria-labelledby="fees-plans">
+    <SectionTitle id="fees-plans">خطط الرسوم</SectionTitle>
     <Card className="space-y-3 p-4">
-      <h2 className="font-display text-lg font-bold">خطط الرسوم</h2>
-      <form onSubmit={create} className="grid items-end gap-3 sm:grid-cols-[1fr_8rem_9rem_auto]">
+      <form onSubmit={create} className="grid items-end gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted-foreground">اسم الخطة</span>
+          <span className="mb-1 block text-[13px] text-muted-foreground">اسم الخطة</span>
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} className={inputClass} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted-foreground">المبلغ</span>
+          <span className="mb-1 block text-[13px] text-muted-foreground">المبلغ</span>
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
@@ -195,7 +205,7 @@ function PlansCard({ base, plans, onChanged }: { base: string; plans: Plan[]; on
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-muted-foreground">الدورية</span>
+          <span className="mb-1 block text-[13px] text-muted-foreground">الدورية</span>
           <select value={period} onChange={(e) => setPeriod(e.target.value as FeePeriod)} className={inputClass}>
             {FEE_PERIODS.map((p) => (
               <option key={p} value={p}>
@@ -208,13 +218,13 @@ function PlansCard({ base, plans, onChanged }: { base: string; plans: Plan[]; on
           {busy ? "لحظة…" : "إضافة"}
         </Button>
       </form>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {plans.length === 0 ? (
         <p className="text-sm text-muted-foreground">لا خطط بعد.</p>
       ) : (
         <ul className="divide-y divide-border">
           {plans.map((plan) => (
-            <li key={plan.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <li key={plan.id} className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span className="font-semibold">{plan.name}</span>
               <span className="flex flex-wrap items-center gap-2">
                 <span className="tabular text-muted-foreground">{formatMoney(plan.amountCents)}</span>
@@ -223,7 +233,7 @@ function PlansCard({ base, plans, onChanged }: { base: string; plans: Plan[]; on
                 <button
                   type="button"
                   onClick={() => toggle(plan)}
-                  className="cursor-pointer rounded-lg px-2 py-1 text-xs text-accent-ink hover:bg-muted"
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-accent-ink hover:bg-muted"
                 >
                   {plan.active ? "تعطيل" : "تفعيل"}
                 </button>
@@ -233,6 +243,7 @@ function PlansCard({ base, plans, onChanged }: { base: string; plans: Plan[]; on
         </ul>
       )}
     </Card>
+    </section>
   );
 }
 
@@ -287,15 +298,16 @@ function GenerateCard({
   }
 
   return (
+    <section aria-labelledby="fees-generate">
+    <SectionTitle id="fees-generate">توليد مستحقات فترة</SectionTitle>
     <Card className="space-y-3 p-4">
-      <h2 className="font-display text-lg font-bold">توليد مستحقات فترة</h2>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         يُنشئ مستحقاً لكل طالب فعّال بالحلقات المختارة. إعادة التوليد لنفس الفترة آمنة ولا تكرّر شيئاً.
       </p>
       <form onSubmit={generate} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">الخطة</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">الخطة</span>
             <select value={planId} onChange={(e) => selectPlan(e.target.value)} required className={inputClass}>
               <option value="">اختر خطة</option>
               {active.map((p) => (
@@ -306,7 +318,7 @@ function GenerateCard({
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">الفترة (شهري 2026-10 · فصلي 2026-T1 · سنوي 2026 · once)</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">الفترة (شهري 2026-10 · فصلي 2026-T1 · سنوي 2026 · once)</span>
             <input
               value={periodLabel}
               onChange={(e) => setPeriodLabel(e.target.value)}
@@ -317,17 +329,17 @@ function GenerateCard({
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">تاريخ الاستحقاق (اختياري)</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">تاريخ الاستحقاق (اختياري)</span>
             <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputClass} />
           </label>
         </div>
         <fieldset>
-          <legend className="mb-1 text-xs text-muted-foreground">الحلقات</legend>
+          <legend className="mb-1 text-[13px] text-muted-foreground">الحلقات</legend>
           <div className="flex flex-wrap gap-2">
             {halaqahs.map((h) => (
               <label
                 key={h.id}
-                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${
                   picked.includes(h.id) ? "border-primary bg-primary/10" : "border-border bg-surface"
                 }`}
               >
@@ -338,7 +350,7 @@ function GenerateCard({
             {halaqahs.length > 1 && (
               <button
                 type="button"
-                className="cursor-pointer rounded-lg px-2 py-1 text-xs text-accent-ink hover:bg-muted"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-accent-ink hover:bg-muted"
                 onClick={() => setPicked(picked.length === halaqahs.length ? [] : halaqahs.map((h) => h.id))}
               >
                 {picked.length === halaqahs.length ? "إلغاء الكل" : "تحديد الكل"}
@@ -346,13 +358,14 @@ function GenerateCard({
             )}
           </div>
         </fieldset>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        {message && <p className="text-sm text-success">{message}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {message && <p role="status" className="text-sm text-success">{message}</p>}
         <Button type="submit" disabled={busy || picked.length === 0 || !planId}>
           {busy ? "لحظة…" : "توليد المستحقات"}
         </Button>
       </form>
     </Card>
+    </section>
   );
 }
 
@@ -361,17 +374,25 @@ function FeeCard({ base, mosqueId, fee, onChanged }: { base: string; mosqueId: n
   const remaining = fee.status === "waived" ? 0 : Math.max(0, fee.amountDueCents - fee.amountPaidCents);
 
   return (
-    <Card className="p-4">
+    <li className="px-4 py-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-right"
+        className="flex min-h-14 w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         aria-expanded={open}
       >
-        <span className="min-w-0">
-          <span className="block font-semibold">{fee.studentName}</span>
-          <span className="block text-xs text-muted-foreground">
-            {fee.halaqahName} · {fee.planName} · <span className="tabular">{fee.periodLabel}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <span
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              fee.status === "paid" ? "bg-success" : fee.status === "waived" ? "bg-border" : "bg-accent-ink"
+            }`}
+            aria-hidden="true"
+          />
+          <span className="min-w-0">
+            <span className="block font-semibold">{fee.studentName}</span>
+            <span className="block text-[13px] text-muted-foreground">
+              {fee.halaqahName} · {fee.planName} · <span className="tabular">{fee.periodLabel}</span>
+            </span>
           </span>
         </span>
         <span className="flex flex-wrap items-center gap-2">
@@ -382,7 +403,7 @@ function FeeCard({ base, mosqueId, fee, onChanged }: { base: string; mosqueId: n
         </span>
       </button>
       {open && <FeeDetail base={base} mosqueId={mosqueId} fee={fee} remaining={remaining} onChanged={onChanged} />}
-    </Card>
+    </li>
   );
 }
 
@@ -454,7 +475,7 @@ function FeeDetail({
               </span>
               <Link
                 href={`/mosque/${mosqueId}/fees/${fee.id}/receipt/${p.id}`}
-                className="rounded-lg border border-border px-2 py-1 text-xs font-semibold hover:bg-muted"
+                className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted"
               >
                 إيصال {p.receiptNo}
               </Link>
@@ -464,9 +485,9 @@ function FeeDetail({
       )}
 
       {canPay && (
-        <form onSubmit={pay} className="grid items-end gap-2 sm:grid-cols-[8rem_8rem_1fr_auto]">
+        <form onSubmit={pay} className="grid items-end gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">مبلغ الدفعة</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">مبلغ الدفعة</span>
             <input
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -478,7 +499,7 @@ function FeeDetail({
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">الطريقة</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">الطريقة</span>
             <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
               {PAYMENT_METHODS.map((m) => (
                 <option key={m} value={m}>
@@ -488,7 +509,7 @@ function FeeDetail({
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-xs text-muted-foreground">ملاحظة</span>
+            <span className="mb-1 block text-[13px] text-muted-foreground">ملاحظة</span>
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={inputClass} />
           </label>
           <Button type="submit" disabled={busy}>
@@ -503,7 +524,7 @@ function FeeDetail({
         </Button>
       )}
       {fee.status === "waived" && <p className="text-sm text-muted-foreground">معفى — لا يقبل دفعات.</p>}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }

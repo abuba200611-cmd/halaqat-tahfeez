@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
+import { PageHeader } from "@/components/mosque/page-header";
 import { useApi } from "@/components/mosque/use-api";
 import { ImportPanel } from "@/components/enrollment/import-panel";
 
@@ -13,6 +14,7 @@ export default function MosqueImportPage() {
   const { data, status, loading } = useApi<{ ok: true }>(`/api/mosques/${mosqueId}/import`);
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/import`} title="استيراد الطلاب">
+      <PageHeader title="استيراد الطلاب" subtitle="ارفع قائمة الطلاب من Excel أو CSV وراجعها قبل الاستيراد." />
       {!data ? (
         <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="استيراد الطلاب" />
       ) : (

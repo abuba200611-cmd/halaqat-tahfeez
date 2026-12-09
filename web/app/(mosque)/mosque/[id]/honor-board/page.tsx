@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { useApi } from "@/components/mosque/use-api";
 import { PERIOD_CHOICES, periodLabel, type PeriodChoice } from "@/lib/mosque/report-periods";
@@ -75,8 +76,9 @@ function HonorBoardSection({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="لوحة الشرف" subtitle="ترتيب الحلقات والطلاب بدرجات التفاعل وبرامج الجامع لفترة مختارة." />
       <Card className="flex flex-wrap items-end gap-3 p-4 print:hidden">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           الفترة
           <select
             value={choice}
@@ -92,11 +94,11 @@ function HonorBoardSection({ mosqueId }: { mosqueId: number }) {
         </label>
         {choice === "custom" && (
           <>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               من
               <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${inputClass} tabular mt-1`} />
             </label>
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               إلى
               <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${inputClass} tabular mt-1`} />
             </label>
@@ -182,7 +184,7 @@ function HonorBoardBody({ mosqueId, data }: { mosqueId: number; data: HonorBoard
       </div>
 
       <Card className="overflow-x-auto p-4">
-        <h3 className="mb-3 font-semibold">ترتيب الحلقات</h3>
+        <h2 className="mb-3 text-[15px] font-semibold">ترتيب الحلقات</h2>
         <table className="w-full min-w-[44rem] text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
@@ -232,7 +234,7 @@ function HonorBoardBody({ mosqueId, data }: { mosqueId: number; data: HonorBoard
       </Card>
 
       <Card className="overflow-x-auto p-4">
-        <h3 className="mb-3 font-semibold">أفضل {data.students.length} طلاب بالجامع</h3>
+        <h2 className="mb-3 text-[15px] font-semibold">أفضل {data.students.length} طلاب بالجامع</h2>
         <p className="mb-3 text-xs text-muted-foreground">
           الدرجة المجمّعة = 70٪ تفاعل (من حلقات الجامع) + 30٪ برامج الجامع (تقييم أسبوعي، أوسمة، أسر ولجان، أنشطة).
         </p>

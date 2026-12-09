@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
+import { SectionTitle } from "@/components/ds";
 import type { Committee } from "@/lib/mosque/db";
 
 /** لجان الجامع: قائمة بعدد الأعضاء + إنشاء لجنة جديدة */
@@ -48,9 +50,12 @@ function CommitteesList({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="اللجان" subtitle="أنشئ لجان الجامع ووزّع أعضاءها ومهامها." />
+      <section aria-labelledby="com-new">
+      <SectionTitle id="com-new">لجنة جديدة</SectionTitle>
       <Card className="p-4">
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             اسم اللجنة
             <input
               value={name}
@@ -61,7 +66,7 @@ function CommitteesList({ mosqueId }: { mosqueId: number }) {
               className={`${inputClass} mt-1`}
             />
           </label>
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             الوصف (اختياري)
             <input
               value={description}
@@ -76,6 +81,7 @@ function CommitteesList({ mosqueId }: { mosqueId: number }) {
         </form>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </Card>
+      </section>
 
       {data.committees.length === 0 ? (
         <Empty title="لا توجد لجان بعد — أضف أول لجنة من النموذج أعلاه." />

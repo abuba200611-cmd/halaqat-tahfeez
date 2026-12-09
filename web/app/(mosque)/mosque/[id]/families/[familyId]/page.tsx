@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
 import { MemberPicker } from "@/components/mosque/member-picker";
 import { callApi, useApi } from "@/components/mosque/use-api";
@@ -33,7 +34,7 @@ function FamilyDetail({ mosqueId, familyId }: { mosqueId: number; familyId: numb
       <Empty
         title="الأسرة غير موجودة أو الميزة غير مفعّلة."
         action={
-          <Link href={`/mosque/${mosqueId}/families`} className="text-sm text-accent-ink hover:underline">
+          <Link href={`/mosque/${mosqueId}/families`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
             العودة للأسر
           </Link>
         }
@@ -71,28 +72,26 @@ function FamilyDetail({ mosqueId, familyId }: { mosqueId: number; familyId: numb
 
   return (
     <div className="space-y-5">
-      <Link href={`/mosque/${mosqueId}/families`} className="text-sm text-accent-ink hover:underline">
+      <Link href={`/mosque/${mosqueId}/families`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
         ← كل الأسر
       </Link>
 
-      <Card className="flex flex-wrap items-start justify-between gap-3 p-4">
-        <div>
-          <h2 className="font-display text-xl font-bold">{data.family.name}</h2>
-          {data.family.leaderName && (
-            <p className="mt-1 text-sm text-muted-foreground">رئيس الأسرة: {data.family.leaderName}</p>
-          )}
-          {data.family.notes && <p className="mt-2 text-sm">{data.family.notes}</p>}
-        </div>
-        <Button variant="danger" onClick={removeFamily}>
-          حذف الأسرة
-        </Button>
-      </Card>
+      <PageHeader
+        title={data.family.name}
+        subtitle={data.family.leaderName ? `رئيس الأسرة: ${data.family.leaderName}` : undefined}
+        action={
+          <Button variant="danger" onClick={removeFamily}>
+            حذف الأسرة
+          </Button>
+        }
+      />
+      {data.family.notes && <p className="text-sm">{data.family.notes}</p>}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <Card className="space-y-4 p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold">الأفراد</h3>
+          <h2 className="text-[15px] font-semibold">الأفراد</h2>
           <Badge>{data.members.length}</Badge>
         </div>
 

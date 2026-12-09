@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge, Button, Card, Empty, Stat } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import { LEVELS, LEVEL_LABELS, occupancyRatio, type Level } from "@/lib/enrollment";
@@ -56,6 +57,7 @@ export default function EnrollmentPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/enrollment`} title="التوزيع الآلي وقائمة الانتظار">
+      <PageHeader title="التوزيع الآلي وقائمة الانتظار" subtitle="سعة كل حلقة وطلاب الانتظار وسجل التوزيع." />
       {!data && <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="التوزيع الآلي" />}
       {data && (
         <div className="space-y-6">
@@ -71,7 +73,7 @@ export default function EnrollmentPage() {
 
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold">الحلقات والسعة</h2>
+              <h2 className="text-[15px] font-semibold">الحلقات والسعة</h2>
               <Button variant="ghost" onClick={runPending}>
                 وزّع المعلّقين الآن
               </Button>
@@ -92,7 +94,7 @@ export default function EnrollmentPage() {
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">النشاط</h2>
+              <h2 className="text-[15px] font-semibold">النشاط</h2>
               {data.unread > 0 && (
                 <Button variant="ghost" onClick={markRead}>
                   تعليم الكل كمقروء
@@ -201,7 +203,7 @@ function HalaqahCard({ base, halaqah, onSaved }: { base: string; halaqah: Halaqa
         {halaqah.teacherName && <div className="text-xs text-muted-foreground">{halaqah.teacherName}</div>}
       </div>
       <OccupancyBar halaqah={halaqah} />
-      <label className="block text-xs text-muted-foreground">
+      <label className="block text-[13px] font-medium text-muted-foreground">
         الفئة العمرية
         <select value={stage} onChange={(e) => changeStage(e.target.value)} disabled={busy} className={`${inputClass} mt-1`}>
           <option value="">{LEGACY_STAGE_LABEL_AR}</option>
@@ -213,19 +215,19 @@ function HalaqahCard({ base, halaqah, onSaved }: { base: string; halaqah: Halaqa
         </select>
       </label>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           السعة
           <input value={capacity} onChange={(e) => setCapacity(e.target.value)} inputMode="numeric" placeholder="بلا حد" className={`${inputClass} mt-1`} />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           أقل عمر
           <input value={minAge} onChange={(e) => setMinAge(e.target.value)} inputMode="numeric" placeholder="أي" className={`${inputClass} mt-1`} />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           أكبر عمر
           <input value={maxAge} onChange={(e) => setMaxAge(e.target.value)} inputMode="numeric" placeholder="أي" className={`${inputClass} mt-1`} />
         </label>
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-[13px] font-medium text-muted-foreground">
           المستوى
           <select value={level} onChange={(e) => setLevel(e.target.value)} className={`${inputClass} mt-1`}>
             <option value="">أي مستوى</option>
@@ -276,7 +278,7 @@ function WaitlistSection({
 
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-lg font-bold">قائمة الانتظار ({items.length})</h2>
+      <h2 className="text-[15px] font-semibold">قائمة الانتظار ({items.length})</h2>
       {error && <p className="text-sm text-destructive">{error}</p>}
       {items.length === 0 ? (
         <Empty title="لا أحد بالانتظار." />

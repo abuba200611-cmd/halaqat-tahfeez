@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage } from "@/components/mosque/mosque-page";
 import { useApi } from "@/components/mosque/use-api";
 import { VisitEditor, type VisitEditorData } from "@/components/supervisor-visits/visit-editor";
@@ -27,11 +28,12 @@ export default function MosqueVisitPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/supervisor-visits`} title="تقييم زيارة المشرف">
+      <PageHeader title="تقييم زيارة المشرف" subtitle="درجة لكل معيار مع ملاحظات الزيارة." />
       <ApiState loading={loading && !data} status={status} mosqueId={mosqueId} featureName="زيارات المشرف التربوي" />
       {data && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link href={`/mosque/${mosqueId}/supervisor-visits`} className="text-sm text-accent-ink hover:underline">
+            <Link href={`/mosque/${mosqueId}/supervisor-visits`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
               ← الزيارات
             </Link>
             {data.visit.status === "done" && (
@@ -39,7 +41,7 @@ export default function MosqueVisitPage() {
                 href={`/mosque/${mosqueId}/supervisor-visits/${params.visitId}/print`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
+                className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover"
               >
                 تقرير للطباعة
               </a>

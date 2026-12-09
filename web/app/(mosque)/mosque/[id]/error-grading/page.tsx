@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button, Card } from "@/components/mosque/ui";
+import { SectionTitle } from "@/components/ds";
+import { PageHeader } from "@/components/mosque/page-header";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import {
@@ -29,6 +31,7 @@ export default function ErrorGradingSettingsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/error-grading`} title="تقييم الورد بالنقاط">
+      <PageHeader title="تقييم الورد بالنقاط" subtitle="درجة الأساس وأنواع الأخطاء والتقديرات." />
       <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="تقييم الورد بنقاط الأخطاء" />
       {data && <SettingsForm mosqueId={mosqueId} initial={data.config} onSaved={reload} />}
     </MosquePage>
@@ -98,8 +101,8 @@ function SettingsForm({
 
   return (
     <div className="space-y-5">
-      <Card className="flex items-center justify-between gap-3 p-4">
-        <p className="text-xs text-muted-foreground">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <p className="min-w-0 flex-1 text-[13px] text-muted-foreground">
           تُحسب درجة كل ورد = درجة الأساس − مجموع (خصم النوع × عدد أخطائه)، ولا تنزل عن صفر. تُطبَّق على هذا الجامع فقط،
           والتقييمات السابقة تحتفظ بتقديرها وقت التقييم.
         </p>
@@ -111,8 +114,11 @@ function SettingsForm({
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {saved && <p role="status" className="text-sm text-success">حُفظت الإعدادات.</p>}
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">درجة الأساس</h2>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="space-y-5">
+      <section aria-labelledby="eg-base">
+        <SectionTitle id="eg-base">درجة الأساس</SectionTitle>
+        <Card className="space-y-3 p-4">
         <label className="block max-w-40 text-sm">
           <span className="mb-1 block">الدرجة الكاملة</span>
           <input
@@ -125,10 +131,12 @@ function SettingsForm({
             className={inputClass}
           />
         </label>
-      </Card>
+        </Card>
+      </section>
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">أنواع الأخطاء</h2>
+      <section aria-labelledby="eg-types">
+        <SectionTitle id="eg-types">أنواع الأخطاء</SectionTitle>
+        <Card className="space-y-3 p-4">
         <ul className="space-y-2">
           {config.errorTypes.map((type, i) => (
             <li key={type.key} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2">
@@ -180,10 +188,13 @@ function SettingsForm({
         <Button variant="ghost" onClick={addType} disabled={config.errorTypes.length >= ERROR_TYPES_MAX}>
           + نوع خطأ
         </Button>
-      </Card>
+        </Card>
+      </section>
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-display text-lg font-bold">التقديرات</h2>
+      </div>
+      <section aria-labelledby="eg-bands">
+        <SectionTitle id="eg-bands">التقديرات</SectionTitle>
+        <Card className="space-y-3 p-4">
         <p className="text-xs text-muted-foreground">من الأعلى إلى الأدنى؛ التقدير الأخير يشمل كل ما دون الذي قبله.</p>
         <ul className="space-y-2">
           {config.bands.map((band, i) => {
@@ -239,7 +250,9 @@ function SettingsForm({
         <Button variant="ghost" onClick={addBand} disabled={config.bands.length >= ERROR_BANDS_MAX}>
           + تقدير
         </Button>
-      </Card>
+        </Card>
+      </section>
+      </div>
 
       <Button onClick={save} disabled={busy}>
         {busy ? "جارٍ الحفظ…" : "حفظ الإعدادات"}

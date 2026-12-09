@@ -106,6 +106,8 @@ export function ApiState({
   featureName: string;
 }) {
   if (loading) return <Empty title="جارٍ التحميل…" />;
+  // نجح الجلب: البيانات تُعرض في الصفحة نفسها، فلا حالة هنا (كانت تُظهر «تعذّر» خطأً بعد النجاح)
+  if (status !== null && status >= 200 && status < 300) return null;
   if (status === 404) {
     return (
       <Empty
@@ -122,4 +124,4 @@ export function ApiState({
 }
 
 export const inputClass =
-  "w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
+  "min-h-12 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";

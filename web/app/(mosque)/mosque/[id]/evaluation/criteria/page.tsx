@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { PageHeader } from "@/components/mosque/page-header";
+import { SectionTitle } from "@/components/ds";
 import { ApiState, MosquePage, inputClass } from "@/components/mosque/mosque-page";
 import { callApi, useApi } from "@/components/mosque/use-api";
 import type { Criterion } from "@/lib/mosque/db";
@@ -55,13 +57,16 @@ function Criteria({ mosqueId }: { mosqueId: number }) {
 
   return (
     <div className="space-y-5">
-      <Link href={`/mosque/${mosqueId}/evaluation`} className="text-sm text-accent-ink hover:underline">
+      <Link href={`/mosque/${mosqueId}/evaluation`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
         ← العودة للتقييم
       </Link>
+      <PageHeader title="معايير التقييم" subtitle="حدّد معايير الجامع ودرجة كل معيار العظمى." />
 
+      <section aria-labelledby="crit-new">
+      <SectionTitle id="crit-new">معيار جديد</SectionTitle>
       <Card className="space-y-3 p-4">
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             اسم المعيار
             <input
               value={name}
@@ -71,7 +76,7 @@ function Criteria({ mosqueId }: { mosqueId: number }) {
               className={`${inputClass} mt-1`}
             />
           </label>
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-[13px] font-medium text-muted-foreground">
             الدرجة العظمى
             <input
               type="number"
@@ -96,15 +101,17 @@ function Criteria({ mosqueId }: { mosqueId: number }) {
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </Card>
+      </section>
 
       {data.criteria.length === 0 ? (
         <Empty title="لا معايير بعد." />
       ) : (
-        <div className="space-y-2">
+        <section aria-labelledby="crit-list" className="space-y-2">
+          <SectionTitle id="crit-list">المعايير الحالية</SectionTitle>
           {data.criteria.map((criterion) => (
             <CriterionRow key={`${criterion.id}:${criterion.name}:${criterion.maxScore}:${criterion.active}`} base={base} criterion={criterion} onChange={reload} />
           ))}
-        </div>
+        </section>
       )}
     </div>
   );
