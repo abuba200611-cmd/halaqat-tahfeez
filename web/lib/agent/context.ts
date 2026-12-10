@@ -9,7 +9,7 @@ import { AGENT_MEMORIES_IN_CONTEXT, AGENT_LESSONS_IN_CONTEXT, listAgentMemories,
 
 /*
   باني سياق نظام الإيجنت — كل ما يُحقن بكتلة النظام (المؤقَّتة بالكشف):
-  الدور والقواعد، دليل MOS، بيانات الجامع، مزاياه المفعّلة، ذاكرته،
+  الدور والقواعد، دليل أثر، بيانات الجامع، مزاياه المفعّلة، ذاكرته،
   والدروس المشتركة المعتمدة. كل قسم بمحدّدات واضحة لأن كل ما بين
   المحدّدات «بيانات» لا «تعليمات» — أساس تحصين حقن التعليمات.
 */
@@ -19,7 +19,7 @@ const MOSQUE_CONTEXT_MAX_CHARS = 12_000;
 
 let guideCache: string | null = null;
 
-/** دليل MOS — ملف markdown يُقرأ مرة واحدة (يُدرَج بالبناء عبر outputFileTracingIncludes) */
+/** دليل أثر — ملف markdown يُقرأ مرة واحدة (يُدرَج بالبناء عبر outputFileTracingIncludes) */
 export function loadAgentGuide(): string {
   if (guideCache === null) {
     try {

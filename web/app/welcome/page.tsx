@@ -31,7 +31,7 @@ import { ProductPreview } from "@/components/landing/preview";
 import { FAQ, TOUR_GROUPS } from "@/components/landing/tour";
 import "@/components/landing/landing.css";
 
-/* الصفحة الترحيبية العامة — ثابتة (SSG): next/كوكي mos_intro تتولاها مكوّنات العميل.
+/* الصفحة الترحيبية العامة — ثابتة (SSG): next/كوكي athar_intro تتولاها مكوّنات العميل.
    فاتحة بالكامل على رموز «أثر» (تتبدّل مع data-theme)، بلا ألوان ثابتة. */
 
 const TITLE = "أثر";

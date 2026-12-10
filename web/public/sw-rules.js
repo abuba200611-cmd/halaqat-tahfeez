@@ -8,13 +8,16 @@
 */
 (function (root) {
   var CACHE_VERSION = "v1";
-  var CACHE_PREFIX = "mos-";
+  var CACHE_PREFIX = "athar-";
+  // بادئة الهوية القديمة: ذاكراتها تُحذف عند التفعيل
+  var LEGACY_CACHE_PREFIX = "mos-";
   var STATIC_CACHE = CACHE_PREFIX + "static-" + CACHE_VERSION;
   var OFFLINE_CACHE = CACHE_PREFIX + "offline-" + CACHE_VERSION;
   var OFFLINE_URL = "/offline";
 
   /** هل الاسم من ذاكرات هذا التطبيق لكنه ليس من الإصدار الحالي (يُحذف عند التفعيل)؟ */
   function isStaleCacheName(name) {
+    if (name.indexOf(LEGACY_CACHE_PREFIX) === 0) return true;
     return name.indexOf(CACHE_PREFIX) === 0 && name !== STATIC_CACHE && name !== OFFLINE_CACHE;
   }
 

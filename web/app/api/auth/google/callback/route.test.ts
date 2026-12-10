@@ -49,14 +49,14 @@ describe("GET /api/auth/google/callback", () => {
     googleMocks.exchangeGoogleCode.mockResolvedValue({ sub: "g1", email: "x@example.com", name: "اسم" });
   });
 
-  it("بريد بلا حساب: تحويل لـ/signup بتسليم موقّع صالح + mos_intro، بلا جلسة ولا إنشاء", async () => {
+  it("بريد بلا حساب: تحويل لـ/signup بتسليم موقّع صالح + athar_intro، بلا جلسة ولا إنشاء", async () => {
     dbMocks.findTeacherIdByGoogleEmail.mockResolvedValue(null);
 
     const res = await GET(req());
 
     expect(res.headers.get("location")).toBe("http://localhost/signup?google=1");
     expect(authMocks.setSessionCookie).not.toHaveBeenCalled();
-    expect(jar.store.get("mos_intro")).toBe("1");
+    expect(jar.store.get("athar_intro")).toBe("1");
     expect(await readGoogleHandoff()).toEqual({ email: "x@example.com", name: "اسم" });
   });
 

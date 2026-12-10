@@ -34,7 +34,7 @@ export function hasSessionCookieNamed(get: (name: string) => unknown, base: stri
 }
 
 /** كوكي «مرّ بالترحيب» — تضبطه صفحة /welcome عند عرضها (٣٠ يوماً) */
-export const INTRO_COOKIE = "mos_intro";
+export const INTRO_COOKIE = "athar_intro";
 
 /** كوكي «تسليم جوجل» الموقّع — يُضبط من callback جوجل لمن لا حساب له، ويفتح /signup بلا ترحيب */
 export const GOOGLE_HANDOFF_COOKIE = "google_handoff";
@@ -46,7 +46,7 @@ export const REGISTER_MOSQUE_PATH = "/register-mosque";
 
 /**
  * مسارات التسجيل/الانضمام العامة — لا تُفتح إلا بعد المرور بالصفحة
- * الترحيبية (وجود كوكي mos_intro). صفحات الدخول واسترجاع كلمة المرور
+ * الترحيبية (وجود كوكي athar_intro). صفحات الدخول واسترجاع كلمة المرور
  * والتأكيد و/api/* ليست ضمنها عمداً.
  */
 export function isRegistrationPath(pathname: string): boolean {

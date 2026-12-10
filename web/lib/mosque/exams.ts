@@ -55,7 +55,7 @@ export const DEFAULT_EXAM_CONFIG: ExamConfig = {
   maxScoreCap: 1000,
   nominationsPerHourPerTeacher: 30,
   committeeMaxMembers: 9,
-  certificatePrefix: "MOS",
+  certificatePrefix: "ATHAR",
   verifyRateLimitPerMinute: 30,
 };
 
