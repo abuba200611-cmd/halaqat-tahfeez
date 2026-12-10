@@ -23,7 +23,11 @@ export default function DevHealthPage() {
 
   return (
     <div className="space-y-5">
-      <DevHeader title="الصحة" sub={`حجم القاعدة: ${data.dbSize}`} />
+      <DevHeader title="الصحة" sub={
+          <>
+            حجم القاعدة: <bdi dir="ltr" className="tabular">{data.dbSize}</bdi>
+          </>
+        } />
 
       <section aria-labelledby="health-errors">
         <SectionTitle id="health-errors">أحدث أخطاء الخادم (١٠٠)</SectionTitle>
@@ -78,7 +82,7 @@ export default function DevHealthPage() {
                   <span className="min-w-0 truncate font-mono text-xs" dir="ltr">
                     {t.table}
                   </span>
-                  <span className="tabular font-semibold">{t.size}</span>
+                  <bdi dir="ltr" className="tabular shrink-0 font-semibold">{t.size}</bdi>
                 </li>
               ))}
             </ul>

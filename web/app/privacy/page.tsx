@@ -17,6 +17,17 @@ export const metadata: Metadata = {
 
 type Section = { id: string; title: string; intro?: string; items?: string[] };
 
+/** يفصل «١٠. العنوان» إلى رقم وعنوان ليُعرض الرقم مع نقطته كوحدة RTL معزولة (وإلا تنقلب النقطة قبل الرقم) */
+function NumberedTitle({ title }: { title: string }) {
+  const m = /^([٠-٩0-9]+)\.\s*(.*)$/.exec(title);
+  if (!m) return <>{title}</>;
+  return (
+    <>
+      <bdi dir="rtl">{m[1]}.</bdi> {m[2]}
+    </>
+  );
+}
+
 const SECTIONS: Section[] = [
   {
     id: "roles",
@@ -174,7 +185,9 @@ export default function PrivacyPage() {
           {SECTIONS.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-accent-ink underline underline-offset-2">
-                {s.title}
+                <span>
+                  <NumberedTitle title={s.title} />
+                </span>
               </a>
             </li>
           ))}
@@ -184,7 +197,7 @@ export default function PrivacyPage() {
       <div className="mt-10 space-y-10">
         {SECTIONS.map((s) => (
           <section key={s.id} id={s.id} className="scroll-mt-6">
-            <h2 className="text-xl font-bold leading-snug text-foreground">{s.title}</h2>
+            <h2 className="text-xl font-bold leading-snug text-foreground"><NumberedTitle title={s.title} /></h2>
             {s.intro && <p className="mt-3 text-base leading-8 text-foreground">{s.intro}</p>}
             {s.items && (
               <ul className="mt-3 list-disc space-y-3 pr-5 text-base leading-8 text-foreground marker:text-muted-foreground">

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge, Button } from "@/components/ui";
 import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
-import { ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { ChevronDownIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { ShowMoreButton, useShowMore } from "@/components/show-more";
 import { LinkPanel } from "@/components/link-button";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
@@ -189,6 +190,9 @@ export default function StudentsPage() {
     return [...list].sort((a, b) => pageCount(b) - pageCount(a));
   }, [students, query]);
 
+  const paging = useShowMore(filtered.length);
+  const [statsOpen, setStatsOpen] = useState(false);
+
   const wardsTotal = useMemo(() => wardsDaily.reduce((sum, p) => sum + p.value, 0), [wardsDaily]);
 
   if (loading) {
@@ -334,20 +338,6 @@ export default function StudentsPage() {
         </SurfaceCard>
       )}
 
-      <section aria-labelledby="students-overview-title">
-        <SectionTitle id="students-overview-title">نظرة عامة</SectionTitle>
-        <div className="space-y-3 sm:space-y-4">
-          <Panel title="أوراد الحلقة اليومية (٣٠ يوماً)">
-            <AreaChart
-              points={wardsDaily}
-              ariaLabel={`أوراد الحلقة يومياً خلال آخر ٣٠ يوماً، الإجمالي ${wardsTotal} ورداً`}
-            />
-          </Panel>
-
-          <StudentsPanels students={students} attendance={attendance} fees={fees} />
-        </div>
-      </section>
-
       <section id="students-table" className="scroll-mt-4" aria-labelledby="students-list-title">
         <SectionTitle id="students-list-title">قائمة الطلاب</SectionTitle>
 
@@ -386,85 +376,177 @@ export default function StudentsPage() {
         ) : (
           <SurfaceCard padding="xs">
             <ul className="divide-y divide-border">
-              {filtered.map((student) => {
-                const mastery = avgMastery(student);
-                const att = attendance[student.id];
-                const fee = fees?.[student.id];
-                const parentCount = parents[student.id]?.length ?? 0;
-                const subParts = [
-                  student.group,
-                  `${pageCount(student).toLocaleString("en")} ص`,
-                  juzLabel(studentJuzes(student)),
-                ].filter(Boolean);
-                return (
-                  <li key={student.id} className="px-1.5 py-1.5">
-                    <Link
-                      href={`/students/${encodeURIComponent(student.id)}`}
-                      className="ink-row flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-base font-semibold text-accent-ink"
-                      >
-                        {Array.from(student.name.trim())[0] ?? "؟"}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="text-base font-semibold leading-tight">{student.name}</span>
-                          {usernames[student.id] && <Badge>حساب</Badge>}
-                          {parentCount > 0 && (
-                            <span className="text-xs text-muted-foreground" title="أولياء أمور مرتبطون">
-                              👪 {parentCount}
-                            </span>
-                          )}
-                        </span>
-                        <span className="tabular mt-0.5 block truncate text-[13px] text-muted-foreground">
-                          {subParts.join(" · ")}
-                        </span>
-                        <span className="tabular block truncate text-[13px] text-muted-foreground">
-                          {att?.presentPct != null ? `حضور ${att.presentPct}٪ · غياب ${att.absent}` : "حضور —"}
-                          {fees && (
-                            <>
-                              {" · "}
-                              {fee ? (
-                                <span title={`الفترة ${fee.periodLabel}`}>
-                                  {`الرسوم: ${STATUS_LABELS[fee.status]}`}
-                                </span>
-                              ) : (
-                                "الرسوم: —"
-                              )}
-                            </>
-                          )}
-                        </span>
-                      </span>
-                      <Pill tone={mastery >= 75 ? "ok" : "default"}>إتقان {mastery}٪</Pill>
-                      <span className="shrink-0 text-muted-foreground">
-                        <ChevronLeftIcon size={18} />
-                      </span>
-                    </Link>
-                    <div className="no-print flex flex-wrap items-center gap-2 px-2 pb-1.5 pt-1 sm:ps-[4.75rem]">
-                      <StarRating value={student.rating} onChange={(rating) => upsert({ ...student, rating })} />
-                      {isSupervisor && usernames[student.id] && (
-                        <button onClick={() => setCredentialFor(student)} className={rowActionClass}>
-                          الحساب
-                        </button>
-                      )}
-                      <button onClick={() => setParentsFor(student)} className={rowActionClass}>
-                        دعوة ولي الأمر
-                      </button>
-                      {links[student.id] && <Badge tone="good">مرتبط</Badge>}
-                      <button onClick={() => setLinkFor(student)} className={rowActionClass}>
-                        {links[student.id] ? "تحديث" : "حالة الربط"}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
+              {filtered.slice(0, paging.visible).map((student) => (
+                <StudentRow
+                  key={student.id}
+                  student={student}
+                  attendance={attendance[student.id]}
+                  fee={fees?.[student.id]}
+                  showFees={fees !== null}
+                  parentCount={parents[student.id]?.length ?? 0}
+                  username={usernames[student.id]}
+                  linked={Boolean(links[student.id])}
+                  isSupervisor={isSupervisor}
+                  onRate={(rating) => upsert({ ...student, rating })}
+                  onCredentials={() => setCredentialFor(student)}
+                  onParents={() => setParentsFor(student)}
+                  onLink={() => setLinkFor(student)}
+                />
+              ))}
             </ul>
+            <ShowMoreButton remaining={paging.remaining} onClick={paging.more} />
           </SurfaceCard>
         )}
       </section>
+
+      <section aria-labelledby="students-overview-title">
+        <div className="flex items-center justify-between gap-2">
+          <SectionTitle id="students-overview-title">الإحصاءات</SectionTitle>
+          <button
+            type="button"
+            onClick={() => setStatsOpen((v) => !v)}
+            aria-expanded={statsOpen}
+            aria-controls="students-overview-body"
+            className="no-print ink-press mb-2.5 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[13px] font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
+          >
+            {statsOpen ? "إخفاء" : "عرض"}
+            <ChevronDownIcon size={16} className={statsOpen ? "rotate-180" : ""} />
+          </button>
+        </div>
+        {/* جوال: مطويّة افتراضياً كي تبقى القائمة أولاً؛ ديسكتوب: ظاهرة دائماً */}
+        <div id="students-overview-body" className={`space-y-3 sm:space-y-4 ${statsOpen ? "" : "hidden lg:block lg:space-y-4"}`}>
+          <Panel title="أوراد الحلقة اليومية (٣٠ يوماً)">
+            <AreaChart
+              points={wardsDaily}
+              ariaLabel={`أوراد الحلقة يومياً خلال آخر ٣٠ يوماً، الإجمالي ${wardsTotal} ورداً`}
+            />
+          </Panel>
+
+          <StudentsPanels students={students} attendance={attendance} fees={fees} />
+        </div>
+      </section>
     </div>
+  );
+}
+
+/**
+ * صف طالب مضغوط على الجوال: السطر الأول (اسم + إتقان) والفرعي سطر واحد، وأفعال الصف
+ * (التقييم النجمي، الحساب، دعوة ولي الأمر، حالة الربط) داخل لوحة تُفتح بزر «خيارات».
+ * من sm فما فوق تبقى الأفعال ظاهرة تحت الصف كما كانت.
+ */
+function StudentRow({
+  student,
+  attendance,
+  fee,
+  showFees,
+  parentCount,
+  username,
+  linked,
+  isSupervisor,
+  onRate,
+  onCredentials,
+  onParents,
+  onLink,
+}: {
+  student: Student;
+  attendance?: AttendanceSummary;
+  fee?: { status: FeeStatus; periodLabel: string };
+  showFees: boolean;
+  parentCount: number;
+  username?: string;
+  linked: boolean;
+  isSupervisor: boolean;
+  onRate: (rating: number) => void;
+  onCredentials: () => void;
+  onParents: () => void;
+  onLink: () => void;
+}) {
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const mastery = avgMastery(student);
+  const subParts = [student.group, `${pageCount(student).toLocaleString("en")} ص`, juzLabel(studentJuzes(student))].filter(Boolean);
+  const actionsId = `student-actions-${student.id}`;
+
+  return (
+    <li className="px-1.5 py-1">
+      <div className="flex items-center">
+        <Link
+          href={`/students/${encodeURIComponent(student.id)}`}
+          className="ink-row flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-1.5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-base font-semibold text-accent-ink sm:h-11 sm:w-11"
+          >
+            {Array.from(student.name.trim())[0] ?? "؟"}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-x-2">
+              <span className="truncate text-base font-semibold leading-tight">{student.name}</span>
+              {username && <Badge>حساب</Badge>}
+              {parentCount > 0 && (
+                <span className="shrink-0 text-xs text-muted-foreground" title="أولياء أمور مرتبطون">
+                  👪 {parentCount}
+                </span>
+              )}
+            </span>
+            <span className="tabular mt-0.5 block truncate text-[13px] text-muted-foreground">{subParts.join(" · ")}</span>
+            <span className="tabular hidden truncate text-[13px] text-muted-foreground sm:block">
+              {attendance?.presentPct != null ? `حضور ${attendance.presentPct}٪ · غياب ${attendance.absent}` : "حضور —"}
+              {showFees && (
+                <>
+                  {" · "}
+                  {fee ? <span title={`الفترة ${fee.periodLabel}`}>{`الرسوم: ${STATUS_LABELS[fee.status]}`}</span> : "الرسوم: —"}
+                </>
+              )}
+            </span>
+          </span>
+          <Pill tone={mastery >= 75 ? "ok" : "default"}>
+            <span className="hidden sm:inline">إتقان </span>
+            {mastery}٪
+          </Pill>
+          <span className="shrink-0 text-muted-foreground">
+            <ChevronLeftIcon size={18} />
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setActionsOpen((v) => !v)}
+          aria-expanded={actionsOpen}
+          aria-controls={actionsId}
+          aria-label={`خيارات ${student.name}`}
+          className="no-print flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:hidden"
+        >
+          <ChevronDownIcon size={18} className={actionsOpen ? "rotate-180" : ""} />
+        </button>
+      </div>
+      <div
+        id={actionsId}
+        className={`no-print flex-wrap items-center gap-2 px-2 pb-1.5 pt-1 sm:ps-[4.75rem] ${actionsOpen ? "flex" : "hidden sm:flex"}`}
+      >
+        <span className="tabular w-full text-[13px] text-muted-foreground sm:hidden">
+          {attendance?.presentPct != null ? `حضور ${attendance.presentPct}٪ · غياب ${attendance.absent}` : "حضور —"}
+          {showFees && (
+            <>
+              {" · "}
+              {fee ? `الرسوم: ${STATUS_LABELS[fee.status]}` : "الرسوم: —"}
+            </>
+          )}
+        </span>
+        <StarRating value={student.rating} onChange={onRate} />
+        {isSupervisor && username && (
+          <button onClick={onCredentials} className={rowActionClass}>
+            الحساب
+          </button>
+        )}
+        <button onClick={onParents} className={rowActionClass}>
+          دعوة ولي الأمر
+        </button>
+        {linked && <Badge tone="good">مرتبط</Badge>}
+        <button onClick={onLink} className={rowActionClass}>
+          {linked ? "تحديث" : "حالة الربط"}
+        </button>
+      </div>
+    </li>
   );
 }
 

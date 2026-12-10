@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeftIcon } from "@/components/icons";
 import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
 import { Button } from "@/components/ui";
+import { ShowMoreButton, useShowMore } from "@/components/show-more";
 import { SUGGESTION_REASON_LABEL, type Suggestion } from "@/lib/case-study";
 import type { CaseSummary } from "@/lib/case-db";
 
@@ -96,6 +97,9 @@ export default function CasesPage() {
 
   const open = data?.cases.filter((c) => c.status === "open") ?? [];
   const closed = data?.cases.filter((c) => c.status === "closed") ?? [];
+  const openPaging = useShowMore(open.length);
+  const suggestionsPaging = useShowMore(data?.suggestions.length ?? 0);
+  const closedPaging = useShowMore(closed.length);
 
   return (
     <div className="space-y-5">
@@ -122,10 +126,11 @@ export default function CasesPage() {
             ) : (
               <SurfaceCard padding="xs">
                 <ul>
-                  {open.map((c) => (
+                  {open.slice(0, openPaging.visible).map((c) => (
                     <CaseRow key={c.id} c={c} />
                   ))}
                 </ul>
+                <ShowMoreButton remaining={openPaging.remaining} onClick={openPaging.more} />
               </SurfaceCard>
             )}
           </section>
@@ -137,7 +142,7 @@ export default function CasesPage() {
             ) : (
               <SurfaceCard padding="xs">
                 <ul>
-                  {data.suggestions.map((s) => (
+                  {data.suggestions.slice(0, suggestionsPaging.visible).map((s) => (
                     <li
                       key={s.studentId}
                       className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-border px-3 py-3 not-first:border-t"
@@ -160,6 +165,7 @@ export default function CasesPage() {
                     </li>
                   ))}
                 </ul>
+                <ShowMoreButton remaining={suggestionsPaging.remaining} onClick={suggestionsPaging.more} />
               </SurfaceCard>
             )}
           </section>
@@ -171,10 +177,11 @@ export default function CasesPage() {
               </summary>
               <SurfaceCard padding="xs" className="mt-2">
                 <ul>
-                  {closed.map((c) => (
+                  {closed.slice(0, closedPaging.visible).map((c) => (
                     <CaseRow key={c.id} c={c} />
                   ))}
                 </ul>
+                <ShowMoreButton remaining={closedPaging.remaining} onClick={closedPaging.more} />
               </SurfaceCard>
             </details>
           )}

@@ -111,8 +111,9 @@ export function DashboardShell({
     </>
   );
 
+  // flex-1 داخل body (عمود): يملأ ما تبقّى تحت شريط «عرض كـ» بدل min-h-screen الذي يضيف ارتفاع الشريط فوق الشاشة
   return (
-    <div className="flex min-h-screen w-full print:block">
+    <div className="flex min-h-0 w-full flex-1 print:block">
       {/* سايدبار ثابت — شاشات واسعة فقط */}
       <aside className="hidden w-60 shrink-0 flex-col bg-sidebar px-3 py-5 text-white lg:flex border-e border-white/10 print:hidden">
         {sidebarContent}
@@ -137,7 +138,7 @@ export function DashboardShell({
           <div className="mx-auto flex max-w-5xl items-center gap-3">
             <button
               onClick={() => setOpen(true)}
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
               aria-label="فتح القائمة"
             >
               <MenuIcon className="h-5 w-5" />

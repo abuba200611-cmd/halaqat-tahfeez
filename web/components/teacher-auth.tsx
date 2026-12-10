@@ -14,7 +14,6 @@ import {
   authFieldIcon,
   authH1,
   authLabel,
-  authLink,
   authLinkBlock,
   authMuted,
   authNote,
@@ -22,7 +21,7 @@ import {
   authSecondaryBtn,
 } from "./auth-shell";
 import { BrandLockup } from "./brand";
-import { EyeIcon, EyeOffIcon, UserIcon } from "./icons";
+import { EyeIcon, EyeOffIcon, MailIcon, UserIcon } from "./icons";
 import { Button } from "./ui";
 import { PrivacyConsentField } from "./privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
@@ -245,7 +244,7 @@ export function TeacherAuthScreen({
                 {...latinInputProps}
                 className={`${field} text-left`}
               />
-              <UserIcon size={18} className={authFieldIcon} />
+              <MailIcon size={18} className={authFieldIcon} />
             </div>
             <UsernameHint show={userHint.stripped} />
           </label>
@@ -361,7 +360,7 @@ export function TeacherAuthScreen({
                   setError(null);
                   setErrorCode(null);
                 }}
-                className={authLink}
+                className={authLinkBlock}
               >
                 أنشئ حساب جديد
               </button>
@@ -376,7 +375,7 @@ export function TeacherAuthScreen({
                   setError(null);
                   setErrorCode(null);
                 }}
-                className={authLink}
+                className={authLinkBlock}
               >
                 سجّل دخولك
               </button>
@@ -385,7 +384,7 @@ export function TeacherAuthScreen({
         </p>
         <p className="mt-1 text-center text-sm text-muted-foreground">
           أنت طالب؟{" "}
-          <Link href="/student" className={authLink}>
+          <Link href="/student" className={authLinkBlock}>
             ادخل من صفحة الطلاب
           </Link>
         </p>

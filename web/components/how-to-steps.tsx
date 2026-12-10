@@ -32,18 +32,20 @@ export function HowToSteps({
       <ol className="space-y-3">
         {steps.map((step, i) => (
           <li key={step.title}>
-            <SurfaceCard className="flex flex-wrap items-start gap-3.5 p-4">
-              <span className="tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink">
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1 self-center">
-                <p className="text-base font-semibold leading-tight text-foreground">{step.title}</p>
-                {step.hint && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{step.hint}</p>}
+            <SurfaceCard className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-3.5">
+              <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                <span className="tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-base font-bold text-accent-ink">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1 self-center">
+                  <p className="text-base font-semibold leading-snug text-foreground">{step.title}</p>
+                  {step.hint && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{step.hint}</p>}
+                </div>
               </div>
               {step.cta && (
                 <Link
                   href={step.cta.href}
-                  className="ink-press inline-flex min-h-11 shrink-0 items-center self-center rounded-full bg-primary px-5 text-[13px] font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="ink-press inline-flex min-h-11 shrink-0 items-center justify-center self-stretch rounded-full bg-primary px-5 text-[13px] font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-center"
                 >
                   {step.cta.label}
                 </Link>

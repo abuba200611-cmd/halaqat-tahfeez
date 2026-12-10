@@ -6,13 +6,14 @@
   على السايدبار بالقائمة الكاملة نفسها.
 */
 
-export type DevNavItem = { id: string; href: string; label: string };
+/** short: اسم أقصر لشريط الجوال السفلي حيث الخانة ضيقة (الاسم الكامل يبقى للقارئ الصوتي) */
+export type DevNavItem = { id: string; href: string; label: string; short?: string };
 
 /** كل صفحات اللوحة عدا الإعدادات (تُثبَّت أسفل السايدبار دائماً) */
 export const DEV_NAV_ITEMS: DevNavItem[] = [
   { id: "overview", href: "/dev", label: "نظرة عامة" },
   { id: "mosques", href: "/dev/mosques", label: "الجوامع" },
-  { id: "mosque-requests", href: "/dev/mosque-requests", label: "طلبات الجوامع" },
+  { id: "mosque-requests", href: "/dev/mosque-requests", label: "طلبات الجوامع", short: "الطلبات" },
   { id: "users", href: "/dev/users", label: "المستخدمون" },
   { id: "data-requests", href: "/dev/data-requests", label: "طلبات حذف البيانات" },
   { id: "reports", href: "/dev/reports", label: "البلاغات" },

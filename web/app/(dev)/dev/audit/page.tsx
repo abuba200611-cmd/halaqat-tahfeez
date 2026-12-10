@@ -56,6 +56,40 @@ const TARGET_LABEL: Record<string, string> = {
   system: "النظام",
 };
 
+/** التاريخ والوقت بنفس أرقام بقية اللوحة (تنسيق «ar») بدل النص الخام */
+function formatAt(at: string): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return at.slice(0, 16).replace("T", " ");
+  return date.toLocaleString("ar", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "boolean") return value ? "نعم" : "لا";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+/** تفاصيل الإجراء كقائمة «مفتاح: قيمة» مدمجة بدل JSON خام */
+function DetailsList({ details }: { details: Record<string, unknown> }) {
+  const pairs = Object.entries(details);
+  if (pairs.length === 0) return null;
+  return (
+    <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {pairs.map(([key, value]) => (
+        <div key={key} className="flex min-w-0 max-w-full items-baseline gap-1">
+          <dt className="shrink-0 font-mono" dir="ltr">
+            {key}:
+          </dt>
+          <dd className="min-w-0 break-words text-foreground">
+            <bdi dir="auto">{formatValue(value)}</bdi>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export default function DevAuditPage() {
   const [scope, setScope] = useState<(typeof SCOPES)[number]["key"]>("admin");
 
@@ -111,15 +145,9 @@ function AuditList({ scope }: { scope: string }) {
                   <span className="text-xs text-muted-foreground">
                     {TARGET_LABEL[entry.targetKind] ?? entry.targetKind} #{entry.targetId}
                   </span>
-                  <span className="tabular ms-auto text-xs text-muted-foreground">
-                    {entry.at.slice(0, 16).replace("T", " ")}
-                  </span>
+                  <span className="ms-auto text-xs text-muted-foreground">{formatAt(entry.at)}</span>
                 </div>
-                {Object.keys(entry.details).length > 0 && (
-                  <p className="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">
-                    {JSON.stringify(entry.details)}
-                  </p>
-                )}
+                <DetailsList details={entry.details} />
               </li>
             ))}
           </ul>

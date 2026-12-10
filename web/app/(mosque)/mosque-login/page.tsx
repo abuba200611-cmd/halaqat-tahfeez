@@ -12,7 +12,7 @@ import {
   authFieldIcon,
   authH1,
   authLabel,
-  authLink,
+  authLinkBlock,
   authMuted,
   authPrimary,
 } from "@/components/auth-shell";
@@ -143,25 +143,17 @@ function MosqueLoginInner() {
           </Button>
         </form>
 
-        <div className="mt-4 space-y-0.5 text-center text-sm leading-relaxed text-muted-foreground">
-          <p>مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
-          <p>
-            ما عندك حساب؟{" "}
-            <Link href="/register-mosque" className={authLink}>
-              سجّل جامعك
-            </Link>
-          </p>
-          <p>
-            أنت معلّم؟{" "}
-            <Link href="/login" className={authLink}>
-              دخول المعلّمين
-            </Link>
-            {" · "}
-            ولي أمر؟{" "}
-            <Link href="/parent/login" className={authLink}>
-              دخول أولياء الأمور
-            </Link>
-          </p>
+        <div className="mt-4 flex flex-col items-center text-center text-sm leading-relaxed text-muted-foreground">
+          <p className="mb-1">مدير جامع ونسيت كلمة المرور؟ تواصل مع إدارة المنصة لإعادة تعيينها</p>
+          <Link href="/register-mosque" className={authLinkBlock}>
+            ما عندك حساب؟ سجّل جامعك
+          </Link>
+          <Link href="/login" className={authLinkBlock}>
+            أنت معلّم؟ دخول المعلّمين
+          </Link>
+          <Link href="/parent/login" className={authLinkBlock}>
+            ولي أمر؟ دخول أولياء الأمور
+          </Link>
         </div>
       </AuthCard>
     </AuthShell>

@@ -46,8 +46,8 @@ export default function MosqueIntegrationsPage() {
   const { data, status, loading, reload } = useApi<Overview>(base);
 
   return (
-    <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/integrations`} title="التكاملات وواجهة البرمجة">
-      <PageHeader title="التكاملات وواجهة البرمجة" subtitle="مفاتيح قراءة فقط وويب هوكس وتصدير CSV." />
+    <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/integrations`} title="ربط الأنظمة">
+      <PageHeader title="ربط الأنظمة" subtitle="مفاتيح قراءة فقط وويب هوكس وتصدير CSV." />
       {!data && <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="التكاملات وواجهة البرمجة" />}
       {data && (
         <div className="space-y-5">

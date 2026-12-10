@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AyahRangeInputs } from "@/components/ayah-range-field";
 import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
 import { Button } from "@/components/ui";
+import { ShowMoreButton, useShowMore } from "@/components/show-more";
 import {
   PLAN_MAX_TARGET,
   PLAN_NOTES_MAX,
@@ -213,6 +214,7 @@ export default function PlansPage() {
     };
   }, [requested, reload]);
 
+  const paging = useShowMore(data?.rows.length ?? 0);
   const loading = failed === null && (data === null || (requested !== null && data.month !== requested));
   const refresh = useCallback(() => setReload((n) => n + 1), []);
 
@@ -299,7 +301,7 @@ export default function PlansPage() {
           <SectionTitle id="plans-list-title">خطط الطلاب</SectionTitle>
           <SurfaceCard padding="xs">
             <ul>
-              {data.rows.map((row) => {
+              {data.rows.slice(0, paging.visible).map((row) => {
                 const { plan, actual, progress } = row;
                 const status = progress.status;
                 return (
@@ -352,6 +354,7 @@ export default function PlansPage() {
                 );
               })}
             </ul>
+            <ShowMoreButton remaining={paging.remaining} onClick={paging.more} />
           </SurfaceCard>
         </section>
       )}

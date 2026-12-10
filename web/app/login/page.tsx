@@ -14,6 +14,7 @@ import {
   authFieldIcon,
   authLabel,
   authLink,
+  authLinkBlock,
   authMuted,
   authPrimary,
   authSecondaryBtn,
@@ -176,36 +177,23 @@ function UnifiedLoginForm() {
           الدخول بحساب جوجل (معلّم)
         </a>
 
-        <div className="mt-4 space-y-0.5 text-center text-sm leading-relaxed text-muted-foreground">
-          <p>
-            معلّم جديد؟{" "}
-            <Link href="/signup" className={authLink}>
-              أنشئ حساباً
-            </Link>
-          </p>
-          <p>
-            مدير جامع؟{" "}
-            <Link href="/mosque-login" className={authLink}>
-              دخول مدير الجامع
-            </Link>
-            {" · "}
-            <Link href="/register-mosque" className={authLink}>
-              سجّل جامعك
-            </Link>
-          </p>
-          <p>
-            أنت طالب؟{" "}
-            <Link href="/student" className={authLink}>
-              دخول الطالب
-            </Link>
-          </p>
-          <p>
-            نسيت كلمة المرور؟{" "}
-            <Link href="/forgot-password" className={authLink}>
-              استرجاع كلمة المرور
-            </Link>
-          </p>
-        </div>
+        <nav aria-label="روابط الحساب" className="mt-4 flex flex-col items-center text-center text-sm text-muted-foreground">
+          <Link href="/signup" className={authLinkBlock}>
+            معلّم جديد؟ أنشئ حساباً
+          </Link>
+          <Link href="/mosque-login" className={authLinkBlock}>
+            دخول مدير الجامع
+          </Link>
+          <Link href="/register-mosque" className={authLinkBlock}>
+            سجّل جامعك
+          </Link>
+          <Link href="/student" className={authLinkBlock}>
+            دخول الطالب
+          </Link>
+          <Link href="/forgot-password" className={authLinkBlock}>
+            نسيت كلمة المرور؟
+          </Link>
+        </nav>
       </AuthCard>
     </AuthShell>
   );

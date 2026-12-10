@@ -20,16 +20,16 @@ export function PrivacyConsentField({
   invalid?: boolean;
 }) {
   const text = "text-foreground";
-  const link = "font-semibold text-accent-ink underline";
+  const link = "whitespace-nowrap font-semibold text-accent-ink underline";
   return (
-    <label className={`flex min-h-11 cursor-pointer items-start gap-2 text-sm leading-relaxed ${text}`}>
+    <label className={`flex min-h-11 cursor-pointer items-center gap-3 text-sm leading-relaxed ${text}`}>
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         required
         aria-invalid={invalid || undefined}
-        className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+        className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
       />
       <span>
         {PRIVACY_CONSENT_LABEL}{" "}

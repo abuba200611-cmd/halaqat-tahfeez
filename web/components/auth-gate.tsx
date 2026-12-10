@@ -110,10 +110,11 @@ export function AuthGate({
     <div className="flex min-h-full flex-1">
       <Sidebar items={items} teacher={teacher} drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} onLogout={logout} />
 
-      <div className="min-w-0 flex-1 pb-28 lg:mr-64 lg:pb-0">
+      {/* group/shell: يتيح للشريط العلوي معرفة أن الصفحة تعرض H1 بنفسها (CSS فقط، بلا حالة) */}
+      <div className="group/shell min-w-0 flex-1 pb-28 lg:mr-64 lg:pb-0">
         <TopBar bell={bell} teacher={teacher} onOpenDrawer={() => setDrawerOpen(true)} />
         {!teacher.emailVerified && <VerifyEmailBanner />}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:py-6 lg:px-8">
           <InstallBanner />
           <NavChangeNotice />
           {children}
@@ -169,7 +170,7 @@ function Sidebar({
     <>
       <div className="flex items-center justify-between px-5 py-5">
         <BrandLockup tone="onLight" context="المعلم" />
-        <button onClick={onCloseDrawer} className="cursor-pointer rounded-md p-1 text-muted-foreground hover:text-foreground lg:hidden" aria-label="إغلاق القائمة">
+        <button onClick={onCloseDrawer} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground lg:hidden" aria-label="إغلاق القائمة">
           <CloseIcon size={20} />
         </button>
       </div>
@@ -239,14 +240,17 @@ function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teach
 
   return (
     <header className="no-print border-b border-border bg-surface">
-      <div className="flex items-center gap-3 px-4 py-3 lg:px-8">
-        <button onClick={onOpenDrawer} className="cursor-pointer rounded-md p-1.5 text-foreground lg:hidden" aria-label="فتح القائمة">
+      <div className="flex items-center gap-3 px-4 py-2 sm:py-3 lg:px-8">
+        <button onClick={onOpenDrawer} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-foreground lg:hidden" aria-label="فتح القائمة">
           <MenuIcon size={22} />
         </button>
 
         <BackButton />
         <div className="min-w-0">
-          <p className="font-display truncate text-base font-bold text-foreground sm:text-lg">{active.title}</p>
+          {/* جوال: العنوان يلتفّ سطرين بدل القصّ («من يسمّع مع…»)، ويُخفى إن عرضت الصفحة H1 نفسه فلا يتكرّر ثلاث مرات */}
+          <p className="font-display line-clamp-2 text-base font-bold leading-snug text-foreground group-has-[main_h1]/shell:max-sm:hidden sm:truncate sm:text-lg">
+            {active.title}
+          </p>
           {active.desc && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.desc}</p>}
         </div>
 
@@ -263,7 +267,7 @@ function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teach
           <Link
             href="/inbox"
             aria-label="أوراد الطلاب الجديدة"
-            className="relative flex items-center justify-center rounded-full p-2 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
+            className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
           >
             <BellIcon size={19} />
             {bell && <span className="absolute -left-0.5 -top-0.5">{bell}</span>}
@@ -307,14 +311,15 @@ function NavChangeNotice() {
   }
 
   return (
-    <div role="status" className="no-print mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-2.5 text-sm text-accent-ink">
-      <span className="flex-1">القائمة اختُصرت، وكل أقسامك تحت «المزيد».</span>
+    <div role="status" className="no-print mb-3 flex items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs text-accent-ink">
+      <span className="min-w-0 flex-1">القائمة اختُصرت، وكل أقسامك تحت «المزيد».</span>
+      {/* منطقة الضغط 44px (h-11) والمظهر صغير: الهامش السالب يبقي الشريط بسطر واحد */}
       <button
         type="button"
         onClick={dismiss}
-        className="cursor-pointer rounded-md bg-accent/20 px-3 py-1 text-xs font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="-my-3 flex h-11 shrink-0 cursor-pointer items-center rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        حسناً
+        <span className="rounded-md bg-accent/20 px-3 py-1 text-xs font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30">حسناً</span>
       </button>
     </div>
   );
@@ -336,19 +341,21 @@ function VerifyEmailBanner() {
   }
 
   return (
-    <div className="no-print mx-auto w-full max-w-7xl px-4 pt-3 lg:px-8">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-2.5 text-sm text-accent-ink">
-        <MailIcon size={18} className="shrink-0" />
-        <span>لم تؤكّد بريدك الإلكتروني بعد.</span>
+    <div className="no-print mx-auto w-full max-w-7xl px-4 pt-2 lg:px-8">
+      <div className="flex items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs text-accent-ink">
+        <MailIcon size={16} className="shrink-0" />
+        <span className="min-w-0 flex-1">لم تؤكّد بريدك الإلكتروني بعد.</span>
         {sent ? (
-          <span className="font-semibold">أُعيد الإرسال ✓ تفقّد بريدك.</span>
+          <span className="shrink-0 font-semibold">أُعيد الإرسال ✓ تفقّد بريدك.</span>
         ) : (
           <button
             onClick={resend}
             disabled={busy}
-            className="mr-auto cursor-pointer rounded-md bg-accent/20 px-3 py-1 text-xs font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
+            className="-my-3 flex h-11 shrink-0 cursor-pointer items-center rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? "لحظة…" : "أعد الإرسال"}
+            <span className="rounded-md bg-accent/20 px-3 py-1 text-xs font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/30">
+              {busy ? "لحظة…" : "أعد الإرسال"}
+            </span>
           </button>
         )}
       </div>

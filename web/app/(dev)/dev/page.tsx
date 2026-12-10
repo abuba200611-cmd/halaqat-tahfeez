@@ -39,7 +39,7 @@ export default function DevOverviewPage() {
 
   return (
     <div className="space-y-5">
-      <DevHeader title="نظرة عامة" sub={`نشاط المنصة — قاعدة البيانات ${data.dbName}`} />
+      <DevHeader title="نظرة عامة" sub="نشاط المنصة" />
 
       {data.charts && (
         <section aria-labelledby="overview-charts">
@@ -58,7 +58,7 @@ export default function DevOverviewPage() {
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              لا يوجد معلومات نشر بهذه البيئة (ليست Vercel أو بلا متغيراتها).
+              لا تتوفر معلومات عن آخر نشر في هذه البيئة.
             </p>
           )}
         </SurfaceCard>
