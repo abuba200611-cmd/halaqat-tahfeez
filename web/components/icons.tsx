@@ -312,3 +312,26 @@ export function HelpIcon(props: IconProps) {
     props,
   );
 }
+
+/** جوال — شريط مزايا الهيرو */
+export function PhoneIcon(props: IconProps) {
+  return base(
+    <>
+      <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </>,
+    props,
+  );
+}
+
+/** كرة أرضية — «يعمل من المتصفح» */
+export function GlobeIcon(props: IconProps) {
+  return base(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z" />
+    </>,
+    props,
+  );
+}

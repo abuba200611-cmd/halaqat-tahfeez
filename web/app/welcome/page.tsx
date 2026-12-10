@@ -8,8 +8,10 @@ import {
   CalendarIcon,
   ChartIcon,
   CheckCircleIcon,
+  GlobeIcon,
   HomeIcon,
   MailIcon,
+  PhoneIcon,
   SproutIcon,
   StarIcon,
   UserIcon,
@@ -19,6 +21,7 @@ import { CTA_GHOST, CTA_PRIMARY, LINK_TEXT } from "@/components/landing/cta";
 import {
   HeroQuote,
   HeroTitle,
+  HeroToasts,
   IntroCookie,
   LandingMotion,
   LandingNav,
@@ -74,6 +77,14 @@ const HERO_TILES = [
   { title: "أولياء الأمور", text: "تقرير ورسائل مباشرة", icon: MailIcon },
 ];
 
+/* شريط المزايا تحت أزرار الهيرو */
+const HERO_FEATURES = [
+  { label: "مجاني بالكامل", icon: CheckCircleIcon },
+  { label: "يعمل على الجوال", icon: PhoneIcon },
+  { label: "بلا تثبيت", icon: GlobeIcon },
+  { label: "عربي بالكامل", icon: BookIcon },
+];
+
 const GALLERY = [
   { src: "/landing/mosque-arches.jpg", alt: "ضوء يدخل من نوافذ مقوّسة في جامع", title: "الجامع", text: "حلقات ومعلّمون وجداول في لوحة واحدة", pos: "object-center" },
   { src: "/landing/mushaf-bookmark.jpg", alt: "مصحف مفتوح وفيه علامة عند موضع الوقوف", title: "الحفظ", text: "الجديد والمراجعة لكل طالب", pos: "object-center" },
@@ -120,6 +131,15 @@ export default function WelcomePage() {
             <i className="lp-blob lp-blob-2" />
             <i className="lp-blob lp-blob-3" />
             <i className="lp-blob lp-blob-4" />
+            {/* نقش نجمة ثمانية خافت فوق البقع وتحت المحتوى: بلاطة ٤٠×٤٠ تتماسّ رؤوسها فتتشابك */}
+            <svg className="lp-stars" focusable="false">
+              <defs>
+                <pattern id="lp-khatam" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path className="lp-star-line" d="M5.86 5.86H34.14V34.14H5.86Z M20 0L40 20L20 40L0 20Z" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#lp-khatam)" />
+            </svg>
           </div>
 
           <div className="mx-auto grid max-w-[1240px] items-center gap-9 px-4 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
@@ -152,6 +172,20 @@ export default function WelcomePage() {
                   </Link>
                   <SignupCta label="سجّل جامعك" arrow={false} className={`${LINK_TEXT} px-1.5`} />
                 </div>
+
+                {/* شريط المزايا: ٢×٢ على الجوال، صف واحد يلتفّ على الأعرض */}
+                <ul className="mt-5 grid list-none grid-cols-2 gap-x-4 gap-y-2.5 p-0 sm:flex sm:flex-wrap sm:gap-x-6">
+                  {HERO_FEATURES.map((f, i) => (
+                    <li key={f.label} className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Reveal delay={0.45 + i * 0.07} y={10}>
+                        <span className="flex items-center gap-2">
+                          <f.icon size={18} className="shrink-0 text-accent-ink" />
+                          {f.label}
+                        </span>
+                      </Reveal>
+                    </li>
+                  ))}
+                </ul>
 
                 <p className="mt-[18px] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm text-muted-foreground">
                   <Link href="/student-join" className={`${LINK_TEXT} !text-foreground`}>
@@ -199,6 +233,23 @@ export default function WelcomePage() {
                   className="lp-shadow-photo block h-[300px] w-full rounded-3xl object-cover lg:h-[560px] lg:rounded-[32px]"
                 />
                 <HeroQuote className="absolute right-2.5 top-3 max-w-[220px] lg:-right-[18px] lg:top-6 lg:max-w-[270px]" />
+                {/* صورة ثانوية تتراكب على الزاوية العليا اليسرى للصورة الرئيسية (تُخفى أقل من sm) */}
+                <div className="absolute -left-2 -top-5 z-[5] hidden w-[38%] sm:block lg:left-0 lg:-top-6 lg:w-[calc((100%-2.5rem)*0.38)]">
+                  <Reveal delay={0.7} y={18}>
+                    <div className="lp-float-b">
+                      <Image
+                        src="/landing/halaqa-attendance.jpg"
+                        alt="طالب يسمّع لمعلّمه في الحلقة"
+                        width={400}
+                        height={500}
+                        sizes="(min-width: 1024px) 185px, 225px"
+                        className="block aspect-[4/3] w-full rounded-3xl border-4 border-surface object-cover object-[72%_50%] shadow-xl lg:aspect-[4/5]"
+                      />
+                    </div>
+                  </Reveal>
+                </div>
+                {/* إشعارات حيّة: يمين الصورة تحت بطاقة الاقتباس وبجانب لوحة الحلقة (شاشات lg فقط) */}
+                <HeroToasts className="absolute -right-12 top-[37%] z-20 w-[210px]" />
                 <ProductPreview className="relative z-10 mx-3.5 -mt-[70px] lg:absolute lg:bottom-0 lg:left-0 lg:m-0 lg:w-[330px] lg:-rotate-[1.5deg]" />
               </div>
             </Reveal>

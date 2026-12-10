@@ -3,11 +3,11 @@
 import { Fragment, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { INTRO_COOKIE, REGISTER_MOSQUE_PATH, safeNextPath } from "@/lib/landing";
 import { applyTheme } from "@/lib/theme";
 import { AtharWordmark } from "@/components/brand";
-import { CloseIcon, MenuIcon } from "@/components/icons";
+import { BookIcon, CheckCircleIcon, CloseIcon, MailIcon, MenuIcon, UsersIcon } from "@/components/icons";
 import { CTA_GHOST, CTA_PRIMARY } from "./cta";
 
 /* مكوّنات التفاعل في /welcome — الصفحة نفسها خادمية، وهذي أوراق صغيرة فقط. */
@@ -167,6 +167,54 @@ export function HeroQuote({ className = "" }: { className?: string }) {
           <i key={k} className={`h-[7px] rounded-full transition-all duration-300 ${k === (reduce ? 0 : i) ? "w-[22px] bg-foreground" : "w-[7px] bg-border"}`} />
         ))}
       </div>
+    </div>
+  );
+}
+
+/* ————— إشعارات حيّة (عرض توضيحي للواجهة، بلا أرقام أو ادعاءات) ————— */
+
+const TOASTS = [
+  { text: "سمّع أحمد صفحة ٢٠٥ — ممتاز", icon: CheckCircleIcon },
+  { text: "ولي أمر يوسف استلم تقرير اليوم", icon: MailIcon },
+  { text: "حضر ١٢ طالباً في حلقة الفجر", icon: UsersIcon },
+  { text: "أُضيف ورد مراجعة لعبدالله", icon: BookIcon },
+] as const;
+
+const TOAST_MS = 4200; /* ~٣٫٥ث ظهور + ~٠٫٧ث انتقال */
+
+/** بطاقات إشعار تظهر واحدة تلو الأخرى في حلقة. زخرفية بالكامل (aria-hidden).
+    تعمل على الشاشات العريضة فقط (تُخفى أقل من lg لتفادي التداخل)؛
+    مع «تقليل الحركة» تُعرض الأولى ثابتة. */
+export function HeroToasts({ className = "" }: { className?: string }) {
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+
+  useEffect(() => {
+    if (reduce) return;
+    /* لا نُدير المؤقّت على الجوال (العنصر مخفي هناك) */
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    const id = window.setInterval(() => setI((v) => (v + 1) % TOASTS.length), TOAST_MS);
+    return () => window.clearInterval(id);
+  }, [reduce]);
+
+  const t = TOASTS[reduce ? 0 : i];
+  return (
+    <div aria-hidden aria-live="off" className={`pointer-events-none hidden lg:block ${className}`}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={reduce ? 0 : i}
+          initial={{ opacity: 0, x: 22, y: 6 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          exit={{ opacity: 0, x: 22, y: -4 }}
+          transition={{ duration: 0.4, ease: EASE }}
+          className="lp-shadow-qcard flex items-center gap-2.5 rounded-2xl border border-border bg-surface px-3 py-2.5"
+        >
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink">
+            <t.icon size={16} />
+          </span>
+          <span className="text-[13px] leading-snug text-foreground">{t.text}</span>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
