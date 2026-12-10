@@ -43,14 +43,14 @@ export function buildAssetLinks(raw: string | undefined, packageName: string = A
 
 /* ————— لافتة التثبيت ————— */
 
-export const INSTALL_VISITS_KEY = "mos_pwa_visits";
-export const INSTALL_DISMISSED_KEY = "mos_pwa_dismissed";
+export const INSTALL_VISITS_KEY = "athar_pwa_visits";
+export const INSTALL_DISMISSED_KEY = "athar_pwa_dismissed";
 /** تظهر اللافتة من الزيارة الثانية */
 export const INSTALL_MIN_VISITS = 2;
 
 /** لوحة المطوّر ملك المالك وحده: تظهر اللافتة من أول زيارة */
 export const DEV_INSTALL_MIN_VISITS = 1;
-export const DEV_INSTALL_DISMISSED_KEY = "mos_dev_pwa_dismissed";
+export const DEV_INSTALL_DISMISSED_KEY = "athar_dev_pwa_dismissed";
 
 export type InstallPlatform = "android" | "ios" | "none";
 

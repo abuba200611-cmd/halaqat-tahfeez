@@ -5,7 +5,7 @@ import { safeEqual } from "@/lib/safe-equal";
 
 /*
   مفاتيح API للتكاملات — منطق صرف بلا قاعدة بيانات (الوصول في api-keys-db.ts).
-  الصيغة: mos_<بادئة ٨ hex>_<عشوائي ٦٤ hex>. نخزّن البادئة وSHA-256 للمفتاح
+  الصيغة: athar_<بادئة ٨ hex>_<عشوائي ٦٤ hex>. نخزّن البادئة وSHA-256 للمفتاح
   كاملاً فقط؛ المفتاح الصريح يُعرض مرة واحدة عند الإنشاء ولا سبيل لاسترجاعه.
   المفتاح عشوائي عالي الإنتروبيا (٢٥٦ بت) فيكفيه SHA-256 بلا ملح/تمديد.
   الرمز hex (لا base64url) حتى لا تلتبس "_" الفاصلة بحرف داخل العشوائي.
@@ -36,7 +36,7 @@ export function parseScopes(value: unknown): ApiScope[] | null {
   return out;
 }
 
-const KEY_PATTERN = /^mos_([0-9a-f]{8})_([0-9a-f]{64})$/;
+const KEY_PATTERN = /^athar_([0-9a-f]{8})_([0-9a-f]{64})$/;
 
 export type GeneratedApiKey = { plaintext: string; prefix: string; hash: string };
 
@@ -47,7 +47,7 @@ export function hashApiKey(plaintext: string): string {
 export function generateApiKey(): GeneratedApiKey {
   const prefix = randomBytes(4).toString("hex");
   const secret = randomBytes(32).toString("hex");
-  const plaintext = `mos_${prefix}_${secret}`;
+  const plaintext = `athar_${prefix}_${secret}`;
   return { plaintext, prefix, hash: hashApiKey(plaintext) };
 }
 

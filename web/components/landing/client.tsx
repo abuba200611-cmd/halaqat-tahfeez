@@ -129,7 +129,7 @@ export function HeroQuote({ className = "" }: { className?: string }) {
   );
 }
 
-/* ————— بوابة التسجيل: كوكي mos_intro + مسار المتابعة ————— */
+/* ————— بوابة التسجيل: كوكي athar_intro + مسار المتابعة ————— */
 
 /** يضبط كوكي «مرّ بالترحيب» (٣٠ يوماً) فور عرض الصفحة */
 export function IntroCookie() {

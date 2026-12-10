@@ -39,7 +39,7 @@ beforeEach(() => {
 
 describe("GET /api/verify/[code]", () => {
   it("يعرض الاسم والإنجاز والتاريخ والجامع والصلاحية فقط — لا بيانات خاصة", async () => {
-    const response = await verifyGet(new Request("http://x"), ctx("MOS-abc123"));
+    const response = await verifyGet(new Request("http://x"), ctx("ATHAR-abc123"));
     expect(response.status).toBe(200);
 
     const body = (await response.json()) as Record<string, unknown>;
@@ -68,19 +68,19 @@ describe("GET /api/verify/[code]", () => {
       title: "شهادة خدمة",
       issuedAt: "2025-01-01",
     });
-    const body = (await (await verifyGet(new Request("http://x"), ctx("MOS-old1"))).json()) as { valid: boolean };
+    const body = (await (await verifyGet(new Request("http://x"), ctx("ATHAR-old1"))).json()) as { valid: boolean };
     expect(body.valid).toBe(false);
   });
 
   it("رمز مجهول أو بصيغة تالفة = 404 موحّد", async () => {
     examsDb.findCertificateForVerification.mockResolvedValue(null);
-    expect((await verifyGet(new Request("http://x"), ctx("MOS-nope"))).status).toBe(404);
+    expect((await verifyGet(new Request("http://x"), ctx("ATHAR-nope"))).status).toBe(404);
     expect((await verifyGet(new Request("http://x"), ctx("bad code!"))).status).toBe(404);
     expect(examsDb.findCertificateForVerification).toHaveBeenCalledTimes(1); // الصيغة التالفة لا تصل القاعدة
   });
 
   it("تجاوز حدّ المعدل = 429", async () => {
     rateLimit.checkRateLimit.mockResolvedValue(false);
-    expect((await verifyGet(new Request("http://x"), ctx("MOS-abc123"))).status).toBe(429);
+    expect((await verifyGet(new Request("http://x"), ctx("ATHAR-abc123"))).status).toBe(429);
   });
 });

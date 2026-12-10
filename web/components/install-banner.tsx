@@ -14,7 +14,7 @@ import {
 /* حدث beforeinstallprompt غير معرّف في lib.dom */
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
-const SESSION_COUNTED_KEY = "mos_pwa_counted";
+const SESSION_COUNTED_KEY = "athar_pwa_counted";
 
 function readVisits(): number {
   try {

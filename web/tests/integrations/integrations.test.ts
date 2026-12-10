@@ -29,9 +29,9 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 describe("مفاتيح API", () => {
-  it("الصيغة mos_<prefix>_<random> والتجزئة SHA-256 ولا يخزَّن النص الصريح", () => {
+  it("الصيغة athar_<prefix>_<random> والتجزئة SHA-256 ولا يخزَّن النص الصريح", () => {
     const k = generateApiKey();
-    expect(k.plaintext).toMatch(/^mos_[0-9a-f]{8}_[0-9a-f]{64}$/);
+    expect(k.plaintext).toMatch(/^athar_[0-9a-f]{8}_[0-9a-f]{64}$/);
     expect(parseApiKeyPrefix(k.plaintext)).toBe(k.prefix);
     expect(k.hash).toBe(hashApiKey(k.plaintext));
     expect(k.hash).toMatch(/^[0-9a-f]{64}$/);

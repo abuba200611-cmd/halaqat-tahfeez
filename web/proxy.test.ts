@@ -7,7 +7,7 @@ import { NextRequest } from "next/server";
   تُطبَّق خادمياً بlib/host-gate.ts — اختبار البوابة في app/api/dev/routes.test.ts.
 
   وبوابة الترحيب: "/" بلا جلسة → إعادة كتابة لـ/welcome، ومسارات التسجيل
-  بلا mos_intro → تحويل لـ/welcome?next=… (الأسماء والقواعد في lib/landing.ts).
+  بلا athar_intro → تحويل لـ/welcome?next=… (الأسماء والقواعد في lib/landing.ts).
 */
 
 const { proxy } = await import("./proxy");
@@ -192,9 +192,9 @@ describe('"/" بلا جلسة → إعادة كتابة للترحيب، ومع 
     expect(await decide("/", PUBLIC_HOST, { association_admin_session: "x" })).toBe("welcome");
   });
 
-  it('كوكي الترحيب وحده (mos_intro بلا جلسة) لا يمنع الترحيب على "/"', async () => {
-    // المفتاح غياب الجلسة؛ mos_intro يخص بوابة مسارات التسجيل فقط
-    expect(await decide("/", PUBLIC_HOST, { mos_intro: "1" })).toBe("welcome");
+  it('كوكي الترحيب وحده (athar_intro بلا جلسة) لا يمنع الترحيب على "/"', async () => {
+    // المفتاح غياب الجلسة؛ athar_intro يخص بوابة مسارات التسجيل فقط
+    expect(await decide("/", PUBLIC_HOST, { athar_intro: "1" })).toBe("welcome");
   });
 
   it('"/" بمعاملات قديمة (دعوة زميل /?join=) بلا جلسة → تحويل لـ/signup بمعاملاته', async () => {
@@ -218,7 +218,7 @@ describe('"/" بلا جلسة → إعادة كتابة للترحيب، ومع 
   });
 });
 
-describe("بوابة مسارات التسجيل: mos_intro", () => {
+describe("بوابة مسارات التسجيل: athar_intro", () => {
   const GATED = [
     "/signup",
     "/register-mosque",
@@ -232,7 +232,7 @@ describe("بوابة مسارات التسجيل: mos_intro", () => {
   ];
 
   for (const path of GATED) {
-    it(`${path} بلا mos_intro → /welcome?next=${path}`, async () => {
+    it(`${path} بلا athar_intro → /welcome?next=${path}`, async () => {
       expect(await decide(path, PUBLIC_HOST)).toBe("gate-welcome");
       const res = proxy(req(path, PUBLIC_HOST));
       expect(res.headers.get("location")).toBe(
@@ -240,12 +240,12 @@ describe("بوابة مسارات التسجيل: mos_intro", () => {
       );
     });
 
-    it(`${path} مع mos_intro → يمر`, async () => {
-      expect(await decide(path, PUBLIC_HOST, { mos_intro: "1" })).toBe("allow");
+    it(`${path} مع athar_intro → يمر`, async () => {
+      expect(await decide(path, PUBLIC_HOST, { athar_intro: "1" })).toBe("allow");
     });
   }
 
-  it("تسليم جوجل (google_handoff) بلا mos_intro يمر لـ/signup — لا يردّه الترحيب", async () => {
+  it("تسليم جوجل (google_handoff) بلا athar_intro يمر لـ/signup — لا يردّه الترحيب", async () => {
     expect(await decide("/signup?google=1", PUBLIC_HOST, { google_handoff: "tok.sig" })).toBe("allow");
   });
 

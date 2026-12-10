@@ -185,7 +185,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
               <span className="min-w-0">
                 <span className="block font-semibold">{key.name}</span>
                 <span className="block text-xs text-muted-foreground">
-                  <span dir="ltr" className="tabular">mos_{key.prefix}_…</span> · {key.scopes.map(label).join("، ")}
+                  <span dir="ltr" className="tabular">athar_{key.prefix}_…</span> · {key.scopes.map(label).join("، ")}
                   {key.lastUsedAt ? ` · آخر استخدام ${key.lastUsedAt.slice(0, 10)}` : " · لم يُستخدم"}
                 </span>
               </span>
