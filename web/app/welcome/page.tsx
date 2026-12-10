@@ -114,7 +114,13 @@ export default function WelcomePage() {
       <main className="overflow-x-clip bg-background text-foreground">
         {/* ————— الهيرو ————— */}
         <section className="relative isolate pb-12 pt-7 lg:pb-[72px] lg:pt-14">
-          <div aria-hidden className="lp-bgfx pointer-events-none absolute inset-0 -z-10 overflow-hidden" />
+          {/* موجات ضبابية بطيئة خلف الهيرو — حركتها CSS فقط (landing.css) */}
+          <div aria-hidden className="lp-bgfx pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <i className="lp-blob lp-blob-1" />
+            <i className="lp-blob lp-blob-2" />
+            <i className="lp-blob lp-blob-3" />
+            <i className="lp-blob lp-blob-4" />
+          </div>
 
           <div className="mx-auto grid max-w-[1240px] items-center gap-9 px-4 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
             <div>
@@ -137,9 +143,9 @@ export default function WelcomePage() {
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link href="/signup" className={`${CTA_PRIMARY} w-full lg:w-auto`}>
+                  <Link href="/signup" className={`${CTA_PRIMARY} lp-sheen w-full lg:w-auto`}>
                     أنا معلّم — ابدأ مجاناً
-                    <span aria-hidden>←</span>
+                    <span aria-hidden className="lp-arrow">←</span>
                   </Link>
                   <Link href="/login" className={`${CTA_GHOST} w-full lg:w-auto`}>
                     دخول المنصة
@@ -156,24 +162,28 @@ export default function WelcomePage() {
                     أنا وليّ أمر
                   </Link>
                 </p>
-
-                <ul className="mt-10 grid list-none gap-2.5 p-0 lg:grid-cols-3 lg:gap-3.5">
-                  {HERO_TILES.map((t) => (
-                    <li
-                      key={t.title}
-                      className="lp-shadow-tile flex items-center gap-3.5 rounded-[20px] border border-border bg-surface p-3.5 lg:block lg:px-[18px] lg:pb-4 lg:pt-[18px]"
-                    >
-                      <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
-                        <t.icon size={20} />
-                      </span>
-                      <div>
-                        <h3 className="text-[17px] font-bold text-foreground lg:mt-3">{t.title}</h3>
-                        <p className="mt-1 text-[13px] leading-[1.7] text-muted-foreground">{t.text}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
               </Reveal>
+
+              {/* البطاقات الثلاث: ظهور متتابع + رفع وهج عند المرور */}
+              <ul className="mt-10 grid list-none gap-2.5 p-0 lg:grid-cols-3 lg:gap-3.5">
+                {HERO_TILES.map((t, i) => (
+                  <li key={t.title}>
+                    <Reveal delay={0.55 + i * 0.1} y={18} className="h-full">
+                      <Lift className="h-full" radius="rounded-[20px]" lift={-4}>
+                        <div className="lp-shadow-tile flex h-full items-center gap-3.5 rounded-[20px] border border-border bg-surface p-3.5 lg:block lg:px-[18px] lg:pb-4 lg:pt-[18px]">
+                          <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+                            <t.icon size={20} />
+                          </span>
+                          <div>
+                            <h3 className="text-[17px] font-bold text-foreground lg:mt-3">{t.title}</h3>
+                            <p className="mt-1 text-[13px] leading-[1.7] text-muted-foreground">{t.text}</p>
+                          </div>
+                        </div>
+                      </Lift>
+                    </Reveal>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* العمود البصري: صورة كبيرة + بطاقة اقتباس + لوحة مهام اليوم */}
@@ -515,7 +525,7 @@ export default function WelcomePage() {
                   التسجيل سريع، وبعده تضيف طلابك وتسجّل أول حضور.
                 </p>
                 <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                  <Link href="/signup" className={CTA_PRIMARY}>
+                  <Link href="/signup" className={`${CTA_PRIMARY} lp-sheen`}>
                     أنا معلّم — ابدأ مجاناً
                   </Link>
                   <Link href="/login" className={CTA_GHOST}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -44,39 +44,81 @@ export function Reveal({
   );
 }
 
-/** بطاقة ترتفع قليلاً عند المرور */
-export function Lift({ children, className = "" }: { children: ReactNode; className?: string }) {
+/** بطاقة ترتفع قليلاً عند المرور + وهج ناعم يتبع المؤشر (ماوس/مؤشر دقيق فقط، يُعطَّل في الجوال وتقليل الحركة).
+    radius: نفس انحناء البطاقة الداخلية كي يُقصّ الوهج عليها. */
+export function Lift({
+  children,
+  className = "",
+  radius = "rounded-3xl",
+  lift = -6,
+}: {
+  children: ReactNode;
+  className?: string;
+  radius?: string;
+  lift?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  function onMove(e: PointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== "mouse") return;
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }
+
   return (
     <motion.div
-      className={className}
-      whileHover={{ y: -6 }}
+      ref={ref}
+      className={`lp-spotwrap relative ${radius} ${className}`}
+      whileHover={{ y: lift }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
+      onPointerMove={onMove}
     >
       {children}
+      <span aria-hidden className="lp-spot" />
     </motion.div>
   );
 }
 
-/** العنوان الرئيسي (h1 واحد): سطر أساسي + سطر مميَّز بلون الحبر، يظهران بالتتابع */
+/** كلمة واحدة تظهر: ترتفع + تتوضّح (blur ٨ → ٠) + تتلاشى.
+    التقسيم بالكلمات فقط (المسافات) — لا بالحروف أبداً، كي تبقى الحروف العربية متصلة.
+    مع «تقليل الحركة» يفرض CSS (.lp-word) الحالة النهائية. */
+function Words({ text, start, className = "", shine = false }: { text: string; start: number; className?: string; shine?: boolean }) {
+  const words = text.split(" ");
+  return (
+    <>
+      {words.map((w, i) => (
+        <Fragment key={`${w}-${i}`}>
+          {i > 0 && " "}
+          <motion.span
+            className={`lp-word inline-block ${shine ? "lp-shine" : ""} ${className}`}
+            style={shine ? ({ "--sd": `${(start + words.length * 0.08 + 0.7 + i * 0.16).toFixed(2)}s` } as CSSProperties) : undefined}
+            initial={{ y: 22, opacity: 0, filter: "blur(8px)" }}
+            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+            transition={{ duration: 0.8, delay: start + i * 0.08, ease: EASE }}
+          >
+            {w}
+          </motion.span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** العنوان الرئيسي (h1 واحد): سطر أساسي + سطر مميَّز بلون الحبر، كلمةً كلمة؛
+    ثم لمعة ضوء تمرّ مرة واحدة على السطر المميَّز بعد اكتمال الظهور */
 export function HeroTitle({ title, accent }: { title: string; accent: string }) {
+  const titleWords = title.split(" ").length;
   return (
     <h1 className="font-display mt-3.5 text-[2.875rem] leading-[1.25] tracking-tight text-foreground lg:text-[4.75rem]">
-      <motion.span
-        className="block"
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
-      >
-        {title}
-      </motion.span>
-      <motion.span
-        className="mt-1.5 block text-[1.875rem] leading-[1.35] text-accent-ink lg:text-[2.75rem]"
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8, delay: 0.25, ease: EASE }}
-      >
-        {accent}
-      </motion.span>
+      <span className="block">
+        <Words text={title} start={0.1} />
+      </span>
+      <span className="mt-1.5 block text-[1.875rem] leading-[1.35] text-accent-ink lg:text-[2.75rem]">
+        <Words text={accent} start={0.1 + titleWords * 0.08 + 0.1} shine />
+      </span>
     </h1>
   );
 }
@@ -106,7 +148,7 @@ export function HeroQuote({ className = "" }: { className?: string }) {
   return (
     <div
       aria-live="off"
-      className={`lp-shadow-qcard rounded-[20px] border border-border bg-surface/90 px-[18px] py-3.5 backdrop-blur-md ${className}`}
+      className={`lp-shadow-qcard lp-float-b rounded-[20px] border border-border bg-surface/90 px-[18px] py-3.5 backdrop-blur-md ${className}`}
     >
         <motion.div
           key={reduce ? 0 : i}
