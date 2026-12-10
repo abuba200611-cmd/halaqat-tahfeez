@@ -36,11 +36,11 @@ export function parseMosqueRegistrationBody(body: unknown): ParsedMosqueRegistra
   const confirm = str(raw.confirmPassword);
 
   if (mosqueName.length < 2 || mosqueName.length > REG_MOSQUE_NAME_MAX) {
-    return { ok: false, field: "mosqueName", error: `اسم الجامع من ٢ إلى ${REG_MOSQUE_NAME_MAX} حرفاً` };
+    return { ok: false, field: "mosqueName", error: `اسم الجامع من ٢ إلى ${REG_MOSQUE_NAME_MAX.toLocaleString("ar-EG")} حرفاً` };
   }
   if (city.length > REG_CITY_MAX) return { ok: false, field: "city", error: `المدينة أو الحي حتى ${REG_CITY_MAX} حرفاً` };
   if (applicantName.length < 2 || applicantName.length > REG_APPLICANT_MAX) {
-    return { ok: false, field: "applicantName", error: `اسم مقدّم الطلب من ٢ إلى ${REG_APPLICANT_MAX} حرفاً` };
+    return { ok: false, field: "applicantName", error: `اسم مقدّم الطلب من ٢ إلى ${REG_APPLICANT_MAX.toLocaleString("ar-EG")} حرفاً` };
   }
   if (!/^\+?\d{8,15}$/.test(phone)) return { ok: false, field: "phone", error: "رقم الجوال غير صحيح (٨ إلى ١٥ رقماً)" };
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

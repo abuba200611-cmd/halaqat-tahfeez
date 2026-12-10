@@ -102,6 +102,7 @@ export default function HalaqahDetailPage() {
       subtitle={roster.teacherName || "الطلاب المسجّلون بهذه الحلقة"}
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
+      mosqueBrand={{ id: mosqueId, name: mosqueInfo?.name ?? "الجامع" }}
     >
       <div className="mx-auto w-full max-w-5xl space-y-5">
         <PageHeader title={roster.halaqahName} subtitle={roster.teacherName || "الطلاب المسجّلون بهذه الحلقة"} />

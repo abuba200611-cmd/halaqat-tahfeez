@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   countPendingRegistrationRequests: vi.fn(),
   getRegistrationRequest: vi.fn(),
   sendMail: vi.fn(),
+  copyRequestLogoToMosque: vi.fn(async () => true),
   logServerError: vi.fn(),
 }));
 
@@ -38,6 +39,7 @@ vi.mock("@/lib/mosque-registration-db", () => ({
   countPendingRegistrationRequests: mocks.countPendingRegistrationRequests,
   getRegistrationRequest: mocks.getRegistrationRequest,
 }));
+vi.mock("@/lib/mosque-logo-db", () => ({ copyRequestLogoToMosque: mocks.copyRequestLogoToMosque }));
 vi.mock("@/lib/mail", () => ({ sendMail: mocks.sendMail }));
 vi.mock("@/lib/dev-error-log", () => ({ logServerError: mocks.logServerError }));
 
@@ -91,6 +93,14 @@ describe("POST approve", () => {
     expect(res.status).toBe(200);
     expect(mocks.approveRegistrationRequest).toHaveBeenCalledWith(5);
     expect((await res.json()).mosqueId).toBe(7);
+    // شعار الطلب يُنسخ للجامع الجديد بعد الموافقة
+    expect(mocks.copyRequestLogoToMosque).toHaveBeenCalledWith(5, 7);
+  });
+
+  it("الموافقة المرفوضة (مبتوت فيه) لا تنسخ شعاراً", async () => {
+    mocks.approveRegistrationRequest.mockResolvedValue({ ok: false, code: "already_decided" });
+    await approve(json({}), params("5"));
+    expect(mocks.copyRequestLogoToMosque).not.toHaveBeenCalled();
   });
 
   it("الموافقة الثانية (مبتوت فيه) → 409 لا إنشاء ثانٍ", async () => {

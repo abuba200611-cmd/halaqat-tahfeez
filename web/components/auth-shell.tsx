@@ -45,11 +45,11 @@ export const authDividerLine = "h-px flex-1 bg-border";
 /** عنوان الصفحة */
 export const authH1 = "font-display pb-[0.3em] text-center text-[28px] font-bold leading-[1.4] text-foreground sm:text-[34px]";
 
-export function AuthShell({ children }: { children: React.ReactNode }) {
+export function AuthShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-background px-4 py-10">
       <AuthBackground />
-      <div className="relative z-10 w-full max-w-md">
+      <div className={`relative z-10 w-full ${wide ? "max-w-2xl" : "max-w-md"}`}>
         <div className="mb-3">
           <AuthBackLink />
         </div>

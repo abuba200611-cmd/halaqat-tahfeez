@@ -87,6 +87,28 @@ export async function readAndProcessAttachments(formData: FormData, fieldName: s
 
 /** يرمي برسالة عربية واضحة عند رفض الصيغة أو تجاوز الحجم بعد المعالجة */
 export async function processSuggestionImage(buffer: Buffer): Promise<ProcessedImage> {
+  return processImage(buffer, MAX_DIMENSION, WEBP_QUALITY);
+}
+
+/** أقصى ضلع لشعار الجامع بعد إعادة الترميز — يكفي للعرض الصغير والطباعة الخفيفة */
+export const LOGO_MAX_DIMENSION = 512;
+
+/** شعار الجامع: نفس قواعد الصور (بصمة فعلية، ٥ ميغابايت خاماً، WebP بلا metadata) بأبعاد أصغر؛ يحتفظ بالشفافية */
+export async function processLogoImage(buffer: Buffer): Promise<ProcessedImage> {
+  return processImage(buffer, LOGO_MAX_DIMENSION, 85);
+}
+
+/**
+ * يستخرج ملف الشعار (حقل واحد) من FormData: null عند الغياب أو الفراغ،
+ * ويرمي برسالة عربية عند الرفض. مشترك بين رفع الإعدادات وتسجيل الجامع.
+ */
+export async function readAndProcessLogo(formData: FormData, fieldName: string): Promise<ProcessedImage | null> {
+  const file = formData.get(fieldName);
+  if (!(file instanceof File) || file.size === 0) return null;
+  return processLogoImage(Buffer.from(await file.arrayBuffer()));
+}
+
+async function processImage(buffer: Buffer, maxDimension: number, quality: number): Promise<ProcessedImage> {
   if (buffer.length > MAX_UPLOAD_BYTES) {
     throw new Error("حجم الصورة أكبر من 5 ميغابايت");
   }
@@ -105,8 +127,8 @@ export async function processSuggestionImage(buffer: Buffer): Promise<ProcessedI
       // بدونها: حذف الـmetadata كان يحذف الوسم بلا تطبيقه أولاً، فتطلع
       // الصورة مقلوبة/مُدارة لأي هاتف يصوّر بغير الوضع الافتراضي.
       .rotate()
-      .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: WEBP_QUALITY })
+      .resize({ width: maxDimension, height: maxDimension, fit: "inside", withoutEnlargement: true })
+      .webp({ quality })
       .toBuffer({ resolveWithObject: true });
     data = result.data;
     info = result.info;

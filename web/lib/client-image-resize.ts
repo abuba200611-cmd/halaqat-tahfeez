@@ -20,10 +20,10 @@ export function computeScaledDimensions(
 }
 
 /** يصغّر ملف صورة عبر canvas إلى WebP (أو JPEG لو WebP غير مدعوم بالمتصفح) — يعمل بالمتصفح فقط، لا Node */
-export async function resizeImageForUpload(file: File): Promise<File> {
+export async function resizeImageForUpload(file: File, maxDimension: number = CLIENT_MAX_DIMENSION): Promise<File> {
   const bitmap = await createImageBitmap(file);
   try {
-    const { width, height } = computeScaledDimensions(bitmap.width, bitmap.height);
+    const { width, height } = computeScaledDimensions(bitmap.width, bitmap.height, maxDimension);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;

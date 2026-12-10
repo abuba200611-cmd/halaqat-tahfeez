@@ -10,6 +10,7 @@ import { LogoutIcon, MenuIcon, XIcon } from "./icons";
 import { GroupedNav } from "../grouped-nav";
 import { BackButton } from "../back-button";
 import { groupByField } from "@/lib/nav-groups";
+import { MosqueLogo } from "./mosque-logo";
 
 type NavItem = { href: string; label: string; icon: ReactNode; active?: boolean; badge?: ReactNode; group?: "top" | "features" | "bottom" };
 
@@ -32,6 +33,7 @@ export function DashboardShell({
   userLabel,
   onLogout,
   brandTitle = "إدارة الجامع",
+  mosqueBrand,
   children,
 }: {
   nav: NavItem[];
@@ -41,6 +43,8 @@ export function DashboardShell({
   onLogout: () => void;
   /** عنوان رأس السايدبار — "إدارة الجامع" افتراضياً */
   brandTitle?: string;
+  /** شعار الجامع بجانب العنوان في الرأس (الحرف الأول عند عدم وجوده)؛ هوية «أثر» تبقى للمنصة بالسايدبار */
+  mosqueBrand?: { id: number; name: string; logoVersion?: number | null };
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -144,6 +148,9 @@ export function DashboardShell({
               <MenuIcon className="h-5 w-5" />
             </button>
             <BackButton />
+            {mosqueBrand && (
+              <MosqueLogo mosqueId={mosqueBrand.id} name={mosqueBrand.name} version={mosqueBrand.logoVersion} size={40} />
+            )}
             <div className="min-w-0">
               <p className="font-display truncate text-xl font-bold text-foreground">{title}</p>
               {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}

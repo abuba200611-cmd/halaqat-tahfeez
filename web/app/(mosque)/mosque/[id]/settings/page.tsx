@@ -9,6 +9,7 @@ import { mosqueNavItems } from "@/components/mosque/mosque-nav";
 import { PageHeader } from "@/components/mosque/page-header";
 import { SectionTitle, Switch } from "@/components/ds";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { MosqueLogoCard } from "@/components/mosque/mosque-logo-card";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { DataDeletionCard } from "@/components/data-deletion-card";
 import { inputClass } from "@/components/mosque/mosque-page";
@@ -36,6 +37,7 @@ export default function MosqueSettingsPage() {
   const [mosque, setMosque] = useState<Mosque | null>(null);
   const [featuresMap, setFeaturesMap] = useState<Record<string, boolean>>({});
   const [features, setFeatures] = useState<MosqueFeature[] | null>(null);
+  const [logoVersion, setLogoVersion] = useState<number | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,9 +58,10 @@ export default function MosqueSettingsPage() {
     if (role !== "super" && role !== "mosque") return;
     fetch(`/api/mosques/${mosqueId}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { mosque: Mosque; features: Record<string, boolean> } | null) => {
+      .then((d: { mosque: Mosque; features: Record<string, boolean>; logoVersion?: number | null } | null) => {
         if (d) {
           setMosque(d.mosque);
+          setLogoVersion(d.logoVersion ?? null);
           setFeaturesMap(d.features);
         }
       })
@@ -126,6 +129,7 @@ export default function MosqueSettingsPage() {
       subtitle={mosque.name}
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
+      mosqueBrand={{ id: mosqueId, name: mosque.name, logoVersion }}
     >
       <div className="mx-auto w-full max-w-5xl space-y-5">
         <PageHeader
@@ -142,6 +146,11 @@ export default function MosqueSettingsPage() {
         />
 
         {error && <p className="text-sm text-destructive">{error}</p>}
+
+        <section aria-labelledby="logo-title">
+          <SectionTitle id="logo-title">شعار الجامع</SectionTitle>
+          <MosqueLogoCard mosqueId={mosqueId} name={mosque.name} version={logoVersion} onChange={setLogoVersion} />
+        </section>
 
         <section aria-labelledby="features-title">
           <SectionTitle id="features-title">مزايا الجامع</SectionTitle>

@@ -1,5 +1,6 @@
 import { devConsoleGate } from "@/lib/dev-gate";
 import { approveRegistrationRequest } from "@/lib/mosque-registration-db";
+import { copyRequestLogoToMosque } from "@/lib/mosque-logo-db";
 import { logServerError } from "@/lib/dev-error-log";
 import { notifyRegistrationDecision } from "@/lib/mosque-request-mail";
 
@@ -26,6 +27,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       const [error, status] = MESSAGES[result.code];
       return Response.json({ error, code: result.code }, { status });
     }
+    // شعار الطلب ينتقل إلى الجامع الجديد (بعد الالتزام؛ فشله لا يُبطل الموافقة)
+    await copyRequestLogoToMosque(id, result.mosqueId);
     // إشعار المقدّم: فشله لا يُفشل الموافقة (يُسجَّل فقط)
     await notifyRegistrationDecision(id, { kind: "approved" });
     return Response.json({ ok: true, mosqueId: result.mosqueId });

@@ -80,6 +80,7 @@ export default function BrainPage() {
       subtitle={mosque.name}
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
+      mosqueBrand={{ id: mosqueId, name: mosque.name }}
     >
       <div className="mx-auto w-full max-w-5xl space-y-5">
       <PageHeader title="الدماغ" subtitle="شبكة الجامع: الحلقات والأسر واللجان في نظرة واحدة" />
