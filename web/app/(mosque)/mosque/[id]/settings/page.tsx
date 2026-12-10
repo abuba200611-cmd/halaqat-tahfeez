@@ -360,7 +360,7 @@ function ReviewTracksCard({
                     setNaming(value);
                     setSaved(false);
                   }}
-                  className="size-4 shrink-0 accent-primary"
+                  className="size-5 shrink-0 accent-primary"
                 />
                 {label}
               </label>

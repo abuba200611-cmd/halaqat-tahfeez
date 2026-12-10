@@ -85,7 +85,7 @@ describe("مجموعات «المزيد»", () => {
     expect(groups.map((g) => g.title)).toEqual(["المشرف العام", "المجتمع", "الإدارة", "عام"]);
     expect(groups[0].items[0]).toMatchObject({ href: "/mosque", label: "كل الجوامع" });
     expect(groups[1].items.map((i) => i.label)).toEqual(["الأسر", "اللجان", "الأوسمة", "أرشيف الأنشطة", "الجدول الأسبوعي"]);
-    expect(groups[2].items.map((i) => i.label)).toEqual(["الرسوم والاشتراكات", "تقييم الورد بالنقاط", "التكاملات وAPI", "الدماغ"]);
+    expect(groups[2].items.map((i) => i.label)).toEqual(["الرسوم والاشتراكات", "تقييم الورد بالنقاط", "ربط الأنظمة", "الدماغ"]);
     expect(groups[3].items.map((i) => i.label)).toEqual(["الرسائل", "كيف أستخدم المنصة؟", "اقتراح / بلاغ", "الإعدادات"]);
   });
 

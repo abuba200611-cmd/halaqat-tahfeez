@@ -1,48 +1,21 @@
 "use client";
 
-import { BackButton } from "@/components/back-button";
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Skeleton } from "@/components/ds";
+import { MosquePage } from "@/components/mosque/mosque-page";
 import { SuggestionForm } from "@/components/suggestion-form";
-import { MosqueSignInRequired } from "@/components/mosque/sign-in-required";
-
-type Role = "mosque" | "super" | null;
 
 /**
  * اقتراح/بلاغ من داخل جامع — لمدير الجامع (أو المشرف العام فاتحاً هذا
  * الجامع). نفس نموذج المعلّم تماماً؛ التحقق من الجلسة يجري أصلاً في
- * مسار الإرسال، وهنا نبقي الواجهة متسقة مع بقية صفحات الجامع.
+ * مسار الإرسال، وهنا نلفّه بهيكل صفحات الجامع (الرأس والقائمة) كبقية الصفحات.
  */
 export default function MosqueSuggestPage() {
   const params = useParams<{ id: string }>();
   const mosqueId = Number(params.id);
-  const [role, setRole] = useState<Role | "checking">("checking");
-
-  useEffect(() => {
-    async function check() {
-      const superRes = await fetch("/api/admin/me").then((r) => r.json()).catch(() => null);
-      if (superRes?.admin) {
-        setRole("super");
-        return;
-      }
-      const mosqueRes = await fetch("/api/mosque-admin/me").then((r) => r.json()).catch(() => null);
-      setRole(mosqueRes?.admin && mosqueRes.admin.mosqueId === mosqueId ? "mosque" : null);
-    }
-    check().catch(() => setRole(null));
-  }, [mosqueId]);
-
-  if (role === "checking") return <Skeleton className="m-4 h-40" />;
-  if (!role) {
-    return (
-      <MosqueSignInRequired />
-    );
-  }
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
-      <BackButton className="mb-4" />
+    <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/suggest`} title="اقتراح / بلاغ">
       <SuggestionForm endpoint="/api/mosque-admin/suggestions" maxLength={1000} />
-    </main>
+    </MosquePage>
   );
 }

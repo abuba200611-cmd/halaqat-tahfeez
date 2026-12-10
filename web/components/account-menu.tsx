@@ -67,7 +67,7 @@ export function AccountMenu({ teacherName, halaqahName, role, avatarUrl }: Props
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label="قائمة الحساب"
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-shadow duration-200 hover:ring-2 hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-shadow duration-200 hover:ring-2 hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <TeacherAvatar src={avatarUrl} size={32} />
       </button>

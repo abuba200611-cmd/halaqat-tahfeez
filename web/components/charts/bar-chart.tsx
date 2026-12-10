@@ -8,6 +8,8 @@ const PAD_TOP = 18;
 const PAD_BOTTOM = 26;
 const PAD_X = 8;
 const GRID_LINES = 4;
+/** أقل عرض (بوحدات viewBox) تحتاجه تسمية تاريخ مثل «12/11» بخط 11 حتى لا تتراكب */
+const MIN_LABEL_SLOT = 30;
 
 /** أعلى قيمة «لطيفة» للمحور بحيث تقع خطوط الشبكة على أرقام صحيحة */
 function niceMax(max: number): number {
@@ -24,6 +26,8 @@ export function BarChart({ bars, ariaLabel }: { bars: Bar[]; ariaLabel: string }
   const plotH = H - PAD_TOP - PAD_BOTTOM;
   const slot = (W - PAD_X * 2) / bars.length;
   const barW = Math.min(36, slot * 0.55);
+  // لما الأعمدة كثيرة والمساحة ضيقة نُظهر تسمية كل عمودين أو ثلاثة بدل ما تتراكب (القيمة الكاملة تبقى في ariaLabel)
+  const labelStep = Math.max(1, Math.ceil(MIN_LABEL_SLOT / slot));
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="h-auto w-full">
@@ -69,6 +73,7 @@ export function BarChart({ bars, ariaLabel }: { bars: Bar[]; ariaLabel: string }
             >
               {b.value}
             </text>
+            {i % labelStep === 0 && (
             <text
               x={x + barW / 2}
               y={H - 8}
@@ -79,6 +84,7 @@ export function BarChart({ bars, ariaLabel }: { bars: Bar[]; ariaLabel: string }
             >
               {b.label}
             </text>
+            )}
           </g>
         );
       })}

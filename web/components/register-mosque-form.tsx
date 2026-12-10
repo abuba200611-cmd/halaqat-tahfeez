@@ -9,7 +9,6 @@ import {
   authField,
   authH1,
   authLabel,
-  authLink,
   authLinkBlock,
   authMuted,
   authPrimary,
@@ -190,13 +189,13 @@ export function RegisterMosqueForm() {
         <div className="mt-4 space-y-0.5 text-center text-sm leading-relaxed text-muted-foreground">
           <p>
             عندك حساب مدير جامع؟{" "}
-            <Link href="/mosque-login" className={authLink}>
+            <Link href="/mosque-login" className={authLinkBlock}>
               سجّل دخولك
             </Link>
           </p>
           <p>
             أنت معلّم؟{" "}
-            <Link href="/signup" className={authLink}>
+            <Link href="/signup" className={authLinkBlock}>
               أنشئ حساب معلّم
             </Link>
           </p>

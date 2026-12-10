@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Badge, Button, Card } from "@/components/mosque/ui";
 
 /*
@@ -27,6 +27,7 @@ const STATUS_TEXT: Record<Row["status"], string> = { ok: "سليم", error: "خ�
 
 export function ImportPanel({ endpoint, templateUrl, showHalaqah }: { endpoint: string; templateUrl: string; showHalaqah: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Result | null>(null);
   const [done, setDone] = useState<Result | null>(null);
@@ -76,17 +77,27 @@ export function ImportPanel({ endpoint, templateUrl, showHalaqah }: { endpoint: 
           الجوال، جوال ولي الأمر، سنة الميلاد{showHalaqah ? "، الحلقة" : ""}، ملاحظات.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={templateUrl} className="text-sm text-accent-ink hover:underline">
+          <a href={templateUrl} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
             تنزيل القالب
           </a>
           <input
             ref={inputRef}
+            id={fileInputId}
             type="file"
             accept=".xlsx,.csv"
             onChange={(e) => pick(e.target.files?.[0] ?? null)}
-            className="text-sm file:me-3 file:cursor-pointer file:rounded-full file:border file:border-border file:bg-surface file:px-4 file:py-1.5 file:text-sm"
+            className="peer sr-only"
             aria-label="ملف الاستيراد"
           />
+          <label
+            htmlFor={fileInputId}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+          >
+            اختر ملفاً
+          </label>
+          <span className="min-w-0 max-w-full truncate text-sm text-muted-foreground" dir="auto">
+            {file ? file.name : "لم يُختر ملف"}
+          </span>
           <Button onClick={() => send("preview")} disabled={!file || busy}>
             {busy && !preview ? "جارٍ الفحص…" : "معاينة"}
           </Button>

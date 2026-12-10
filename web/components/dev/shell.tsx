@@ -261,8 +261,10 @@ function MobileBottomBar({
                       : "text-foreground hover:bg-muted"
                   }`}
                 >
-                  <span aria-hidden>{EMOJI[item.id] ?? "•"}</span>
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  <span aria-hidden className="w-6 shrink-0 text-center text-lg leading-none">
+                    {EMOJI[item.id] ?? "•"}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words leading-snug">{item.label}</span>
                   {(badges[item.href] ?? 0) > 0 && (
                     <span
                       className="tabular rounded-full bg-secondary px-1.5 text-[11px] font-bold leading-normal text-on-secondary"
@@ -299,17 +301,28 @@ function MobileBottomBar({
             className="mx-auto grid max-w-lg grid-cols-5 items-stretch px-1"
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           >
-            {bar.slice(0, 3).map((item) => (
+            {/* الخانات الخمس: عنصران، ثم خانة الفتحة في الوسط تحت الزر الدائري (left-1/2)، ثم الثالث، ثم «المزيد» */}
+            {[...bar.slice(0, 2), null, ...bar.slice(2, 3)].map((item) =>
+              item === null ? (
+                <span key="notch" aria-hidden className="flex flex-col items-center justify-end pb-2">
+                  {center && (
+                    <span className="max-w-full truncate px-0.5 text-[11px] leading-none text-muted-foreground">
+                      {center.label}
+                    </span>
+                  )}
+                </span>
+              ) : (
               <Link
                 key={item.id}
                 href={item.href}
                 aria-current={itemActive(item.href) ? "page" : undefined}
+                aria-label={item.short ? item.label : undefined}
                 className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
                   itemActive(item.href) ? "font-semibold text-accent-ink" : "text-muted-foreground"
                 }`}
               >
                 <BarIcon id={item.id} />
-                <span className="max-w-full truncate px-0.5 text-[10px] leading-none">{item.label}</span>
+                <span className="max-w-full truncate px-0.5 text-[11px] leading-none">{item.short ?? item.label}</span>
                 {item.id === "mosque-requests" && pendingRequests > 0 && (
                   <span
                     className="tabular absolute right-2 top-1 rounded-full bg-secondary px-1.5 text-[10px] font-bold leading-normal text-on-secondary"
@@ -319,9 +332,8 @@ function MobileBottomBar({
                   </span>
                 )}
               </Link>
-            ))}
-            {/* خانة الفتحة — الزر الدائري مرسوم فوقها خارج الشبكة */}
-            <span aria-hidden />
+              ),
+            )}
             <button
               type="button"
               onClick={onToggleSheet}
@@ -333,7 +345,7 @@ function MobileBottomBar({
               }`}
             >
               <MoreIcon />
-              <span className="text-[10px] leading-none">المزيد</span>
+              <span className="text-[11px] leading-none">المزيد</span>
               {more.some((item) => (badges[item.href] ?? 0) > 0) && (
                 <span
                   className="absolute right-3 top-1.5 h-2 w-2 rounded-full bg-secondary"
