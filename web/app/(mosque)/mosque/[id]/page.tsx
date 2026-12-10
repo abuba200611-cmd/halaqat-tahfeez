@@ -12,10 +12,10 @@ import { mosqueNavItems } from "@/components/mosque/mosque-nav";
 import { AgentChatPanel } from "@/components/mosque/agent-chat";
 import { BookIcon } from "@/components/mosque/icons";
 
-import { BackButton } from "@/components/back-button";
 import { HBarChart, Panel, TONES } from "@/components/charts";
 import { MosqueChartsSection } from "@/components/mosque/mosque-charts";
 import type { MosqueCharts } from "@/lib/dashboard-charts-db";
+import { MosqueSignInRequired } from "@/components/mosque/sign-in-required";
 type Mosque = { id: number; name: string; city: string };
 type Halaqah = { id: number; halaqahName: string; teacherName: string; inviteCode: string };
 type Pending = {
@@ -107,18 +107,7 @@ export default function MosqueDetailPage() {
   }
   if (!role) {
     return (
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10 text-center">
-        <BackButton force href="/welcome" className="mb-4 self-start" />
-        <p className="mb-3 text-sm text-muted-foreground">سجّل دخولك أولاً.</p>
-        <div className="flex justify-center gap-4">
-          <Link href="/mosque" className="text-sm text-accent-ink hover:underline">
-            دخول المشرف العام
-          </Link>
-          <Link href="/mosque-login" className="text-sm text-accent-ink hover:underline">
-            دخول مدير الجامع
-          </Link>
-        </div>
-      </main>
+      <MosqueSignInRequired />
     );
   }
   if (!data && loadError) {
