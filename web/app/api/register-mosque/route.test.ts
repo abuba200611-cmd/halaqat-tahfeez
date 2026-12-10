@@ -4,7 +4,14 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   createRegistrationRequest: vi.fn(),
   hashPassword: vi.fn((p: string) => `hash:${p}`),
+  readAndProcessLogo: vi.fn(),
+  saveRequestLogo: vi.fn(),
 }));
+vi.mock("@/lib/image-processing", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/image-processing")>("@/lib/image-processing");
+  return { ...actual, readAndProcessLogo: mocks.readAndProcessLogo };
+});
+vi.mock("@/lib/mosque-logo-db", () => ({ saveRequestLogo: mocks.saveRequestLogo }));
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: mocks.checkRateLimit,
   rateLimited: () => Response.json({ error: "محاولات كثيرة، حاول لاحقاً" }, { status: 429 }),
@@ -41,6 +48,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.checkRateLimit.mockResolvedValue(true);
   mocks.createRegistrationRequest.mockResolvedValue({ ok: true, id: 1 });
+  mocks.readAndProcessLogo.mockResolvedValue(null);
+  mocks.saveRequestLogo.mockResolvedValue(true);
 });
 
 describe("POST /api/register-mosque", () => {
@@ -96,5 +105,59 @@ describe("POST /api/register-mosque", () => {
   it("جسم JSON فاسد → 400 لا استثناء", async () => {
     const res = await POST(new Request("http://localhost/api/register-mosque", { method: "POST", body: "{bad" }));
     expect(res.status).toBe(400);
+  });
+});
+
+const LOGO_IMAGE = { bytes: Buffer.from("webp"), mime: "image/webp" as const, sizeBytes: 4, width: 1, height: 1 };
+
+function postForm(fields: Record<string, string>, logo?: File) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  if (logo) form.append("logo", logo);
+  return POST(new Request("http://localhost/api/register-mosque", { method: "POST", headers: { "x-forwarded-for": "1.2.3.4" }, body: form }));
+}
+const { privacyConsent: _consent, ...FIELDS } = GOOD;
+void _consent;
+
+describe("POST /api/register-mosque — multipart مع شعار اختياري", () => {
+  it("multipart بلا شعار → 200 ولا حفظ شعار", async () => {
+    const res = await postForm({ ...FIELDS, privacyConsent: "true" });
+    expect(res.status).toBe(200);
+    expect(mocks.createRegistrationRequest).toHaveBeenCalledTimes(1);
+    expect(mocks.saveRequestLogo).not.toHaveBeenCalled();
+  });
+
+  it("multipart بلا موافقة خصوصية → 400", async () => {
+    const res = await postForm({ ...FIELDS });
+    expect(res.status).toBe(400);
+    expect(mocks.createRegistrationRequest).not.toHaveBeenCalled();
+  });
+
+  it("شعار صالح: يُحفظ مع معرّف الطلب الجديد", async () => {
+    mocks.readAndProcessLogo.mockResolvedValue(LOGO_IMAGE);
+    const res = await postForm({ ...FIELDS, privacyConsent: "true" }, new File([new Uint8Array([1])], "a.png", { type: "image/png" }));
+    expect(res.status).toBe(200);
+    expect(mocks.saveRequestLogo).toHaveBeenCalledWith(1, LOGO_IMAGE);
+  });
+
+  it("شعار مرفوض: 400 بحقل logo ولا يُنشأ طلب", async () => {
+    mocks.readAndProcessLogo.mockRejectedValue(new Error("صيغة الصورة غير مدعومة — JPEG أو PNG أو WebP فقط"));
+    const res = await postForm({ ...FIELDS, privacyConsent: "true" }, new File([new Uint8Array([1])], "a.svg", { type: "image/svg+xml" }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).field).toBe("logo");
+    expect(mocks.createRegistrationRequest).not.toHaveBeenCalled();
+  });
+
+  it("فشل حفظ الشعار لا يُفشل التسجيل", async () => {
+    mocks.readAndProcessLogo.mockResolvedValue(LOGO_IMAGE);
+    mocks.saveRequestLogo.mockResolvedValue(false);
+    const res = await postForm({ ...FIELDS, privacyConsent: "true" }, new File([new Uint8Array([1])], "a.png", { type: "image/png" }));
+    expect(res.status).toBe(200);
+  });
+
+  it("حقل غير صالح في multipart → 400 باسم الحقل", async () => {
+    const res = await postForm({ ...FIELDS, phone: "12", privacyConsent: "true" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).field).toBe("phone");
   });
 });

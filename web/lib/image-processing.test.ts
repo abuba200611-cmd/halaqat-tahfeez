@@ -6,7 +6,10 @@ import {
   MAX_ATTACHMENTS_PER_SUGGESTION,
   MAX_REQUEST_BYTES,
   MAX_UPLOAD_BYTES,
+  LOGO_MAX_DIMENSION,
+  processLogoImage,
   processSuggestionImage,
+  readAndProcessLogo,
   readAndProcessAttachments,
 } from "./image-processing";
 
@@ -167,5 +170,46 @@ describe("isRequestTooLarge (STEP 55 — حد 4MB لجسم الطلب)", () => {
 
   it("بلا ترويسة Content-Length إطلاقاً: يمرّ (لا دليل على تجاوزه)", () => {
     expect(isRequestTooLarge(reqWithLength(null))).toBe(false);
+  });
+});
+
+describe("شعار الجامع", () => {
+  it("يصغّر لأقصى ٥١٢ بكسل ويعيد WebP بلا metadata", async () => {
+    const big = await sharp({ create: { width: 1200, height: 800, channels: 4, background: { r: 0, g: 100, b: 0, alpha: 0.5 } } })
+      .png()
+      .toBuffer();
+    const result = await processLogoImage(big);
+    expect(result.mime).toBe("image/webp");
+    expect(Math.max(result.width, result.height)).toBeLessThanOrEqual(LOGO_MAX_DIMENSION);
+    expect((await sharp(result.bytes).metadata()).format).toBe("webp");
+  });
+
+  it("لا يكبّر شعاراً صغيراً", async () => {
+    const result = await processLogoImage(await makePng());
+    expect(result.width).toBe(20);
+  });
+
+  it("يرفض SVG وGIF والنص المتنكّر بصيغة صورة", async () => {
+    for (const bad of [SVG_BUFFER, GIF_BUFFER, PLAIN_TEXT_BUFFER]) {
+      await expect(processLogoImage(bad)).rejects.toThrow("صيغة الصورة غير مدعومة");
+    }
+  });
+
+  it("يرفض ملفاً أكبر من ٥ ميغابايت", async () => {
+    const huge = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(MAX_UPLOAD_BYTES)]);
+    await expect(processLogoImage(huge)).rejects.toThrow("5 ميغابايت");
+  });
+
+  it("readAndProcessLogo: null عند غياب الحقل أو فراغ الملف، ويعالج الملف الصحيح", async () => {
+    expect(await readAndProcessLogo(new FormData(), "logo")).toBeNull();
+    const empty = new FormData();
+    empty.append("logo", new File([], "a.png", { type: "image/png" }));
+    expect(await readAndProcessLogo(empty, "logo")).toBeNull();
+    const ok = new FormData();
+    ok.append("logo", new File([new Uint8Array(await makePng())], "a.png", { type: "image/png" }));
+    expect((await readAndProcessLogo(ok, "logo"))?.mime).toBe("image/webp");
+    const bad = new FormData();
+    bad.append("logo", new File([SVG_BUFFER], "a.png", { type: "image/png" }));
+    await expect(readAndProcessLogo(bad, "logo")).rejects.toThrow();
   });
 });

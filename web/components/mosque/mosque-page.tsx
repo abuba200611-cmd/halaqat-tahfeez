@@ -29,6 +29,7 @@ export function MosquePage({
   const [role, setRole] = useState<Role | "checking">("checking");
   const [mosque, setMosque] = useState<Mosque | null>(null);
   const [features, setFeatures] = useState<Record<string, boolean>>({});
+  const [logoVersion, setLogoVersion] = useState<number | null | undefined>(undefined);
 
   useEffect(() => {
     async function check() {
@@ -47,10 +48,11 @@ export function MosquePage({
     if (role !== "super" && role !== "mosque") return;
     fetch(`/api/mosques/${mosqueId}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((d: { mosque: Mosque; features: Record<string, boolean> } | null) => {
+      .then((d: { mosque: Mosque; features: Record<string, boolean>; logoVersion?: number | null } | null) => {
         if (d) {
           setMosque(d.mosque);
           setFeatures(d.features);
+          setLogoVersion(d.logoVersion);
         }
       })
       .catch(() => undefined);
@@ -76,6 +78,7 @@ export function MosquePage({
       subtitle={mosque.name}
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
+      mosqueBrand={{ id: mosqueId, name: mosque.name, logoVersion }}
     >
       {children}
     </DashboardShell>

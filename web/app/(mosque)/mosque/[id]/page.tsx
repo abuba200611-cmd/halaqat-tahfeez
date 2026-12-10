@@ -142,6 +142,7 @@ export default function MosqueDetailPage() {
       subtitle={data.mosque.city || "لوحة الجامع"}
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
+      mosqueBrand={{ id: mosqueId, name: data.mosque.name }}
     >
       <div className="mx-auto w-full max-w-5xl space-y-5">
         <PageHeader title={data.mosque.name} subtitle={data.mosque.city || "لوحة الجامع"} />

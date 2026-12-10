@@ -335,3 +335,57 @@ export function GlobeIcon(props: IconProps) {
     props,
   );
 }
+
+/** رفع — سهم لأعلى فوق خط قاعدة */
+export function UploadIcon(props: IconProps) {
+  return base(
+    <>
+      <path d="M12 16V4" />
+      <path d="m7 9 5-5 5 5" />
+      <path d="M4 20h16" />
+    </>,
+    props,
+  );
+}
+
+/** سلة — إزالة */
+export function TrashIcon(props: IconProps) {
+  return base(
+    <>
+      <path d="M4 7h16" />
+      <path d="M9 7V4.5h6V7" />
+      <path d="M6.5 7l1 13h9l1-13" />
+      <path d="M10 11v5M14 11v5" />
+    </>,
+    props,
+  );
+}
+
+/** مبنى جامع بقبّة — بيانات الجامع */
+export function BuildingIcon(props: IconProps) {
+  return base(
+    <>
+      <path d="M12 3c-2.2 2-3.5 3.5-3.5 5.5h7C15.5 6.5 14.2 5 12 3z" />
+      <path d="M5 21V12.5h14V21" />
+      <path d="M3 21h18" />
+      <path d="M10 21v-4a2 2 0 0 1 4 0v4" />
+    </>,
+    props,
+  );
+}
+
+/** قفل — حساب الدخول */
+export function LockIcon(props: IconProps) {
+  return base(
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.25" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+    </>,
+    props,
+  );
+}
+
+/** علامة صح مجرّدة — الخطوات المكتملة */
+export function CheckIcon(props: IconProps) {
+  return base(<path d="m5 12.5 4.5 4.5L19 7.5" />, props);
+}
