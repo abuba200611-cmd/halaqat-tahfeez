@@ -1,3 +1,4 @@
+import { isStudentActive, STUDENT_INACTIVE_MESSAGE } from "@/lib/db";
 import { actorFeatureGate, resolveMessagingActor, startConversation, type StartInput } from "@/lib/messaging";
 
 /*
@@ -12,6 +13,12 @@ export async function POST(request: Request) {
   const url = new URL(request.url);
   const actor = await resolveMessagingActor(url.searchParams.get("role"));
   if (!actor) return Response.json({ error: "يجب تسجيل الدخول أولاً" }, { status: 401 });
+  // طالب موقوف: القراءة تبقى، الكتابة (بدء/إرسال) ممنوعة
+  if (actor.role === "student" && actor.halaqahId && actor.studentId) {
+    if (!(await isStudentActive(actor.halaqahId, actor.studentId))) {
+      return Response.json({ error: STUDENT_INACTIVE_MESSAGE }, { status: 403 });
+    }
+  }
   if ((await actorFeatureGate(actor)) === -1) return FEATURE_OFF();
 
   let input: unknown;

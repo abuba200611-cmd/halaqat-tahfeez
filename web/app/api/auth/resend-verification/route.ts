@@ -1,11 +1,15 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { createEmailVerification } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
+import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
   if (teacher.emailVerified) return Response.json({ ok: true });
+
+  // ٣ رسائل بالساعة لكل معلّم — يكبح إغراق البريد
+  if (!(await checkRateLimit(`resend-verification:${teacher.id}`, 3, 3600))) return rateLimited();
 
   const token = await createEmailVerification(teacher.id);
   const origin = new URL(request.url).origin;

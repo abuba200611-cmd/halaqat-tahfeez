@@ -28,6 +28,11 @@ const authMocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => authMocks);
 
 const dbMocks = vi.hoisted(() => ({
+  StudentInactiveError: class StudentInactiveError extends Error {
+    constructor() {
+      super("حسابك موقوف حالياً، تواصل مع معلّمك");
+    }
+  },
   setWardLogStatus: vi.fn(),
   reopenApprovedWard: vi.fn(),
   countNewWards: vi.fn(),
@@ -499,5 +504,40 @@ describe("POST /api/wards — مصفوفة الفئة × المسجِّل ⇒ ا
 
     expect(res.status).toBe(200);
     expect(dbMocks.createWardLog).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POST /api/wards — طالب موقوف (active = false)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authMocks.currentStudent.mockResolvedValue(FAKE_STUDENT);
+    dbMocks.listSameDayWardStubs.mockResolvedValue([]);
+  });
+
+  it("createWardLog يرمي StudentInactiveError ⇒ 403 برسالة الإيقاف، بلا إشعار ولا ويب هوك", async () => {
+    dbMocks.createWardLog.mockRejectedValue(new dbMocks.StudentInactiveError());
+
+    const res = await POST(postReq({ hifz: { from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } } }));
+
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: string }).error).toBe("حسابك موقوف حالياً، تواصل مع معلّمك");
+    expect(pushMocks.sendPushToHalaqah).not.toHaveBeenCalled();
+    expect(whMocks.emitHalaqahEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /api/wards — اعتماد مكرر (نتيجة null من الطبقة) لا يُصدر أثراً ثانياً", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authMocks.currentTeacher.mockResolvedValue(FAKE_TEACHER);
+    dbMocks.countNewWards.mockResolvedValue(0);
+  });
+
+  it("اعتماد ثانٍ: 404 بلا ويب هوك ولا إشعار", async () => {
+    dbMocks.setWardLogStatus.mockResolvedValue(null);
+    const res = await PATCH(patchReq({ id: 5, status: "approved" }));
+    expect(res.status).toBe(404);
+    expect(whMocks.emitHalaqahEvent).not.toHaveBeenCalled();
+    expect(afterMocks.after).not.toHaveBeenCalled();
   });
 });
