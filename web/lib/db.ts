@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { ensureStudentIdentity, ensureTeacherIdentity } from "./identity";
 import type { ProcessedImage } from "./image-processing";
 import { juzesOfRange } from "./quran";
+import { UserError } from "./user-error";
 import type {
   AyahRange,
   BuddyRequest,
@@ -685,7 +686,7 @@ export async function upsertStudent(teacherId: number, student: Student, sortOrd
       [teacherId, student.id],
     );
     if (prior?.rows?.length) {
-      throw new Error("هذا المعرّف يخص طالباً محذوفاً — استرجعه من قائمة المحذوفين أو استخدم معرّفاً جديداً");
+      throw new UserError("هذا المعرّف يخص طالباً محذوفاً — استرجعه من قائمة المحذوفين أو استخدم معرّفاً جديداً");
     }
     const upserted = await client.query(
       `INSERT INTO students (id, teacher_id, name, group_name, ranges, mastery, active, rating, sort_order, created_at)
@@ -940,7 +941,7 @@ export async function setStudentCredentials(
     ]);
     if (exists.rowCount === 0) {
       await client.query("ROLLBACK");
-      throw new Error("الطالب غير موجود");
+      throw new UserError("الطالب غير موجود");
     }
 
     const taken = await client.query(
@@ -950,7 +951,7 @@ export async function setStudentCredentials(
     );
     if ((taken.rowCount ?? 0) > 0) {
       await client.query("ROLLBACK");
-      throw new Error("اسم المستخدم مستخدم من قبل");
+      throw new UserError("اسم المستخدم مستخدم من قبل");
     }
 
     const updated = await client.query(
@@ -1673,7 +1674,7 @@ export async function listApprovedWardLogs(teacherId: number): Promise<WardLog[]
             )::text
             FROM ward_review_segments rs WHERE rs.ward_log_id = w.id
            ) AS review_segments_json
-    FROM ward_logs w JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id
+    FROM ward_logs w JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id AND s.deleted_at IS NULL
     WHERE w.teacher_id = ${teacherId} AND w.status = 'approved'
     ORDER BY w.created_at DESC, w.id DESC
   `;

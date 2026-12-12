@@ -1,3 +1,5 @@
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { emitHalaqahEvent } from "@/lib/webhooks-db";
 import { studentCreatedPayload } from "@/lib/webhooks";
@@ -10,23 +12,23 @@ import type { MemorizedRange, Student } from "@/lib/types";
 
 /** يتحقق من طالب قادم من العميل ويرجع نسخة نظيفة، أو يرمي خطأ برسالة عربية */
 function parseStudent(input: unknown): Student {
-  if (typeof input !== "object" || input === null) throw new Error("بيانات الطالب غير صحيحة");
+  if (typeof input !== "object" || input === null) throw new UserError("بيانات الطالب غير صحيحة");
   const raw = input as Record<string, unknown>;
 
   const id = String(raw.id ?? "").trim();
   const name = String(raw.name ?? "").trim();
-  if (!id) throw new Error("معرّف الطالب مفقود");
-  if (!name) throw new Error("اسم الطالب مطلوب");
+  if (!id) throw new UserError("معرّف الطالب مفقود");
+  if (!name) throw new UserError("اسم الطالب مطلوب");
 
   const ranges: MemorizedRange[] = (Array.isArray(raw.ranges) ? raw.ranges : []).map((entry) => {
     const range = entry as Record<string, unknown>;
     const from = Number(range.from);
     const to = Number(range.to);
     if (!Number.isInteger(from) || !Number.isInteger(to)) {
-      throw new Error(`نطاق حفظ غير صحيح للطالب ${name}`);
+      throw new UserError(`نطاق حفظ غير صحيح للطالب ${name}`);
     }
     if (from < 1 || to > TOTAL_PAGES || from > to) {
-      throw new Error(`نطاق حفظ خارج حدود المصحف للطالب ${name}`);
+      throw new UserError(`نطاق حفظ خارج حدود المصحف للطالب ${name}`);
     }
     const monthsAgo = Number(range.monthsAgo);
     return { from, to, monthsAgo: Number.isFinite(monthsAgo) ? monthsAgo : 0 };
@@ -92,10 +94,7 @@ export async function POST(request: Request) {
     if (!student.active) await promoteAfterSeatFreed(teacher.halaqahId);
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر حفظ الطالب" },
-      { status: 400 },
-    );
+    return errorResponse("students:post", error);
   }
 }
 
@@ -111,7 +110,7 @@ export async function PUT(request: Request) {
 
   try {
     const body = (await request.json()) as { students?: unknown };
-    if (!Array.isArray(body.students)) throw new Error("قائمة الطلاب مفقودة");
+    if (!Array.isArray(body.students)) throw new UserError("قائمة الطلاب مفقودة");
     const students = body.students.map(parseStudent);
 
     if (students.length === 0 && teacher.role !== "supervisor") {
@@ -127,10 +126,7 @@ export async function PUT(request: Request) {
         { status: 409 },
       );
     }
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر حفظ القائمة" },
-      { status: 400 },
-    );
+    return errorResponse("students:put", error);
   }
 }
 

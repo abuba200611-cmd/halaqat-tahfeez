@@ -4,6 +4,7 @@ import { safeEqual } from "@/lib/safe-equal";
 import { deliverDueWebhooks } from "@/lib/webhooks-db";
 import { runRetentionCleanup } from "@/lib/retention";
 import { logSecurityEvent } from "@/lib/audit-log";
+import { logServerError } from "@/lib/dev-error-log";
 
 /**
  * تذكير الطلاب اليومي (STEP 54) — يستدعيه Vercel Cron وحده (راجع
@@ -24,7 +25,13 @@ export async function GET(request: Request) {
     return Response.json({ error: "غير مصرّح" }, { status: 401 });
   }
 
-  const result = await runStudentDailyReminder(riyadhTodayISO());
+  // فشل التذكير (قاعدة/VAPID) لا يوقف تسليم الويب هوكس ولا التنظيف لذلك اليوم
+  let result: Awaited<ReturnType<typeof runStudentDailyReminder>> | null = null;
+  try {
+    result = await runStudentDailyReminder(riyadhTodayISO());
+  } catch (error) {
+    await logServerError("cron:student-reminder", error);
+  }
 
   // تسليم الويب هوكس المستحقة (التكاملات): الصندوق فارغ لأي جامع لم يفعّل الميزة،
   // وفشله لا يُفشل التذكير.
@@ -52,5 +59,5 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("retention cleanup failed", error);
   }
-  return Response.json({ ...result, ...(webhooks ? { webhooks } : {}), ...(retention ? { retention } : {}) });
+  return Response.json({ ...(result ?? { reminderFailed: true }), ...(webhooks ? { webhooks } : {}), ...(retention ? { retention } : {}) });
 }

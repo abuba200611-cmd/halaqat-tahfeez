@@ -5,6 +5,7 @@ import { checkInviteRateLimit, createGoogleStudentAccount, recordFailedInviteAtt
 import { setStudentSessionCookie } from "@/lib/auth";
 import { recordLogin } from "@/lib/activity";
 import { clientIp } from "@/lib/client-ip";
+import { errorResponse } from "@/lib/error-response";
 import { hasPrivacyConsent, privacyConsentRequired } from "@/lib/privacy-consent-shared";
 import { recordPrivacyConsent } from "@/lib/privacy-consent";
 import {
@@ -117,9 +118,6 @@ export async function POST(request: Request) {
     // تُركت بلا تمييز عمداً تفادياً لتعقيد لا يستحقه احتمال هامشي.
     const limited = await checkInviteAttempt(clientIp(request));
     if (limited) return limited;
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر إنشاء الحساب" },
-      { status: 500 },
-    );
+    return errorResponse("student-auth:google-complete-invite", error);
   }
 }
