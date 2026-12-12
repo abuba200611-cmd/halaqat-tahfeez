@@ -1,3 +1,5 @@
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { deleteSchedule, getSchedule, listSchedules, saveSchedule } from "@/lib/db";
 import { TOTAL_JUZ } from "@/lib/quran";
@@ -12,18 +14,18 @@ import type {
 function intInRange(value: unknown, lo: number, hi: number, field: string): number {
   const n = Number(value);
   if (!Number.isInteger(n) || n < lo || n > hi) {
-    throw new Error(`قيمة ${field} غير صحيحة`);
+    throw new UserError(`قيمة ${field} غير صحيحة`);
   }
   return n;
 }
 
 function parseStudentRef(input: unknown): ScheduleStudent {
-  if (typeof input !== "object" || input === null) throw new Error("طالب غير صحيح في الجدول");
+  if (typeof input !== "object" || input === null) throw new UserError("طالب غير صحيح في الجدول");
   const raw = input as Record<string, unknown>;
   const id = String(raw.id ?? "").trim();
   const name = String(raw.name ?? "").trim();
-  if (!id) throw new Error("معرّف طالب مفقود في الجدول");
-  if (!name) throw new Error("اسم طالب مفقود في الجدول");
+  if (!id) throw new UserError("معرّف طالب مفقود في الجدول");
+  if (!name) throw new UserError("اسم طالب مفقود في الجدول");
   return { id, name };
 }
 
@@ -38,7 +40,7 @@ function parseJuzList(input: unknown): number[] {
 }
 
 function parsePair(input: unknown): SavedSchedulePair {
-  if (typeof input !== "object" || input === null) throw new Error("ثنائية غير صحيحة في الجدول");
+  if (typeof input !== "object" || input === null) throw new UserError("ثنائية غير صحيحة في الجدول");
   const raw = input as Record<string, unknown>;
   return {
     a: parseStudentRef(raw.a),
@@ -48,11 +50,11 @@ function parsePair(input: unknown): SavedSchedulePair {
 }
 
 function parseDay(input: unknown): SavedScheduleDay {
-  if (typeof input !== "object" || input === null) throw new Error("يوم غير صحيح في الجدول");
+  if (typeof input !== "object" || input === null) throw new UserError("يوم غير صحيح في الجدول");
   const raw = input as Record<string, unknown>;
 
   const date = String(raw.date ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("تاريخ يوم غير صحيح في الجدول");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new UserError("تاريخ يوم غير صحيح في الجدول");
 
   return {
     date,
@@ -65,7 +67,7 @@ function parseDay(input: unknown): SavedScheduleDay {
 
 /** يتحقق من جدول قادم من العميل ويبني نسخة نظيفة، أو يرمي خطأ برسالة عربية */
 function parseSchedule(input: unknown): SavedSchedule {
-  if (typeof input !== "object" || input === null) throw new Error("بيانات الجدول غير صحيحة");
+  if (typeof input !== "object" || input === null) throw new UserError("بيانات الجدول غير صحيحة");
   const raw = input as Record<string, unknown>;
 
   const year = intInRange(raw.year, 2000, 2100, "السنة");
@@ -78,10 +80,10 @@ function parseSchedule(input: unknown): SavedSchedule {
       weekdays.push(day);
     }
   }
-  if (weekdays.length === 0) throw new Error("الجدول بلا أيام حلقة");
+  if (weekdays.length === 0) throw new UserError("الجدول بلا أيام حلقة");
 
   const days = (Array.isArray(raw.days) ? raw.days : []).map(parseDay);
-  if (days.length === 0) throw new Error("الجدول بلا أيام");
+  if (days.length === 0) throw new UserError("الجدول بلا أيام");
 
   const teacherTurns = (Array.isArray(raw.teacherTurns) ? raw.teacherTurns : []).map((entry) => {
     const turn = entry as Record<string, unknown>;
@@ -142,10 +144,7 @@ export async function POST(request: Request) {
     );
     return Response.json({ ok: true, schedule: info });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر حفظ الجدول" },
-      { status: 400 },
-    );
+    return errorResponse("schedules:post", error);
   }
 }
 

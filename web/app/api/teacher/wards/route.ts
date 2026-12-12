@@ -1,3 +1,5 @@
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import {
@@ -14,7 +16,6 @@ import { buildLog, parseRange, parseReviewBody } from "@/lib/ward-log-body";
 import { emitApprovedWardEvents, notifyWardDecision } from "@/lib/ward-notify";
 import { pageRangeOfAyahRange, SURAH_COUNT } from "@/lib/quran-surahs";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
-import { logServerError } from "@/lib/dev-error-log";
 
 /**
  * المعلّم (مشرف أو مساعد) يسجّل ورداً عن طالب في حلقة ابتدائي (001 US2،
@@ -43,22 +44,22 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
     const studentId = String(body.studentId ?? "").trim();
-    if (!studentId) throw new Error("معرّف الطالب مفقود");
+    if (!studentId) throw new UserError("معرّف الطالب مفقود");
 
     // التاريخ: افتراضي اليوم بتوقيت الرياض — لا مستقبل ولا رجوع أكثر من ٣ أيام
     const today = riyadhTodayISO();
     const date = body.date == null || body.date === "" ? today : String(body.date).trim();
     const dateError = wardDateError(date, today);
-    if (dateError) throw new Error(dateError);
+    if (dateError) throw new UserError(dateError);
 
     // الحفظ: نطاق سورة/آية أو «سورة كاملة» — لا يجتمعان
     const hasHifz = body.hifz != null;
     const hasWholeSurah = body.wholeSurah != null;
-    if (hasHifz && hasWholeSurah) throw new Error("اختر نطاق آيات أو سورة كاملة، لا الاثنين معاً");
+    if (hasHifz && hasWholeSurah) throw new UserError("اختر نطاق آيات أو سورة كاملة، لا الاثنين معاً");
     let hifz: ReturnType<typeof parseRange>;
     if (hasWholeSurah) {
       const surah = Number(body.wholeSurah);
-      if (!Number.isInteger(surah) || surah < 1 || surah > SURAH_COUNT) throw new Error("سورة غير صحيحة");
+      if (!Number.isInteger(surah) || surah < 1 || surah > SURAH_COUNT) throw new UserError("سورة غير صحيحة");
       const ayah = wholeSurahRange(surah);
       hifz = { ayah, pages: pageRangeOfAyahRange(ayah.fromSurah, ayah.fromAyah, ayah.toSurah, ayah.toAyah) };
     } else {
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
     const review = parseReviewBody(body.review);
     const note = String(body.note ?? "").trim().slice(0, 500);
     if (!hifz && !review && !note) {
-      throw new Error("سجّل حفظاً أو مراجعة قبل الإرسال");
+      throw new UserError("سجّل حفظاً أو مراجعة قبل الإرسال");
     }
 
     // الطالب: فعّال غير محذوف بحلقة المعلّم حصراً — الشرط كله داخل الاستعلام
@@ -112,10 +113,6 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, id, status: "approved", nextStudentId: next?.id ?? null });
   } catch (error) {
-    await logServerError("teacher-wards:post", error);
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر تسجيل الورد" },
-      { status: 400 },
-    );
+    return errorResponse("teacher-wards:post", error);
   }
 }

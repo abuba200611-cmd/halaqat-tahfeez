@@ -229,31 +229,82 @@ export function normalizeRegistrationName(name: string): string {
     .toLowerCase();
 }
 
+export type DuplicateRegistration = { id: number; status: "pending" | "waitlisted" | "assigned" };
+
+const RECENT_REGISTRATIONS_SQL_TEXT = `
+  SELECT id, name, phone, status FROM mosque_registrations
+  WHERE mosque_id = $1 AND status IN ('pending', 'waitlisted', 'assigned')
+    AND created_at > now() - interval '24 hours'
+  ORDER BY created_at DESC LIMIT 500`;
+
+function matchDuplicate(rows: Record<string, unknown>[], phone: string, name: string): DuplicateRegistration | null {
+  const wanted = normalizeRegistrationPhone(phone);
+  const wantedName = normalizeRegistrationName(name);
+  if (!wanted || !wantedName) return null;
+  const hit = rows.find(
+    (r) =>
+      normalizeRegistrationPhone(String(r.phone ?? "")) === wanted &&
+      normalizeRegistrationName(String(r.name ?? "")) === wantedName,
+  );
+  return hit ? { id: Number(hit.id), status: hit.status as DuplicateRegistration["status"] } : null;
+}
+
 /**
- * تسجيل سابق معلّق/بالانتظار في نفس الجامع بنفس الهاتف المطبَّع **ونفس الاسم** خلال
- * آخر 24 ساعة (يمنع تكرار الإرسال العام). الهاتف وحده لا يكفي: إخوة يُسجَّلون من رقم
+ * تسجيل سابق معلّق/بالانتظار/موزَّع في نفس الجامع بنفس الهاتف المطبَّع **ونفس الاسم** خلال
+ * آخر 24 ساعة (يمنع تكرار الإرسال العام). «موزَّع» مشمول لأن التوزيع التلقائي ينقل
+ * التسجيل فوراً إلى assigned فلا يبقى pending. الهاتف وحده لا يكفي: إخوة يُسجَّلون من رقم
  * ولي أمر واحد. بلا هاتف لا يُعدّ تكراراً.
  */
 export async function findRecentDuplicateRegistration(
   mosqueId: number,
   phone: string,
   name: string,
-): Promise<{ id: number; status: "pending" | "waitlisted" } | null> {
-  const wanted = normalizeRegistrationPhone(phone);
-  const wantedName = normalizeRegistrationName(name);
-  if (!wanted || !wantedName) return null;
+): Promise<DuplicateRegistration | null> {
+  if (!normalizeRegistrationPhone(phone) || !normalizeRegistrationName(name)) return null;
   const rows = await db().sql`
     SELECT id, name, phone, status FROM mosque_registrations
-    WHERE mosque_id = ${mosqueId} AND status IN ('pending', 'waitlisted')
+    WHERE mosque_id = ${mosqueId} AND status IN ('pending', 'waitlisted', 'assigned')
       AND created_at > now() - interval '24 hours'
     ORDER BY created_at DESC LIMIT 500
   `;
-  const hit = rows.find(
-    (r) =>
-      normalizeRegistrationPhone(String(r.phone ?? "")) === wanted &&
-      normalizeRegistrationName(String(r.name ?? "")) === wantedName,
-  );
-  return hit ? { id: Number(hit.id), status: hit.status as "pending" | "waitlisted" } : null;
+  return matchDuplicate(rows, phone, name);
+}
+
+/**
+ * فحص التكرار + الإدراج في ترانزاكشن واحدة تحت قفل استشاري لكل (جامع، هاتف مطبَّع)،
+ * فلا يمرّ إرسالان متزامنان بنفس البيانات كلاهما. يعيد التكرار إن وُجد، وإلا رقم التسجيل الجديد.
+ */
+export async function registerMosqueRegistration(
+  mosqueId: number,
+  name: string,
+  phone: string,
+  extra: { birthYear?: number | null; level?: string | null } = {},
+): Promise<{ duplicate: DuplicateRegistration } | { id: number }> {
+  const normalized = normalizeRegistrationPhone(phone);
+  const client = await db().pool.connect();
+  try {
+    await client.query("BEGIN");
+    if (normalized) {
+      await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [mosqueId, normalized]);
+      const found = await client.query(RECENT_REGISTRATIONS_SQL_TEXT, [mosqueId]);
+      const duplicate = matchDuplicate(found.rows as Record<string, unknown>[], phone, name);
+      if (duplicate) {
+        await client.query("COMMIT");
+        return { duplicate };
+      }
+    }
+    const inserted = await client.query(
+      "INSERT INTO mosque_registrations (mosque_id, name, phone, birth_year, level) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+      [mosqueId, name, phone, extra.birthYear ?? null, extra.level ?? null],
+    );
+    await client.query("COMMIT");
+    return { id: Number(inserted.rows[0].id) };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function listMosqueRegistrations(mosqueId: number): Promise<MosqueRegistration[]> {

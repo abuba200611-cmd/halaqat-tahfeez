@@ -10,6 +10,7 @@
   - أحداث الأمان (security.*) بسجل التدقيق: بعد ١٨٠ يوماً — إجراءات اللوحة الإدارية تبقى.
   - سجل أخطاء الخادم: بعد ٣٠ يوماً.
   - صادر واتساب المُرسَل/المتخطّى/الفاشل: بعد ٩٠ يوماً.
+  - صادر الويب هوك المُسلَّم/الفاشل نهائياً: بعد ٣٠ يوماً (حمولته تحوي أسماء طلاب).
 */
 
 export type RetentionRule = {
@@ -93,6 +94,11 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
     key: "notifications_outbox",
     label: "صادر واتساب منتهٍ أقدم من ٩٠ يوماً",
     sql: `DELETE FROM notifications_outbox WHERE status IN ('sent', 'skipped', 'failed') AND created_at < now() - interval '90 days'`,
+  },
+  {
+    key: "webhook_outbox",
+    label: "صادر ويب هوك منتهٍ أقدم من ٣٠ يوماً",
+    sql: `DELETE FROM webhook_outbox WHERE status IN ('delivered', 'failed') AND created_at < now() - interval '30 days'`,
   },
 ];
 

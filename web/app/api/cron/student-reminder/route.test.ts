@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const pushMocks = vi.hoisted(() => ({ runStudentDailyReminder: vi.fn() }));
 vi.mock("@/lib/push", () => pushMocks);
 vi.mock("@/lib/riyadh-date", () => ({ riyadhTodayISO: () => "2026-09-27" }));
-vi.mock("@/lib/webhooks-db", () => ({ deliverDueWebhooks: vi.fn(async () => null) }));
+const webhookMocks = vi.hoisted(() => ({ deliverDueWebhooks: vi.fn(async () => null) }));
+vi.mock("@/lib/webhooks-db", () => webhookMocks);
+const errorLogMocks = vi.hoisted(() => ({ logServerError: vi.fn(async () => undefined) }));
+vi.mock("@/lib/dev-error-log", () => errorLogMocks);
 
 const retentionMocks = vi.hoisted(() => ({ runRetentionCleanup: vi.fn() }));
 vi.mock("@/lib/retention", () => retentionMocks);
@@ -83,5 +86,16 @@ describe("GET /api/cron/student-reminder — حماية الـcron (STEP 54)", (
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ sent: 1 });
     expect(auditMocks.logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it("فشل التذكير يُسجَّل ولا يوقف الويب هوكس ولا التنظيف", async () => {
+    process.env.CRON_SECRET = "s3cr3t";
+    pushMocks.runStudentDailyReminder.mockRejectedValue(new Error("vapid down"));
+    const res = await GET(req({ authorization: "Bearer s3cr3t" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ reminderFailed: true, retention: { total: 0 } });
+    expect(errorLogMocks.logServerError).toHaveBeenCalledWith("cron:student-reminder", expect.any(Error));
+    expect(webhookMocks.deliverDueWebhooks).toHaveBeenCalledOnce();
+    expect(retentionMocks.runRetentionCleanup).toHaveBeenCalledOnce();
   });
 });

@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import {
   checkRegisterRateLimit,
   createEmailVerification,
@@ -14,11 +15,6 @@ import { recordLogin } from "@/lib/activity";
 import { sendMail } from "@/lib/mail";
 import { hasPrivacyConsent, privacyConsentRequired } from "@/lib/privacy-consent-shared";
 import { recordPrivacyConsent } from "@/lib/privacy-consent";
-
-/** أول عنوان بترويسة x-forwarded-for، أو "unknown" محلياً بلا بروكسي */
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 const REGISTER_MESSAGE = "تم إنشاء حسابك — أكّد بريدك من الرسالة التي وصلتك";
 

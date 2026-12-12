@@ -68,6 +68,7 @@ export async function listAttendanceV1(
   const rows = await db().sql`
     SELECT a.halaqah_id, a.student_id, a.date, a.status
     FROM attendance a JOIN halaqahs h ON h.id = a.halaqah_id
+    JOIN students s ON s.teacher_id = a.halaqah_id AND s.id = a.student_id AND s.deleted_at IS NULL
     WHERE h.mosque_id = ${mosqueId}
       AND (a.halaqah_id, a.student_id, a.date) > (${after.halaqahId}::int, ${after.studentId}::text, ${after.date}::text)
       AND (${f.from}::text IS NULL OR a.date >= ${f.from}::text)
@@ -109,6 +110,7 @@ export async function listProgressV1(
            w.hifz_from_surah, w.hifz_from_ayah, w.hifz_to_surah, w.hifz_to_ayah,
            w.review_from_surah, w.review_from_ayah, w.review_to_surah, w.review_to_ayah
     FROM ward_logs w JOIN halaqahs h ON h.id = w.teacher_id
+    JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id AND s.deleted_at IS NULL
     WHERE h.mosque_id = ${mosqueId} AND w.id > ${afterId}
       AND (${f.from}::text IS NULL OR w.date >= ${f.from}::text)
       AND (${f.to}::text IS NULL OR w.date <= ${f.to}::text)
@@ -158,7 +160,7 @@ export async function exportAttendanceRows(mosqueId: number): Promise<(string | 
     SELECT a.date, h.name AS halaqah_name, s.name AS student_name, a.status
     FROM attendance a
     JOIN halaqahs h ON h.id = a.halaqah_id
-    JOIN students s ON s.teacher_id = a.halaqah_id AND s.id = a.student_id
+    JOIN students s ON s.teacher_id = a.halaqah_id AND s.id = a.student_id AND s.deleted_at IS NULL
     WHERE h.mosque_id = ${mosqueId}
     ORDER BY a.date DESC, h.name, s.name LIMIT ${EXPORT_MAX_ROWS}
   `;
@@ -172,7 +174,7 @@ export async function exportProgressRows(mosqueId: number): Promise<(string | nu
            w.review_from_surah, w.review_from_ayah, w.review_to_surah, w.review_to_ayah
     FROM ward_logs w
     JOIN halaqahs h ON h.id = w.teacher_id
-    JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id
+    JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id AND s.deleted_at IS NULL
     WHERE h.mosque_id = ${mosqueId}
     ORDER BY w.date DESC, h.name, s.name LIMIT ${EXPORT_MAX_ROWS}
   `;
