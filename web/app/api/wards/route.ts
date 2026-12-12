@@ -11,6 +11,7 @@ import {
   listWardLogs,
   reopenApprovedWard,
   setWardLogStatus,
+  StudentInactiveError,
   updateWardLog,
   type NewReviewSegment,
   type NewWardLog,
@@ -184,6 +185,9 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true });
   } catch (error) {
+    if (error instanceof StudentInactiveError) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
     await logServerError("wards:post", error);
     return Response.json(
       { error: error instanceof Error ? error.message : "تعذّر إرسال الورد" },
