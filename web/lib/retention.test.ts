@@ -26,6 +26,14 @@ describe("retention rules", () => {
     expect(audit).toHaveLength(1);
     expect(audit[0].sql).toContain("action LIKE 'security.%'");
   });
+
+  it("صادر الويب هوك: المُسلَّم/الفاشل فقط بعد 30 يوماً، والمعلّق لا يُمسّ", () => {
+    const rule = RETENTION_RULES.find((r) => r.key === "webhook_outbox")!;
+    expect(rule.sql).toBe(
+      "DELETE FROM webhook_outbox WHERE status IN ('delivered', 'failed') AND created_at < now() - interval '30 days'",
+    );
+    expect(rule.sql).not.toContain("pending");
+  });
 });
 
 describe("runRetentionCleanup", () => {

@@ -335,6 +335,9 @@ export async function sendPushToParentsOfExam(
   );
 }
 
+/** حجم دفعة إرسال التذكير اليومي */
+export const REMINDER_CHUNK_SIZE = 25;
+
 export type ReminderResult = { sent: number; skipped: number; removed: number; failed: number };
 /**
  * التذكير اليومي (STEP 54) — يرسل فقط لاشتراكات الطلاب الذين لم يسجّلوا
@@ -355,34 +358,37 @@ export async function runStudentDailyReminder(today: string): Promise<ReminderRe
     tag: "daily-reminder",
   };
 
-  await Promise.all(
-    rows.map(async (row) => {
-      if (row.hasWardToday) {
-        result.skipped++;
-        return;
-      }
-      try {
-        await webpush.sendNotification(
-          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-          JSON.stringify(payload),
-        );
-        await markStudentPushSubscriptionSuccess(row.endpoint);
-        result.sent++;
-      } catch (error) {
-        const status = (error as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) {
-          try {
-            await deleteStudentPushSubscription(row.teacherId, row.studentId, row.endpoint);
-          } catch {
-            /* التنظيف لا يُسقط حلقة التذكير */
-          }
-          result.removed++;
-        } else {
-          result.failed++;
+  // دفعات متتالية (REMINDER_CHUNK_SIZE) بدل Promise.all على كل الاشتراكات: يحدّ الاتصالات المتزامنة بخدمة الدفع
+  for (let i = 0; i < rows.length; i += REMINDER_CHUNK_SIZE) {
+    await Promise.allSettled(
+      rows.slice(i, i + REMINDER_CHUNK_SIZE).map(async (row) => {
+        if (row.hasWardToday) {
+          result.skipped++;
+          return;
         }
-      }
-    }),
-  );
+        try {
+          await webpush.sendNotification(
+            { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+            JSON.stringify(payload),
+          );
+          await markStudentPushSubscriptionSuccess(row.endpoint);
+          result.sent++;
+        } catch (error) {
+          const status = (error as { statusCode?: number }).statusCode;
+          if (status === 404 || status === 410) {
+            try {
+              await deleteStudentPushSubscription(row.teacherId, row.studentId, row.endpoint);
+            } catch {
+              /* التنظيف لا يُسقط حلقة التذكير */
+            }
+            result.removed++;
+          } else {
+            result.failed++;
+          }
+        }
+      }),
+    );
+  }
 
   return result;
 }

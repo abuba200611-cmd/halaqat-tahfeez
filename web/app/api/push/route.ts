@@ -1,3 +1,5 @@
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { deletePushSubscription, savePushSubscription } from "@/lib/db";
 import { getVapidPublicKey } from "@/lib/push";
@@ -27,16 +29,13 @@ export async function POST(request: Request) {
     const endpoint = String(sub?.endpoint ?? "").trim();
     const p256dh = String(sub?.keys?.p256dh ?? "").trim();
     const auth = String(sub?.keys?.auth ?? "").trim();
-    if (!endpoint || !p256dh || !auth) throw new Error("بيانات الاشتراك ناقصة");
-    if (!isAllowedPushEndpoint(endpoint)) throw new Error("عنوان خدمة الإشعارات غير مدعوم");
+    if (!endpoint || !p256dh || !auth) throw new UserError("بيانات الاشتراك ناقصة");
+    if (!isAllowedPushEndpoint(endpoint)) throw new UserError("عنوان خدمة الإشعارات غير مدعوم");
 
     await savePushSubscription(teacher.id, { endpoint, p256dh, auth });
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر تفعيل الإشعارات" },
-      { status: 400 },
-    );
+    return errorResponse("push:subscribe", error);
   }
 }
 

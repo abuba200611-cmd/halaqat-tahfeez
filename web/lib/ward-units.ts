@@ -6,6 +6,7 @@
   «وجه» = صفحة مصحف كاملة (٦٠٤ وجه) و«جزء» = حدود الأجزاء الثلاثين
   (قرار المالك Q3) — لا دقة تخزين جديدة تلزم.
 */
+import { UserError } from "./user-error";
 import { TOTAL_MUSHAF_PAGES, isValidSurah, surahAyahCount } from "./quran-surahs";
 import { formatPages, juzLabel, juzesOfRange, juzToPages } from "./quran";
 import type { AyahRange, PageRange } from "./types";
@@ -21,7 +22,7 @@ export const WARD_UNIT_LABEL_AR: Record<WardUnit, string> = {
 
 /** نطاق سورة كاملة (الآية ١ → آخر آية) — خيار «سورة كاملة» بنموذج تسجيل المعلّم */
 export function wholeSurahRange(surah: number): AyahRange {
-  if (!isValidSurah(surah)) throw new Error("سورة غير صحيحة");
+  if (!isValidSurah(surah)) throw new UserError("سورة غير صحيحة");
   return { fromSurah: surah, fromAyah: 1, toSurah: surah, toAyah: surahAyahCount(surah) };
 }
 
@@ -37,12 +38,12 @@ export function parseHifzPagesInput(input: unknown): PageRange | null {
   const empty = (raw.from == null || raw.from === "") && (raw.to == null || raw.to === "");
   if (empty) return null;
   if (raw.from == null || raw.to == null || !Number.isInteger(Number(raw.from)) || !Number.isInteger(Number(raw.to))) {
-    throw new Error("أكمل اختيار الصفحات بقسم الحفظ");
+    throw new UserError("أكمل اختيار الصفحات بقسم الحفظ");
   }
   const from = Number(raw.from);
   const to = Number(raw.to);
   if (from < 1 || to < from || to > TOTAL_MUSHAF_PAGES) {
-    throw new Error("نطاق الصفحات خارج حدود المصحف");
+    throw new UserError("نطاق الصفحات خارج حدود المصحف");
   }
   return { from, to };
 }

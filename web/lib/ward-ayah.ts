@@ -4,6 +4,7 @@
   ونموذج الطالب بالواجهة (تعطيل زر الإرسال + رسالة فورية قبل أي طلب
   شبكة)، فلا تتكرر قواعد التحقق بمكانين وتبقى الرسائل متطابقة حرفياً.
 */
+import { UserError } from "./user-error";
 import { globalAyahOrder, isValidSurah, pageRangeOfAyahRange, surahAyahCount, surahName } from "./quran-surahs";
 import type { AyahRange, PageRange, WardStatus } from "./types";
 
@@ -57,23 +58,23 @@ export function parseAyahRange(input: AyahRangeInput | null | undefined, label: 
     !Number.isInteger(toSurah) ||
     !Number.isInteger(toAyah)
   ) {
-    throw new Error(`أكمل اختيار السورة والآية بقسم ${label}`);
+    throw new UserError(`أكمل اختيار السورة والآية بقسم ${label}`);
   }
 
   if (!isValidSurah(fromSurah) || !isValidSurah(toSurah)) {
-    throw new Error(`نطاق ${label} خارج حدود المصحف`);
+    throw new UserError(`نطاق ${label} خارج حدود المصحف`);
   }
   if (fromAyah < 1 || toAyah < 1) {
-    throw new Error(`أكمل اختيار السورة والآية بقسم ${label}`);
+    throw new UserError(`أكمل اختيار السورة والآية بقسم ${label}`);
   }
   if (fromAyah > surahAyahCount(fromSurah)) {
-    throw new Error(`سورة ${surahName(fromSurah)} فيها ${surahAyahCount(fromSurah)} آية`);
+    throw new UserError(`سورة ${surahName(fromSurah)} فيها ${surahAyahCount(fromSurah)} آية`);
   }
   if (toAyah > surahAyahCount(toSurah)) {
-    throw new Error(`سورة ${surahName(toSurah)} فيها ${surahAyahCount(toSurah)} آية`);
+    throw new UserError(`سورة ${surahName(toSurah)} فيها ${surahAyahCount(toSurah)} آية`);
   }
   if (globalAyahOrder(toSurah, toAyah) < globalAyahOrder(fromSurah, fromAyah)) {
-    throw new Error("نهاية الورد لازم تكون بعد بدايته في ترتيب المصحف");
+    throw new UserError("نهاية الورد لازم تكون بعد بدايته في ترتيب المصحف");
   }
 
   const ayah: AyahRange = { fromSurah, fromAyah, toSurah, toAyah };
@@ -97,7 +98,7 @@ export type ParsedReviewSegments = { segments: AyahRange[]; pages: PageRange[]; 
 export function parseReviewSegments(inputs: AyahRangeInput[] | null | undefined): ParsedReviewSegments | null {
   if (!inputs || inputs.length === 0) return null;
   if (inputs.length > MAX_REVIEW_SEGMENTS) {
-    throw new Error(`أقصى عدد مقاطع للمراجعة هو ${MAX_REVIEW_SEGMENTS}`);
+    throw new UserError(`أقصى عدد مقاطع للمراجعة هو ${MAX_REVIEW_SEGMENTS}`);
   }
 
   const segments: AyahRange[] = [];
@@ -110,10 +111,10 @@ export function parseReviewSegments(inputs: AyahRangeInput[] | null | undefined)
       parsed = parseAyahRange(input, "المراجعة");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "قيمة غير صحيحة";
-      throw new Error(`المقطع ${i + 1}: ${msg}`);
+      throw new UserError(`المقطع ${i + 1}: ${msg}`);
     }
     if (!parsed) {
-      throw new Error(`المقطع ${i + 1}: أكمل اختيار السورة والآية`);
+      throw new UserError(`المقطع ${i + 1}: أكمل اختيار السورة والآية`);
     }
     segments.push(parsed.ayah);
     pages.push(parsed.pages);

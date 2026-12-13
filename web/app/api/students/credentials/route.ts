@@ -1,3 +1,5 @@
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import { currentTeacher, hashPassword, unauthorized } from "@/lib/auth";
 import { setStudentCredentials, studentUsernames } from "@/lib/db";
 import { guardImpersonation } from "@/lib/dev-impersonation";
@@ -32,20 +34,17 @@ export async function POST(request: Request) {
     const username = toLatinDigits(String(body.username ?? "")).trim().toLowerCase();
     const password = String(body.password ?? "");
 
-    if (!studentId) throw new Error("معرّف الطالب مفقود");
-    if (username.length < 3) throw new Error("اسم المستخدم ٣ أحرف فأكثر");
+    if (!studentId) throw new UserError("معرّف الطالب مفقود");
+    if (username.length < 3) throw new UserError("اسم المستخدم ٣ أحرف فأكثر");
     // نماذج الدخول تقبل اللاتيني فقط — اسم بغيره لن يستطيع الطالب كتابته
     if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
-      throw new Error("اسم المستخدم بالأحرف الإنجليزية والأرقام و . _ - فقط");
+      throw new UserError("اسم المستخدم بالأحرف الإنجليزية والأرقام و . _ - فقط");
     }
-    if (password.length < 6) throw new Error("كلمة المرور ٦ أحرف فأكثر");
+    if (password.length < 6) throw new UserError("كلمة المرور ٦ أحرف فأكثر");
 
     await setStudentCredentials(teacher.halaqahId, studentId, username, hashPassword(password));
     return Response.json({ ok: true, username });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر حفظ حساب الطالب" },
-      { status: 400 },
-    );
+    return errorResponse("students-credentials:post", error);
   }
 }

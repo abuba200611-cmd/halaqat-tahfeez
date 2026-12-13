@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { checkLoginRateLimit, findTeacherByUsername, recordFailedLoginAttempt } from "@/lib/db";
 import { GOOGLE_ONLY_MESSAGE, hasUsablePassword, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { recordLogin } from "@/lib/activity";
@@ -6,11 +7,6 @@ import { loginFailureKey } from "@/lib/login-key";
 import { logSecurityEvent } from "@/lib/audit-log";
 
 const NO_ACCOUNT_MESSAGE = "ما عندك حساب بهذا البريد";
-
-/** أول عنوان بترويسة x-forwarded-for، أو "unknown" محلياً بلا بروكسي — نفس نمط /api/auth/register */
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 export async function POST(request: Request) {
   const ip = clientIp(request);

@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { checkLoginRateLimit, recordFailedLoginAttempt } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth";
 import { setParentSessionCookie } from "@/lib/parent-auth";
@@ -6,11 +7,6 @@ import { findParentByEmail, normalizeParentEmail } from "@/lib/parent-db";
 import { peekRateLimit, rateLimited, recordRateLimitHit } from "@/lib/rate-limit";
 import { loginFailureKey } from "@/lib/login-key";
 import { logSecurityEvent } from "@/lib/audit-log";
-
-/** أول عنوان بترويسة x-forwarded-for، أو "unknown" محلياً بلا بروكسي — نفس نمط دخول المعلّم والطالب */
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 export async function POST(request: Request) {
   const ip = clientIp(request);

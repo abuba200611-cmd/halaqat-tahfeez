@@ -82,4 +82,30 @@ describe("runStudentDailyReminder (STEP 54)", () => {
     expect(result).toEqual({ sent: 1, skipped: 0, removed: 0, failed: 1 });
     expect(dbMocks.deleteStudentPushSubscription).not.toHaveBeenCalled();
   });
+
+  it("يرسل على دفعات من 25 بالتتابع (لا أكثر من 25 إرسالاً متزامناً) ويُكمل الكل", async () => {
+    dbMocks.listStudentPushSubscriptionsForReminder.mockResolvedValue(
+      Array.from({ length: 60 }, (_, i) => ({
+        teacherId: 1,
+        studentId: `s${i}`,
+        endpoint: `e${i}`,
+        p256dh: "p",
+        auth: "a",
+        hasWardToday: false,
+      })),
+    );
+    let inFlight = 0;
+    let maxInFlight = 0;
+    webpushMocks.sendNotification.mockImplementation(async () => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 1));
+      inFlight--;
+    });
+
+    const result = await runStudentDailyReminder("2026-09-27");
+
+    expect(result).toEqual({ sent: 60, skipped: 0, removed: 0, failed: 0 });
+    expect(maxInFlight).toBe(25);
+  });
 });

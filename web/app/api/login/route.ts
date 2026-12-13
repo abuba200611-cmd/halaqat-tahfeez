@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { checkLoginRateLimit, findTeacherByUsername, recordFailedLoginAttempt } from "@/lib/db";
 import { GOOGLE_ONLY_MESSAGE, hasUsablePassword, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { findParentByEmail, isValidParentEmail, normalizeParentEmail } from "@/lib/parent-db";
@@ -27,11 +28,6 @@ import { toLatinDigits } from "@/lib/latin-input";
 
 const GENERIC_LOGIN_ERROR = "البريد الإلكتروني أو كلمة المرور غير صحيحة";
 const NO_ACCOUNT_MESSAGE = "ما عندك حساب بهذا البريد";
-
-/** أول عنوان بترويسة x-forwarded-for، أو "unknown" محلياً بلا بروكسي — نفس نمط بقية مسارات الدخول */
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 export async function POST(request: Request) {
   const ip = clientIp(request);

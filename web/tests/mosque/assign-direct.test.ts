@@ -27,8 +27,7 @@ vi.mock("@/lib/mosque/db", () => ({
   claimRegistration: vi.fn(),
   setRegistrationStudent: vi.fn(),
   releaseRegistration: vi.fn(),
-  addMosqueRegistration: vi.fn(),
-  findRecentDuplicateRegistration: vi.fn().mockResolvedValue(null),
+  registerMosqueRegistration: vi.fn().mockResolvedValue({ id: 5 }),
 }));
 
 import { POST as assign } from "@/app/api/assign/route";
@@ -69,6 +68,7 @@ beforeEach(() => {
   vi.mocked(db.getMosque).mockResolvedValue({ id: 1, name: "جامع", city: "", createdAt: "" });
   vi.mocked(db.claimRegistration).mockResolvedValue(true);
   vi.mocked(addStudentToHalaqah).mockResolvedValue("student-abc");
+  vi.mocked(db.registerMosqueRegistration).mockResolvedValue({ id: 5 });
   vi.mocked(checkRateLimit).mockResolvedValue(true);
   vi.mocked(withMosqueTx).mockImplementation(async (_id, fn) => fn({ query: vi.fn() }));
 });
@@ -166,10 +166,10 @@ describe("GET /api/halaqahs/[id]/roster", () => {
 });
 
 describe("POST /api/register (تسجيل عام)", () => {
-  it("يكتب في mosque_registrations عبر addMosqueRegistration بالاسم مقصوصاً", async () => {
+  it("يكتب في mosque_registrations عبر registerMosqueRegistration بالاسم مقصوصاً", async () => {
     const res = await register(post({ mosqueId: 1, name: "  سعد  ", phone: " 0555 " }));
     expect(res.status).toBe(200);
-    expect(db.addMosqueRegistration).toHaveBeenCalledWith(1, "سعد", "0555", { birthYear: null, level: null });
+    expect(db.registerMosqueRegistration).toHaveBeenCalledWith(1, "سعد", "0555", { birthYear: null, level: null });
   });
 
   it("الميزة معطّلة = 404، والاسم فارغ = 400، وتجاوز المعدّل = 429", async () => {
@@ -179,6 +179,6 @@ describe("POST /api/register (تسجيل عام)", () => {
     expect((await register(post({ mosqueId: 1, name: "  " }))).status).toBe(400);
     vi.mocked(checkRateLimit).mockResolvedValue(false);
     expect((await register(post({ mosqueId: 1, name: "سعد" }))).status).toBe(429);
-    expect(db.addMosqueRegistration).not.toHaveBeenCalled();
+    expect(db.registerMosqueRegistration).not.toHaveBeenCalled();
   });
 });

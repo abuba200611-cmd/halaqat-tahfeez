@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { cookies } from "next/headers";
 import { checkAdminLoginRateLimit, recordFailedAdminLoginAttempt } from "@/lib/db";
 import { createAdminToken } from "@/lib/admin-session";
@@ -6,11 +7,6 @@ import { devHostGate } from "@/lib/host-gate";
 import { logSecurityEvent } from "@/lib/audit-log";
 
 export const ADMIN_COOKIE = "admin_session";
-
-/** أول عنوان بترويسة x-forwarded-for، أو "unknown" محلياً بلا بروكسي — نفس نمط /api/auth/register */
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 export async function POST(request: Request) {
   // dev split: دخول الأدمن (الذي تُبنى عليه لوحة المطوّر وإدارة الجوامع)

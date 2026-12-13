@@ -130,7 +130,7 @@ export async function listHalaqahEvents(
     SELECT e.id, e.halaqah_id, e.student_id, e.kind, e.level, e.reason, e.origin,
            e.acknowledged_at, e.created_at, s.name AS student_name, NULL::text AS halaqah_name
     FROM discipline_events e
-    JOIN students s ON s.teacher_id = e.halaqah_id AND s.id = e.student_id
+    JOIN students s ON s.teacher_id = e.halaqah_id AND s.id = e.student_id AND s.deleted_at IS NULL
     WHERE e.halaqah_id = ${halaqahId} AND (${only}::text IS NULL OR e.student_id = ${only})
     ORDER BY e.created_at DESC, e.id DESC
     LIMIT ${limit}::int
@@ -155,7 +155,7 @@ export async function listMosqueEvents(mosqueId: number, limit = 200): Promise<D
     SELECT e.id, e.halaqah_id, e.student_id, e.kind, e.level, e.reason, e.origin,
            e.acknowledged_at, e.created_at, s.name AS student_name, h.name AS halaqah_name
     FROM discipline_events e
-    JOIN students s ON s.teacher_id = e.halaqah_id AND s.id = e.student_id
+    JOIN students s ON s.teacher_id = e.halaqah_id AND s.id = e.student_id AND s.deleted_at IS NULL
     JOIN halaqahs h ON h.id = e.halaqah_id
     WHERE h.mosque_id = ${mosqueId}
     ORDER BY e.created_at DESC, e.id DESC
@@ -379,7 +379,7 @@ export async function listActiveSuspensions(
   const rows = await db().sql`
     SELECT ss.halaqah_id, ss.student_id, ss.days, ss.until, s.name AS student_name, h.name AS halaqah_name
     FROM student_suspensions ss
-    JOIN students s ON s.teacher_id = ss.halaqah_id AND s.id = ss.student_id
+    JOIN students s ON s.teacher_id = ss.halaqah_id AND s.id = ss.student_id AND s.deleted_at IS NULL
     JOIN halaqahs h ON h.id = ss.halaqah_id
     WHERE ss.restored_at IS NULL
       AND (${halaqahId}::int IS NULL OR ss.halaqah_id = ${halaqahId})

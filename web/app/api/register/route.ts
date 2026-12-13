@@ -1,5 +1,5 @@
 import { clientIp } from "@/lib/client-ip";
-import { addMosqueRegistration, findRecentDuplicateRegistration, getMosque, isFeatureEnabled } from "@/lib/mosque/db";
+import { getMosque, isFeatureEnabled, registerMosqueRegistration } from "@/lib/mosque/db";
 import { autoAssignRegistration } from "@/lib/mosque/enrollment-db";
 import { isLevel, parseBirthYear, type Level } from "@/lib/enrollment";
 import { logServerError } from "@/lib/dev-error-log";
@@ -37,12 +37,13 @@ export async function POST(request: Request) {
   if (birthYear === "invalid") return Response.json({ error: "سنة الميلاد غير صحيحة" }, { status: 400 });
   const level: Level | null = isLevel(body.level) ? body.level : null;
 
-  // تكرار الإرسال: نفس الهاتف ونفس الاسم بحالة معلّق/بالانتظار خلال 24 ساعة → نعيد السجل القائم
-  // (الإخوة من رقم ولي أمر واحد بأسماء مختلفة يُسجَّلون عادي)
-  const duplicate = await findRecentDuplicateRegistration(mosqueId, phone, name);
-  if (duplicate) return Response.json({ ok: true, waitlisted: duplicate.status === "waitlisted", duplicate: true });
-
-  const registrationId = await addMosqueRegistration(mosqueId, name, phone, { birthYear, level });
+  // تكرار الإرسال: نفس الهاتف ونفس الاسم بحالة معلّق/بالانتظار/موزَّع خلال 24 ساعة → نعيد السجل القائم
+  // (الإخوة من رقم ولي أمر واحد بأسماء مختلفة يُسجَّلون عادي). الفحص والإدراج بقفل واحد يمنع سباق الإرسال المتوازي.
+  const result = await registerMosqueRegistration(mosqueId, name, phone, { birthYear, level });
+  if ("duplicate" in result) {
+    return Response.json({ ok: true, waitlisted: result.duplicate.status === "waitlisted", duplicate: true });
+  }
+  const registrationId = result.id;
 
   // التوزيع الآلي (إن فُعّلت الميزة): فشله لا يُسقط التسجيل، يبقى بانتظار التوزيع اليدوي
   let waitlisted = false;

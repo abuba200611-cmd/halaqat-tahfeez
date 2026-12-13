@@ -4,6 +4,7 @@
   ومسار تسجيل المعلّم للابتدائي (POST /api/teacher/wards) معاً، فلا تتكرر
   قواعد التحقق ولا ترتيب الأعمدة بمكانين (الدستور VI: مصدر حقيقة واحد).
 */
+import { UserError } from "./user-error";
 import { parseAyahRange, parseReviewSegments, type AyahRangeInput } from "./ward-ayah";
 import { ayahRangeOfPageRange } from "./quran-surahs";
 import { parseHifzPagesInput } from "./ward-units";
@@ -29,7 +30,7 @@ export function readRangeInput(raw: unknown): AyahRangeInput {
 /** يقرأ نطاق سورة/آية اختياري (الحفظ) من الجسم ويحوّله لنطاق صفحات — يرمي برسالة دقيقة لو غير صحيح */
 export function parseRange(input: unknown, label: string) {
   if (input === null || input === undefined) return null;
-  if (typeof input !== "object") throw new Error(`أكمل اختيار السورة والآية بقسم ${label}`);
+  if (typeof input !== "object") throw new UserError(`أكمل اختيار السورة والآية بقسم ${label}`);
   return parseAyahRange(readRangeInput(input), label);
 }
 
@@ -43,7 +44,7 @@ export function parseRange(input: unknown, label: string) {
 export function parseHifzBody(body: Record<string, unknown>): ReturnType<typeof parseAyahRange> {
   const hasHifz = body.hifz != null;
   const hasPages = body.hifzPages != null && body.hifzPages !== "";
-  if (hasHifz && hasPages) throw new Error("ادخل الحفظ بالآيات أو بالصفحات، لا الاثنين معاً");
+  if (hasHifz && hasPages) throw new UserError("ادخل الحفظ بالآيات أو بالصفحات، لا الاثنين معاً");
   if (hasPages) {
     const pages = parseHifzPagesInput(body.hifzPages);
     if (!pages) return null;
@@ -63,7 +64,7 @@ export function parseHifzBody(body: Record<string, unknown>): ReturnType<typeof 
  */
 export function parseReviewBody(input: unknown): ReturnType<typeof parseReviewSegments> {
   if (input === null || input === undefined) return null;
-  if (!Array.isArray(input)) throw new Error("صيغة المراجعة غير صحيحة");
+  if (!Array.isArray(input)) throw new UserError("صيغة المراجعة غير صحيحة");
   return parseReviewSegments(input.map(readRangeInput));
 }
 

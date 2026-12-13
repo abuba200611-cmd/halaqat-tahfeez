@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { hashPassword } from "@/lib/auth";
 import { setParentSessionCookie } from "@/lib/parent-auth";
 import { recordLogin } from "@/lib/activity";
@@ -5,10 +6,6 @@ import { createParent, isValidParentEmail, normalizeParentEmail } from "@/lib/pa
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { hasPrivacyConsent, privacyConsentRequired } from "@/lib/privacy-consent-shared";
 import { recordPrivacyConsent } from "@/lib/privacy-consent";
-
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 /** إنشاء حساب ولي أمر (الاسم + البريد + كلمة المرور) ثم تسجيل دخوله مباشرة */
 export async function POST(request: Request) {
