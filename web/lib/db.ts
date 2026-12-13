@@ -63,8 +63,24 @@ export function db(): ReturnType<typeof getDatabase> {
 }
 
 /** سرّ توقيع الجلسات — من البيئة إن وُجد، وإلا يُولَّد مرة ويُحفظ */
+let sessionSecretWarned = false;
+/** تحذير مرة واحدة لكل عملية — لا يرمي ولا يغيّر السلوك (رمي هنا يقفل كل المستخدمين) */
+function warnSessionSecretOnce(fromEnv: string | undefined): void {
+  if (sessionSecretWarned) return;
+  if (!fromEnv) {
+    if (process.env.NODE_ENV !== "production") return;
+    sessionSecretWarned = true;
+    // console.error لا logServerError: الأخير يكتب في قاعدة البيانات ويستورد هذا الملف (دائرة)
+    console.error("SESSION_SECRET missing — sessions signed with DB-stored secret");
+  } else if (fromEnv.length < 32) {
+    sessionSecretWarned = true;
+    console.error("SESSION_SECRET is shorter than 32 characters — use a longer random secret");
+  }
+}
+
 export async function sessionSecret(): Promise<string> {
   const fromEnv = process.env.SESSION_SECRET;
+  warnSessionSecretOnce(fromEnv);
   if (fromEnv) return fromEnv;
 
   const rows = await db().sql`SELECT value FROM app_settings WHERE key = 'session_secret'`;
@@ -1166,6 +1182,26 @@ async function findOpenRevisionAttempt(teacherId: number, studentId: string): Pr
   return rows[0] ? Number(rows[0].id) : null;
 }
 
+/** رسالة موحّدة لطالب موقوف (active = false) أو محذوف يحاول كتابة */
+export const STUDENT_INACTIVE_MESSAGE = "حسابك موقوف حالياً، تواصل مع معلّمك";
+
+/** يُرمى من مسارات كتابة الطالب حين لا يكون الطالب نشطاً */
+export class StudentInactiveError extends Error {
+  constructor() {
+    super(STUDENT_INACTIVE_MESSAGE);
+    this.name = "StudentInactiveError";
+  }
+}
+
+/** هل الطالب نشط وغير محذوف؟ — لحراسة مسارات الكتابة التي لا تمرّ بإدراج مشروط */
+export async function isStudentActive(halaqahId: number, studentId: string): Promise<boolean> {
+  const rows = await db().sql`
+    SELECT 1 FROM students
+    WHERE teacher_id = ${halaqahId} AND id = ${studentId} AND active AND deleted_at IS NULL
+  `;
+  return rows.length > 0;
+}
+
 /**
  * ينشئ محاولة ورد جديدة. لو كانت هناك محاولة سابقة بحالة needs_revision
  * لم تُستأنَف بعد لنفس الطالب، تُربَط تلقائياً عبر previous_attempt_id —
@@ -1182,13 +1218,16 @@ export async function createWardLog(
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
+    // الإدراج مشروط بنشاط الطالب داخل الجملة نفسها (كما insertRecitation)
     const inserted = await client.query(
       `INSERT INTO ward_logs
         (teacher_id, student_id, date, hifz_from, hifz_to, review_from, review_to,
          hifz_from_surah, hifz_from_ayah, hifz_to_surah, hifz_to_ayah,
          review_from_surah, review_from_ayah, review_to_surah, review_to_ayah,
          note, status, created_at, previous_attempt_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'new',$17,$18)
+       SELECT s.teacher_id, s.id, $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'new',$17,$18
+       FROM students s
+       WHERE s.teacher_id = $1 AND s.id = $2 AND s.active AND s.deleted_at IS NULL
        RETURNING id`,
       [
         teacherId, studentId, log.date, log.hifzFrom, log.hifzTo, log.reviewFrom, log.reviewTo,
@@ -1199,6 +1238,7 @@ export async function createWardLog(
         log.note, new Date().toISOString(), previousAttemptId,
       ],
     );
+    if (inserted.rows.length === 0) throw new StudentInactiveError();
     const id = Number(inserted.rows[0].id);
     await insertReviewSegments(client, id, log.reviewSegments, log.reviewSegmentTracks);
     await insertBuddy(client, id, teacherId, studentId, log.buddyStudentId ?? null);
@@ -1826,8 +1866,9 @@ export async function listStudentsWithTodayWard(halaqahId: number, date: string)
  * يغيّر حالة ورد. عند needs_revision: يتطلّب ملاحظة غير فارغة، يسجّل
  * reviewed_by/reviewed_at، ويرفض التحويل لو كانت الحالة الحالية approved
  * (لا رجوع عن اعتماد). عند approved: يسجّل reviewed_by/reviewed_at أيضاً
- * (قرار مراجعة حقيقي). عند أي حالة أخرى (seen): يبقى السلوك القديم كما هو
- * تماماً بلا لمس.
+ * (قرار مراجعة حقيقي) — وشرط status <> 'approved' داخل الجملة نفسها فالاعتماد
+ * الثاني يرجع null ولا يتكرر أثره (ويب هوك/إشعار). seen: من new فقط، فلا
+ * يُنزل ورداً قُرّر فيه. الانتقال غير المسموح يرجع null (404 من المسار).
  */
 export async function setWardLogStatus(
   teacherId: number,
@@ -1857,7 +1898,7 @@ export async function setWardLogStatus(
     const rows = await db().sql`
       UPDATE ward_logs
       SET status = 'approved', reviewed_by = ${actingTeacherId ?? null}, reviewed_at = ${new Date().toISOString()}
-      WHERE teacher_id = ${teacherId} AND id = ${id}
+      WHERE teacher_id = ${teacherId} AND id = ${id} AND status <> 'approved'
       RETURNING student_id, date,
         hifz_from_surah, hifz_from_ayah, hifz_to_surah, hifz_to_ayah,
         review_from_surah, review_from_ayah, review_to_surah, review_to_ayah
@@ -1874,9 +1915,10 @@ export async function setWardLogStatus(
     };
   }
 
+  // «اطّلع» انتقال من new فقط — لا يُنزل ورداً معتمداً أو مطلوب إعادته إلى seen
   const rows = await db().sql`
     UPDATE ward_logs SET status = ${status}
-    WHERE teacher_id = ${teacherId} AND id = ${id}
+    WHERE teacher_id = ${teacherId} AND id = ${id} AND status = 'new'
     RETURNING student_id
   `;
   return rows.length > 0 ? { studentId: rows[0].student_id as string } : null;
@@ -2499,7 +2541,8 @@ export async function createStudentGoogleLinkToken(
 export type StudentGoogleLinkResult =
   | { ok: true; halaqahId: number; studentId: string }
   | { ok: false; reason: "invalid_token" }
-  | { ok: false; reason: "sub_already_linked" };
+  | { ok: false; reason: "sub_already_linked" }
+  | { ok: false; reason: "student_already_linked" };
 
 /**
  * يستهلك رمز الربط ويربط sub بالطالب المرتبط به — بعملية ذرّية واحدة:
@@ -2532,6 +2575,17 @@ export async function consumeStudentGoogleLinkToken(
     }
     const halaqahId = consumed.rows[0].halaqah_id as number;
     const studentId = consumed.rows[0].student_id as string;
+
+    // الطالب مربوط بحساب Google أصلاً: لا استبدال عبر رمز (يُرجع الاستهلاك أيضاً)
+    const existing = await client.query(
+      `SELECT 1 FROM student_accounts
+       WHERE halaqah_id = $1 AND student_id = $2 AND provider = 'google'`,
+      [halaqahId, studentId],
+    );
+    if ((existing.rowCount ?? existing.rows.length) > 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "student_already_linked" };
+    }
 
     try {
       await client.query(

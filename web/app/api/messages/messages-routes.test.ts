@@ -11,12 +11,17 @@ const m = vi.hoisted(() => ({
   gate: 1 as number | null,
   send: { ok: false, reason: "not-participant" } as unknown,
   open: null as unknown,
+  studentActive: true,
   notify: vi.fn(async () => {
     throw new Error("push down");
   }),
 }));
 const afterCbs = vi.hoisted(() => [] as (() => Promise<void>)[]);
 
+vi.mock("@/lib/db", () => ({
+  isStudentActive: async () => m.studentActive,
+  STUDENT_INACTIVE_MESSAGE: "حسابك موقوف حالياً، تواصل مع معلّمك",
+}));
 vi.mock("next/server", () => ({ after: (cb: () => Promise<void>) => afterCbs.push(cb) }));
 vi.mock("@/lib/messaging-notify", () => ({ notifyMessageRecipients: m.notify }));
 vi.mock("@/lib/messaging", () => ({
@@ -46,6 +51,7 @@ beforeEach(() => {
   m.gate = 1;
   m.send = { ok: false, reason: "not-participant" };
   m.open = null;
+  m.studentActive = true;
   afterCbs.length = 0;
 });
 
@@ -106,5 +112,23 @@ describe("مسارات المراسلة", () => {
 
   it("بدء محادثة غير مسموح = 403", async () => {
     expect((await start.POST(post({ kind: "teacher_student", studentId: "x" }))).status).toBe(403);
+  });
+
+  it("طالب موقوف: بدء محادثة وإرسال رسالة = 403 برسالة الإيقاف، بلا لمس الخدمة", async () => {
+    m.actor = { role: "student", participantId: "1:s1", displayName: "ط", halaqahId: 1, studentId: "s1" };
+    m.studentActive = false;
+    const s1 = await send.POST(post({ conversationId: 1, body: "a" }));
+    expect(s1.status).toBe(403);
+    expect((await s1.json()).error).toBe("حسابك موقوف حالياً، تواصل مع معلّمك");
+    expect((await start.POST(post({ kind: "teacher_student" }))).status).toBe(403);
+    expect(afterCbs).toHaveLength(0);
+  });
+
+  it("طالب نشط يمرّ للمسار العادي، والمعلّم لا يُفحص نشاطه", async () => {
+    m.actor = { role: "student", participantId: "1:s1", displayName: "ط", halaqahId: 1, studentId: "s1" };
+    expect((await send.POST(post({ conversationId: 1, body: "a" }))).status).toBe(404); // not-participant، لا 403
+    m.actor = { role: "teacher", participantId: "5", displayName: "م" };
+    m.studentActive = false;
+    expect((await send.POST(post({ conversationId: 1, body: "a" }))).status).toBe(404);
   });
 });

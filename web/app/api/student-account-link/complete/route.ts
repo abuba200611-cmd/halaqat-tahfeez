@@ -42,7 +42,9 @@ export async function POST(request: Request) {
     const message =
       result.reason === "sub_already_linked"
         ? "حساب جوجل هذا مرتبط بطالب آخر بالفعل"
-        : "رمز الربط غير صحيح أو منتهي الصلاحية";
+        : result.reason === "student_already_linked"
+          ? "هذا الطالب مرتبط بحساب جوجل بالفعل — اطلب من معلّمك المشرف إعادة التعيين"
+          : "رمز الربط غير صحيح أو منتهي الصلاحية";
     return Response.json({ error: message }, { status: 400 });
   }
 

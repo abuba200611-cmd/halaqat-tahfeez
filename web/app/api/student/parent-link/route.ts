@@ -1,4 +1,5 @@
 import { currentStudent, studentUnauthorized } from "@/lib/auth";
+import { isStudentActive, STUDENT_INACTIVE_MESSAGE } from "@/lib/db";
 import { createParentLinkToken } from "@/lib/parent-db";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
@@ -9,6 +10,9 @@ import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 export async function POST() {
   const student = await currentStudent();
   if (!student) return studentUnauthorized();
+  if (!(await isStudentActive(student.teacherId, student.id))) {
+    return Response.json({ error: STUDENT_INACTIVE_MESSAGE }, { status: 403 });
+  }
 
   if (!(await checkRateLimit(`parent-invite:student:${student.teacherId}:${student.id}`, 10, 3600))) {
     return rateLimited();

@@ -1,5 +1,6 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { createStudentGoogleLinkToken } from "@/lib/db";
+import { guardImpersonation } from "@/lib/dev-impersonation";
 
 /**
  * المعلّم يصدر رمز ربط لمرة واحدة لطالب موجود مسبقاً داخل حلقته، ليسلّمه
@@ -11,6 +12,13 @@ import { createStudentGoogleLinkToken } from "@/lib/db";
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  if (teacher.role !== "supervisor") {
+    return Response.json({ error: "تعيين حساب الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
+  }
+
+  // إصدار رمز ربط = منح طريقة دخول للطالب — ممنوع أثناء «عرض كـ»
+  const impBlocked = await guardImpersonation();
+  if (impBlocked) return impBlocked;
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const studentId = String(body.studentId ?? "").trim();
