@@ -404,8 +404,8 @@ export default function StudentsPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث بالاسم أو المجموعة"
-              aria-label="ابحث بالاسم أو المجموعة"
+              placeholder="ابحث بالاسم أو الحلقة"
+              aria-label="ابحث بالاسم أو الحلقة"
               className={`${inputClass} ps-10`}
             />
           </div>
@@ -650,7 +650,7 @@ function LoginSourceBadge({
 
 function AddStudentForm({ onAdd }: { onAdd: (student: Student) => void }) {
   const [name, setName] = useState("");
-  const [group, setGroup] = useState("المجموعة الأولى");
+  const [group, setGroup] = useState("الحلقة الأولى");
   const [fromJuz, setFromJuz] = useState(30);
   const [toJuz, setToJuz] = useState(30);
   const [mastery, setMastery] = useState(70);
@@ -691,7 +691,7 @@ function AddStudentForm({ onAdd }: { onAdd: (student: Student) => void }) {
             className={inputClass}
           />
         </Field>
-        <Field label="المجموعة">
+        <Field label="الحلقة">
           <input
             value={group}
             onChange={(e) => setGroup(e.target.value)}

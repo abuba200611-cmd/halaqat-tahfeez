@@ -57,7 +57,7 @@ export function templateResponse(admin: boolean): Response {
  */
 export async function handleImport(
   request: Request,
-  opts: { mosqueId: number; scope: ImportScope; rateKey: string },
+  opts: { mosqueId: number | null; scope: ImportScope; rateKey: string },
 ): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return Response.json({ error: "طلب غير صالح" }, { status: 400 });
