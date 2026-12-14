@@ -18,7 +18,10 @@ export type SecurityEvent =
   | "halaqah.stage_change"
   | "points.redeem"
   | "points.cancel"
-  | "points.reward_edit";
+  | "points.reward_edit"
+  | "invite_match.linked"
+  | "invite_match.ambiguous"
+  | "invite_match.failed";
 
 export type SecurityActorKind =
   | "teacher"

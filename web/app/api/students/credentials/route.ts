@@ -4,6 +4,8 @@ import { currentTeacher, hashPassword, unauthorized } from "@/lib/auth";
 import { setStudentCredentials, studentUsernames } from "@/lib/db";
 import { guardImpersonation } from "@/lib/dev-impersonation";
 import { toLatinDigits } from "@/lib/latin-input";
+import { recordLoginSource } from "@/lib/login-source-db";
+import { canSetCredentials, getStudentLoginState, usernameTakenByOther } from "@/lib/student-login-state-db";
 
 /** خريطة معرّف الطالب ← اسم مستخدمه، لعرض من يملك حساباً في صفحة الطلاب */
 export async function GET() {
@@ -42,7 +44,23 @@ export async function POST(request: Request) {
     }
     if (password.length < 6) throw new UserError("كلمة المرور ٦ أحرف فأكثر");
 
+    // 007 (FR-030): حساب واحد لكل طالب — بلا دخول ⇒ يُسمح؛ username+password ⇒ إعادة تعيين بالاسم نفسه فقط
+    const state = await getStudentLoginState(teacher.halaqahId, studentId);
+    if (!canSetCredentials(state, username)) {
+      return Response.json({ error: "هذا الطالب لديه حساب" }, { status: 409 });
+    }
+    // التفرّد عبر الجدولين (FR-027): اسم يستعمله طالب آخر هنا أو في نظام تسجيل الطلاب مرفوض
+    if (await usernameTakenByOther(teacher.halaqahId, studentId, username)) {
+      throw new UserError("اسم المستخدم مستخدم من قبل");
+    }
+
     await setStudentCredentials(teacher.halaqahId, studentId, username, hashPassword(password));
+    // مصدر الدخول «أعطاه المعلّم» بعد النجاح فقط؛ متسامح (recordLoginSource لا يرمي) ولا يغيّر الرد
+    try {
+      await recordLoginSource(teacher.halaqahId, studentId, "teacher");
+    } catch {
+      // لا أثر على الرد
+    }
     return Response.json({ ok: true, username });
   } catch (error) {
     return errorResponse("students-credentials:post", error);

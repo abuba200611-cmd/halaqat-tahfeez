@@ -101,6 +101,68 @@ describe("consumeStudentGoogleLinkToken — طالب مرتبط بجوجل مس�
   });
 });
 
+describe("consumeStudentGoogleLinkToken — حساب واحد لكل طالب (007 T046 / FR-030)", () => {
+  beforeEach(() => connectMock.mockReset());
+
+  /** يحاكي الفحص الموحَّد: يُرجع صفاً فقط حين يحوي نص الفحص الشرط المعنيّ وتتحقق الحالة المطلوبة */
+  function clientWith(state: { account?: boolean; link?: boolean; username?: boolean }) {
+    return fakeClient((text) => {
+      if (text.startsWith("UPDATE student_google_link_tokens")) return { rowCount: 1, rows: [{ halaqah_id: 3, student_id: "s1" }] };
+      if (text.startsWith("SELECT 1 FROM student_accounts")) {
+        const hit =
+          (state.account && text.includes("FROM student_accounts")) ||
+          (state.link && text.includes("FROM student_links")) ||
+          (state.username && text.includes("username IS NOT NULL"));
+        return hit ? { rowCount: 1, rows: [{ "?column?": 1 }] } : { rowCount: 0, rows: [] };
+      }
+      return { rowCount: 0, rows: [] };
+    });
+  }
+
+  it.each([
+    ["students.username غير فارغ", { username: true }],
+    ["صف student_accounts (أي provider)", { account: true }],
+    ["صف student_links", { link: true }],
+  ])("%s ⇒ student_already_linked مع ROLLBACK (يُعاد الاستهلاك) وبلا INSERT", async (_label, state) => {
+    const client = clientWith(state);
+    connectMock.mockResolvedValue(client);
+
+    const res = await consumeStudentGoogleLinkToken("raw", "sub-2", "a@b.c");
+
+    expect(res).toEqual({ ok: false, reason: "student_already_linked" });
+    expect(client.calls.some((c) => c.text.includes("INSERT INTO student_accounts"))).toBe(false);
+    expect(client.calls.at(-1)?.text).toBe("ROLLBACK");
+    expect(client.calls.some((c) => c.text === "COMMIT")).toBe(false);
+  });
+
+  it("الفحص بجملة منفصلة داخل الترانزاكشن نفسها بعد UPDATE … RETURNING، ويغطي الثلاثة بلا شرط provider", async () => {
+    const client = clientWith({});
+    connectMock.mockResolvedValue(client);
+    await consumeStudentGoogleLinkToken("raw", "sub-1", "a@b.c");
+
+    const texts = client.calls.map((c) => c.text.replace(/\s+/g, " "));
+    const updateIdx = texts.findIndex((t) => t.startsWith("UPDATE student_google_link_tokens"));
+    const checkIdx = texts.findIndex((t) => t.startsWith("SELECT 1 FROM student_accounts"));
+    expect(texts[0]).toBe("BEGIN");
+    expect(updateIdx).toBeGreaterThan(0);
+    expect(checkIdx).toBeGreaterThan(updateIdx);
+    expect(texts[updateIdx]).toContain("RETURNING");
+    expect(texts[checkIdx]).not.toContain("UPDATE");
+    expect(texts[checkIdx]).toContain("FROM student_links");
+    expect(texts[checkIdx]).toContain("username IS NOT NULL");
+    expect(texts[checkIdx]).not.toContain("provider =");
+  });
+
+  it("طالب بلا أي دخول ⇒ لا يُرفض: INSERT ثم COMMIT", async () => {
+    const client = clientWith({});
+    connectMock.mockResolvedValue(client);
+    const res = await consumeStudentGoogleLinkToken("raw", "sub-1", "a@b.c");
+    expect(res).toEqual({ ok: true, halaqahId: 3, studentId: "s1" });
+    expect(client.calls.some((c) => c.text.includes("INSERT INTO student_accounts"))).toBe(true);
+    expect(client.calls.at(-1)?.text).toBe("COMMIT");
+  });
+});
+
 describe("createWardLog — طالب موقوف", () => {
   const log: NewWardLog = {
     date: "2026-12-01", hifzFrom: null, hifzTo: null, reviewFrom: 1, reviewTo: 2,

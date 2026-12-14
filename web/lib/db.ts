@@ -2577,10 +2577,15 @@ export async function consumeStudentGoogleLinkToken(
     const halaqahId = consumed.rows[0].halaqah_id as number;
     const studentId = consumed.rows[0].student_id as string;
 
-    // الطالب مربوط بحساب Google أصلاً: لا استبدال عبر رمز (يُرجع الاستهلاك أيضاً)
+    // الطالب له دخول أصلاً (007 FR-030، حساب واحد لكل طالب): أي حساب مزوّد أو اسم مستخدم
+    // أو ربط tasjeel — لا استبدال عبر رمز (يُرجع الاستهلاك أيضاً). جملة منفصلة بعد UPDATE … RETURNING.
     const existing = await client.query(
-      `SELECT 1 FROM student_accounts
-       WHERE halaqah_id = $1 AND student_id = $2 AND provider = 'google'`,
+      `SELECT 1 FROM student_accounts WHERE halaqah_id = $1 AND student_id = $2
+       UNION ALL
+       SELECT 1 FROM student_links WHERE teacher_id = $1 AND student_id = $2
+       UNION ALL
+       SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND username IS NOT NULL
+       LIMIT 1`,
       [halaqahId, studentId],
     );
     if ((existing.rowCount ?? existing.rows.length) > 0) {
