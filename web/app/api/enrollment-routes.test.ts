@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   commitImport: vi.fn(),
   previewImport: vi.fn(),
-  importMosqueForHalaqah: vi.fn(),
+  teacherImportAccess: vi.fn(),
   moveWaitlistEntry: vi.fn(),
   removeWaitlistEntry: vi.fn(),
   updateHalaqahCriteria: vi.fn(),
@@ -44,7 +44,7 @@ vi.mock("@/lib/mosque/enrollment-db", () => ({
   IMPORT_KEY: "student_import",
   commitImport: mocks.commitImport,
   previewImport: mocks.previewImport,
-  importMosqueForHalaqah: mocks.importMosqueForHalaqah,
+  teacherImportAccess: mocks.teacherImportAccess,
   moveWaitlistEntry: mocks.moveWaitlistEntry,
   removeWaitlistEntry: mocks.removeWaitlistEntry,
   updateHalaqahCriteria: mocks.updateHalaqahCriteria,
@@ -82,7 +82,7 @@ beforeEach(() => {
   mocks.currentTeacher.mockResolvedValue(TEACHER);
   mocks.guardImpersonation.mockResolvedValue(null);
   mocks.checkRateLimit.mockResolvedValue(true);
-  mocks.importMosqueForHalaqah.mockResolvedValue(5);
+  mocks.teacherImportAccess.mockResolvedValue({ mosqueId: 5 });
   mocks.commitImport.mockResolvedValue(commitResult);
   mocks.previewImport.mockResolvedValue(commitResult);
   mocks.moveWaitlistEntry.mockResolvedValue("moved");
@@ -97,14 +97,29 @@ describe("استيراد المعلّم (POST /api/teacher/import)", () => {
     const res = await teacherImport.POST(importRequest());
     expect(res.status).toBe(401);
     expect(mocks.commitImport).not.toHaveBeenCalled();
-    expect(mocks.importMosqueForHalaqah).not.toHaveBeenCalled();
+    expect(mocks.teacherImportAccess).not.toHaveBeenCalled();
   });
 
   it("الميزة معطّلة لجامع حلقته ← 404", async () => {
-    mocks.importMosqueForHalaqah.mockResolvedValue(null);
+    mocks.teacherImportAccess.mockResolvedValue(null);
     const res = await teacherImport.POST(importRequest());
     expect(res.status).toBe(404);
     expect(mocks.commitImport).not.toHaveBeenCalled();
+  });
+
+  it("حلقة مستقلّة (بلا جامع) ← تُنفَّذ بـ mosqueId = null، وGET يعيد enabled", async () => {
+    mocks.teacherImportAccess.mockResolvedValue({ mosqueId: null });
+    expect(await (await teacherImport.GET()).json()).toEqual({ enabled: true });
+    const res = await teacherImport.POST(importRequest());
+    expect(res.status).toBe(200);
+    const [mosqueId, scope] = mocks.commitImport.mock.calls[0];
+    expect(mosqueId).toBeNull();
+    expect(scope).toEqual({ kind: "teacher", halaqahId: 7 });
+  });
+
+  it("GET: ميزة الجامع معطّلة ← enabled=false", async () => {
+    mocks.teacherImportAccess.mockResolvedValue(null);
+    expect(await (await teacherImport.GET()).json()).toEqual({ enabled: false });
   });
 
   it("«عرض كـ» يحجب الكتابة", async () => {
@@ -117,7 +132,7 @@ describe("استيراد المعلّم (POST /api/teacher/import)", () => {
   it("النطاق من الجلسة: حلقة المعلّم وجامعها، ولو أرسل العميل معرّفات أخرى", async () => {
     const res = await teacherImport.POST(importRequest({ extra: { halaqahId: "999", mosqueId: "123" } }));
     expect(res.status).toBe(200);
-    expect(mocks.importMosqueForHalaqah).toHaveBeenCalledWith(7);
+    expect(mocks.teacherImportAccess).toHaveBeenCalledWith(7);
     const [mosqueId, scope] = mocks.commitImport.mock.calls[0];
     expect(mosqueId).toBe(5);
     expect(scope).toEqual({ kind: "teacher", halaqahId: 7 });

@@ -65,6 +65,27 @@ export async function withMosqueTx<T>(mosqueId: number, fn: (tx: Tx) => Promise<
   return result;
 }
 
+/**
+ * ترانزاكشن على مستوى حلقة مستقلّة (بلا جامع): تقفل صف الحلقة فتتسلسل الاستيرادات المتزامنة.
+ * لا أحداث ويب هوك — خطافات الجامع لا تعني حلقة بلا جامع، فتُمسح قائمة الأحداث المعلّقة.
+ */
+async function withHalaqahTx<T>(halaqahId: number, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const client = await db().pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM halaqahs WHERE id = $1 FOR UPDATE", [halaqahId]);
+    const result = await fn(client as unknown as Tx);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    createdInTx.delete(client);
+    client.release();
+  }
+}
+
 // ————— قراءات مشتركة —————
 
 function rowToSlot(row: Record<string, unknown>): HalaqahSlot {
@@ -396,7 +417,28 @@ export async function removeWaitlistEntry(mosqueId: number, registrationId: numb
 
 export type ImportScope = { kind: "admin" } | { kind: "teacher"; halaqahId: number };
 
-async function buildImportContext(tx: Tx, mosqueId: number, scope: ImportScope, currentYear: number): Promise<ImportContext> {
+/**
+ * mosqueId = null ← حلقة مستقلّة (نطاق المعلّم فقط): الحلقة نفسها وطلابها للتكرار، بلا تسجيلات جامع.
+ */
+async function buildImportContext(tx: Tx, mosqueId: number | null, scope: ImportScope, currentYear: number): Promise<ImportContext> {
+  if (mosqueId === null) {
+    if (scope.kind !== "teacher") throw new Error("استيراد المدير يتطلب جامعاً");
+    const slotRows = await tx.query(`${SLOT_SELECT} WHERE h.id = $1`, [scope.halaqahId]);
+    const own = await tx.query(
+      `SELECT s.name, COALESCE(p.phone, '') AS phone
+         FROM students s
+         LEFT JOIN student_profiles p ON p.halaqah_id = s.teacher_id AND p.student_id = s.id
+        WHERE s.teacher_id = $1 AND s.deleted_at IS NULL`,
+      [scope.halaqahId],
+    );
+    return {
+      admin: false,
+      currentYear,
+      halaqat: slotRows.rows.map(rowToSlot).map((s) => ({ id: s.id, name: s.name, capacity: s.capacity, count: s.count })),
+      teacherHalaqahId: scope.halaqahId,
+      existing: own.rows.map((row) => ({ name: String(row.name), phone: String(row.phone ?? "") })),
+    };
+  }
   const slots = await loadSlots(tx, mosqueId);
   const halaqat = (scope.kind === "admin" ? slots : slots.filter((s) => s.id === scope.halaqahId)).map((s) => ({
     id: s.id,
@@ -425,7 +467,7 @@ async function buildImportContext(tx: Tx, mosqueId: number, scope: ImportScope, 
 
 export type ImportPreview = { rows: RowResult[]; summary: ImportSummary };
 
-export async function previewImport(mosqueId: number, scope: ImportScope, rows: readonly RawRow[]): Promise<ImportPreview> {
+export async function previewImport(mosqueId: number | null, scope: ImportScope, rows: readonly RawRow[]): Promise<ImportPreview> {
   const client = await db().pool.connect();
   try {
     const ctx = await buildImportContext(client as unknown as Tx, mosqueId, scope, new Date().getFullYear());
@@ -438,11 +480,19 @@ export async function previewImport(mosqueId: number, scope: ImportScope, rows: 
 export type ImportCommit = ImportPreview & { created: number; skipped: number; autoAssigned: number; waitlisted: number };
 
 /** يعيد التحقق كاملاً داخل الترانزاكشن (بأعداد وتكرارات حيّة) ثم يُدرج الصفوف السليمة فقط */
-export async function commitImport(mosqueId: number, scope: ImportScope, rows: readonly RawRow[]): Promise<ImportCommit> {
+export async function commitImport(mosqueId: number | null, scope: ImportScope, rows: readonly RawRow[]): Promise<ImportCommit> {
   const year = new Date().getFullYear();
-  const autoAssign = scope.kind === "admin" && (await isFeatureEnabled(mosqueId, AUTO_ASSIGN_KEY)) && (await isFeatureEnabled(mosqueId, "halaqat"));
+  const autoAssign =
+    mosqueId !== null &&
+    scope.kind === "admin" &&
+    (await isFeatureEnabled(mosqueId, AUTO_ASSIGN_KEY)) &&
+    (await isFeatureEnabled(mosqueId, "halaqat"));
+  if (mosqueId === null && scope.kind !== "teacher") throw new Error("استيراد المدير يتطلب جامعاً");
 
-  return withMosqueTx(mosqueId, async (tx) => {
+  const run = <T,>(fn: (tx: Tx) => Promise<T>) =>
+    mosqueId === null ? withHalaqahTx((scope as { halaqahId: number }).halaqahId, fn) : withMosqueTx(mosqueId, fn);
+
+  return run(async (tx) => {
     const ctx = await buildImportContext(tx, mosqueId, scope, year);
     const validated = validateRows(rows, ctx);
     let created = 0;
@@ -459,6 +509,7 @@ export async function commitImport(mosqueId: number, scope: ImportScope, rows: r
           [row.halaqahId, studentId, row.phone, row.parentPhone, row.birthYear, row.notes],
         );
       } else {
+        if (mosqueId === null) continue; // حلقة مستقلّة: كل صف سليم له حلقة، ولا تسجيلات جامع أبداً
         const inserted = await tx.query(
           "INSERT INTO mosque_registrations (mosque_id, name, phone, birth_year) VALUES ($1, $2, $3, $4) RETURNING id",
           [mosqueId, row.name, row.phone, row.birthYear],
@@ -482,10 +533,15 @@ export async function commitImport(mosqueId: number, scope: ImportScope, rows: r
   });
 }
 
-/** الجامع الذي تنتمي إليه حلقة المعلّم إن كان الاستيراد مفعّلاً له، وإلا null */
-export async function importMosqueForHalaqah(halaqahId: number): Promise<number | null> {
+/**
+ * صلاحية استيراد المعلّم: null = غير مسموح (الحلقة غير موجودة، أو بجامع عطّل الميزة)،
+ * {mosqueId:null} = حلقة مستقلّة (مسموح دائماً)، {mosqueId:n} = حلقة بجامع فعّل الميزة.
+ */
+export async function teacherImportAccess(halaqahId: number): Promise<{ mosqueId: number | null } | null> {
   const rows = await db().sql`SELECT mosque_id FROM halaqahs WHERE id = ${halaqahId}`;
-  const mosqueId = rows[0]?.mosque_id;
+  if (rows.length === 0) return null;
+  const mosqueId = rows[0].mosque_id;
+  if (mosqueId === null || mosqueId === undefined) return { mosqueId: null };
   if (typeof mosqueId !== "number") return null;
-  return (await isFeatureEnabled(mosqueId, IMPORT_KEY)) ? mosqueId : null;
+  return (await isFeatureEnabled(mosqueId, IMPORT_KEY)) ? { mosqueId } : null;
 }

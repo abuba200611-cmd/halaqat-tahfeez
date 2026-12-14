@@ -19,10 +19,15 @@ const state = vi.hoisted(() => ({
   removeRows: [{ name: "منتظر" }] as Record<string, unknown>[],
   failOnProfileInsert: false,
   connects: 0,
+  halaqahMosqueId: 5 as number | null,
+  halaqahExists: true,
+  ownStudents: [] as Record<string, unknown>[],
+  events: 0,
 }));
 
 const norm = (text: string) => text.replace(/\s+/g, " ").trim();
 
+vi.mock("@/lib/webhooks-db", () => ({ emitMosqueEvent: async () => { state.events += 1; } }));
 vi.mock("@/lib/identity", () => ({ ensureStudentIdentity: async () => {} }));
 
 vi.mock("@netlify/database", () => ({
@@ -30,7 +35,9 @@ vi.mock("@netlify/database", () => ({
     sql: async (strings: TemplateStringsArray) => {
       const text = norm(strings.join("?"));
       if (text.includes("FROM mosque_features")) return [{ enabled: state.featureEnabled }];
-      if (text.includes("SELECT mosque_id FROM halaqahs")) return [{ mosque_id: 5 }];
+      if (text.includes("SELECT mosque_id FROM halaqahs")) {
+        return state.halaqahExists ? [{ mosque_id: state.halaqahMosqueId }] : [];
+      }
       return [];
     },
     pool: {
@@ -53,6 +60,8 @@ vi.mock("@netlify/database", () => ({
             }
             if (text.includes("status = 'removed'")) return { rows: state.removeRows };
             if (text.startsWith("UPDATE halaqahs SET capacity")) return { rows: state.criteriaRows };
+            if (text.includes("FROM halaqahs h WHERE h.id = $1")) return { rows: state.slots };
+            if (text.includes("WHERE s.teacher_id = $1 AND s.deleted_at IS NULL")) return { rows: state.ownStudents };
             if (text.includes("FROM students s JOIN halaqahs h")) return { rows: state.people };
             if (text.startsWith("INSERT INTO student_profiles") && state.failOnProfileInsert) throw new Error("boom");
             if (text.startsWith("INSERT INTO mosque_registrations")) return { rows: [{ id: 77 }] };
@@ -70,7 +79,9 @@ const {
   commitImport,
   moveWaitlistEntry,
   onSeatFreed,
+  previewImport,
   removeWaitlistEntry,
+  teacherImportAccess,
   updateHalaqahCriteria,
 } = await import("./enrollment-db");
 
@@ -98,6 +109,10 @@ beforeEach(() => {
   state.removeRows = [{ name: "منتظر" }];
   state.failOnProfileInsert = false;
   state.connects = 0;
+  state.halaqahMosqueId = 5;
+  state.halaqahExists = true;
+  state.ownStudents = [];
+  state.events = 0;
 });
 
 describe("التوزيع الآلي للتسجيل الجديد", () => {
@@ -290,5 +305,82 @@ describe("استيراد المعلّم", () => {
     expect(find("INSERT INTO mosque_registrations")[0].params[0]).toBe(5);
     expect(result.autoAssigned).toBe(1);
     expect(find("UPDATE mosque_registrations")[0].text).toContain("status = 'assigned'");
+  });
+});
+
+describe("صلاحية استيراد المعلّم (teacherImportAccess)", () => {
+  it("حلقة بلا جامع ← مسموح دائماً (mosqueId null)", async () => {
+    state.halaqahMosqueId = null;
+    state.featureEnabled = false;
+    expect(await teacherImportAccess(1)).toEqual({ mosqueId: null });
+  });
+
+  it("حلقة بجامع فعّل الميزة ← mosqueId الجامع", async () => {
+    expect(await teacherImportAccess(1)).toEqual({ mosqueId: 5 });
+  });
+
+  it("حلقة بجامع عطّل الميزة ← null", async () => {
+    state.featureEnabled = false;
+    expect(await teacherImportAccess(1)).toBeNull();
+  });
+
+  it("حلقة غير موجودة ← null", async () => {
+    state.halaqahExists = false;
+    expect(await teacherImportAccess(1)).toBeNull();
+  });
+});
+
+describe("استيراد حلقة مستقلّة (mosqueId = null)", () => {
+  const rows = [
+    { line: 2, name: "أحمد", phone: "0501234567", parentPhone: "", birthYear: "2014", halaqah: "", notes: "ن" },
+    { line: 3, name: "موجود", phone: "0507777777", parentPhone: "", birthYear: "", halaqah: "", notes: "" },
+  ];
+
+  beforeEach(() => {
+    state.slots = [slotRow(1, 0, { name: "حلقتي" })];
+    state.ownStudents = [{ name: "موجود", phone: "0507777777" }];
+    // لو مسّ الكود طلاب الجامع/تسجيلاته بالخطأ لظهر هنا
+    state.people = [{ name: "أحمد", phone: "0501234567" }];
+  });
+
+  it("يدرج بحلقة المعلّم، يقفل صف الحلقة لا الجامع، بلا تسجيلات ولا أحداث ويب هوك", async () => {
+    const result = await commitImport(null, { kind: "teacher", halaqahId: 1 }, rows);
+
+    expect(result.created).toBe(1);
+    expect(result.rows.map((r) => r.status)).toEqual(["ok", "duplicate"]);
+    expect(clientCalls[1].text).toBe("SELECT id FROM halaqahs WHERE id = $1 FOR UPDATE");
+    expect(clientCalls[1].params).toEqual([1]);
+    expect(clientCalls.some((c) => c.text.includes("mosques") || c.text.includes("mosque_registrations"))).toBe(false);
+    expect(find("INSERT INTO students")[0].params[1]).toBe(1);
+    expect(find("INSERT INTO student_profiles")[0].params[0]).toBe(1);
+    expect(stmts().at(-1)).toBe("COMMIT");
+    expect(state.events).toBe(0);
+  });
+
+  it("المعاينة: التكرار من طلاب هذه الحلقة فقط (لا طلاب جامع آخر)", async () => {
+    const preview = await previewImport(null, { kind: "teacher", halaqahId: 1 }, rows);
+    // «أحمد» عند غيرها لا يُعدّ مكرراً، و«موجود» بحلقتها مكرر
+    expect(preview.rows.map((r) => r.status)).toEqual(["ok", "duplicate"]);
+    expect(find("INSERT")).toHaveLength(0);
+    expect(clientCalls.some((c) => c.text.includes("mosque"))).toBe(false);
+  });
+
+  it("فشل أثناء الإدراج ← ROLLBACK بلا COMMIT ولا أحداث", async () => {
+    state.failOnProfileInsert = true;
+    await expect(commitImport(null, { kind: "teacher", halaqahId: 1 }, rows)).rejects.toThrow("boom");
+    expect(stmts()).toContain("ROLLBACK");
+    expect(stmts()).not.toContain("COMMIT");
+    expect(state.events).toBe(0);
+  });
+
+  it("نطاق المدير بلا جامع مرفوض", async () => {
+    await expect(commitImport(null, { kind: "admin" }, rows)).rejects.toThrow();
+  });
+
+  it("مسار الجامع بحلقة المعلّم: يبقى يطلق حدث student.created بعد COMMIT", async () => {
+    state.slots = [slotRow(1, 0, { name: "حلقتي" })];
+    state.people = [];
+    await commitImport(5, { kind: "teacher", halaqahId: 1 }, [rows[0]]);
+    expect(state.events).toBe(1);
   });
 });
