@@ -14,6 +14,7 @@ import {
   authLink,
   authLinkBlock,
   authMuted,
+  authNote,
   authPrimary,
   authPrimaryLink,
   authSuccess,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/brand";
 import { PrivacyConsentField } from "@/components/privacy-consent-field";
 import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
+import { parseMatchInput, parseUsername } from "@/lib/invite-match-input";
 
 /*
   صفحة منعزلة عمداً — STEP 6A. لا تظهر داخل student-gate العام ولا في أي
@@ -74,7 +76,7 @@ function StartGoogle({ initialError, invite }: { initialError: string | null; in
       title="انضمام طالب جديد"
       subtitle={
         invite
-          ? "سجّل بحساب جوجل، ثم اكتب اسمك فقط لإنشاء حسابك."
+          ? "سجّل بحساب جوجل، ثم أكمل بياناتك لإنشاء حسابك."
           : "سجّل بحساب جوجل، ثم أدخل رمز دعوة حلقتك لإنشاء حسابك."
       }
     >
@@ -115,6 +117,8 @@ function AlreadyLinked() {
   );
 }
 
+const USERNAME_HINT = "اسم المستخدم: ٣ إلى ٤٠ خانة من الأحرف الإنجليزية الصغيرة والأرقام و . _ -";
+
 /** يقبل رمز الدعوة وحده أو رابط الدعوة كاملاً (يستخرج قيمة ?invite= منه) */
 function extractInviteCode(input: string): string {
   const trimmed = input.trim();
@@ -131,16 +135,41 @@ function CompleteInviteForm({ initialInvite }: { initialInvite: string }) {
   const router = useRouter();
   const [studentName, setStudentName] = useState("");
   const [inviteCode, setInviteCode] = useState(initialInvite);
+  const [username, setUsername] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneOwner, setPhoneOwner] = useState<"student" | "parent" | "">("");
+  const [secondPhone, setSecondPhone] = useState("");
+  const [birthYear, setBirthYear] = useState("");
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const field = `${authField} pr-11`;
+
+  /** تحقق فوري من صيغة اسم المستخدم (التفرّد يتحقق منه الخادم عند الإرسال: 409) */
+  function checkUsername(value: string) {
+    setUsernameError(value === "" || parseUsername(value).ok ? null : USERNAME_HINT);
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!privacyConsent) {
       setError(PRIVACY_CONSENT_REQUIRED_MESSAGE);
+      return;
+    }
+    // تحقق شكلي قبل الإرسال بالقواعد نفسها التي يطبّقها الخادم
+    const checkedUsername = parseUsername(username);
+    if (!checkedUsername.ok) {
+      setUsernameError(USERNAME_HINT);
+      return;
+    }
+    const checked = parseMatchInput(
+      { studentName, phone, phoneOwner, secondPhone, birthYear, username: checkedUsername.username },
+      new Date().getFullYear(),
+    );
+    if (!checked.ok) {
+      setError(checked.error);
       return;
     }
     setBusy(true);
@@ -149,7 +178,16 @@ function CompleteInviteForm({ initialInvite }: { initialInvite: string }) {
       const res = await fetch("/api/student-auth/google/complete-invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentName, inviteCode: extractInviteCode(inviteCode), privacyConsent }),
+        body: JSON.stringify({
+          studentName,
+          inviteCode: extractInviteCode(inviteCode),
+          privacyConsent,
+          username: checkedUsername.username,
+          phone,
+          phoneOwner,
+          secondPhone,
+          birthYear,
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -169,8 +207,8 @@ function CompleteInviteForm({ initialInvite }: { initialInvite: string }) {
       title="أكمل بيانات الانضمام"
       subtitle={
         initialInvite
-          ? "تم التحقق من حساب جوجل بنجاح، ورمز حلقتك جاهز. اكتب اسمك لإتمام إنشاء حسابك."
-          : "تم التحقق من حساب جوجل بنجاح. أدخل اسمك ورمز دعوة حلقتك لإتمام إنشاء حسابك."
+          ? "تم التحقق من حساب جوجل بنجاح، ورمز حلقتك جاهز. أكمل بياناتك لإتمام إنشاء حسابك."
+          : "تم التحقق من حساب جوجل بنجاح. أدخل بياناتك ورمز دعوة حلقتك لإتمام إنشاء حسابك."
       }
     >
       <form onSubmit={submit} className="space-y-4">
@@ -192,6 +230,101 @@ function CompleteInviteForm({ initialInvite }: { initialInvite: string }) {
             className={authField}
           />
         </label>
+        <label className="block">
+          <span className={authLabel}>اسم المستخدم</span>
+          <input
+            value={username}
+            onChange={(e) => {
+              const value = e.target.value.toLowerCase();
+              setUsername(value);
+              checkUsername(value);
+            }}
+            dir="ltr"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="omar.k"
+            aria-invalid={usernameError !== null}
+            required
+            className={authField}
+          />
+          <span className={`mt-1 block ${usernameError ? "text-sm text-destructive" : "text-xs text-muted-foreground"}`}>
+            {usernameError ?? "أحرف إنجليزية صغيرة وأرقام و . _ - (٣ إلى ٤٠)"}
+          </span>
+        </label>
+        <label className="block">
+          <span className={authLabel}>رقم الجوال (جوالك أو جوال ولي أمرك)</span>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            autoComplete="tel"
+            placeholder="05xxxxxxxx"
+            required
+            className={authField}
+          />
+        </label>
+        <fieldset className="space-y-1">
+          <legend className={authLabel}>هذا رقمك أو رقم ولي أمرك؟</legend>
+          <div role="radiogroup" aria-label="صاحب الرقم" className="grid grid-cols-2 overflow-hidden rounded-xl border border-border">
+            {(
+              [
+                ["student", "رقمي أنا"],
+                ["parent", "رقم ولي أمري"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className={`flex min-h-12 cursor-pointer items-center justify-center px-3 text-center text-sm font-medium transition-colors focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring ${
+                  phoneOwner === value ? "bg-primary text-on-primary" : "bg-surface text-foreground hover:bg-muted"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="phoneOwner"
+                  value={value}
+                  checked={phoneOwner === value}
+                  onChange={() => setPhoneOwner(value)}
+                  required
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="block">
+          <span className={authLabel}>رقم ثانٍ (اختياري)</span>
+          <input
+            value={secondPhone}
+            onChange={(e) => setSecondPhone(e.target.value)}
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            autoComplete="off"
+            className={authField}
+          />
+        </label>
+        <label className="block">
+          <span className={authLabel}>سنة الميلاد (اختياري)</span>
+          <input
+            value={birthYear}
+            onChange={(e) => setBirthYear(e.target.value)}
+            inputMode="numeric"
+            dir="ltr"
+            autoComplete="off"
+            placeholder="2012"
+            maxLength={4}
+            className={authField}
+          />
+          <span className="mt-1 block text-xs text-muted-foreground">سنة ميلادك تساعدنا في إيجاد سجلك</span>
+        </label>
+        <p className={authNote}>
+          لنربط حسابك بسجلك إن كان معلّمك سجّلك. يُحفظ رقمك في ملفك لدى معلّمك.
+        </p>
         <PrivacyConsentField checked={privacyConsent} onChange={setPrivacyConsent} />
         {error && (
           <div role="alert" className="space-y-1 rounded-xl bg-destructive-soft p-3">

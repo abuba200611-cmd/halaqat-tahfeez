@@ -16,6 +16,7 @@ import { StudentsPanels } from "@/components/students-dashboard/panels";
 import { AreaChart, Panel } from "@/components/charts";
 import type { DailyPoint } from "@/lib/chart-series";
 import { useStudents } from "@/lib/store";
+import { loginSourceLabel, parseLoginSource, type LoginSourceValue } from "@/lib/login-source-label";
 import type { AttendanceSummary } from "@/lib/attendance";
 import { STATUS_LABELS, type FeeStatus } from "@/lib/fees";
 import type { Student } from "@/lib/types";
@@ -44,6 +45,8 @@ export default function StudentsPage() {
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [usernames, setUsernames] = useState<Record<string, string>>({});
+  // 007: من لهم دخول ← مصدره (null = مجهول). غياب المعرّف = لا دخول معروف أو فشل الجلب
+  const [accounts, setAccounts] = useState<Record<string, LoginSourceValue | null>>({});
   const [credentialFor, setCredentialFor] = useState<Student | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [linkSummaries, setLinkSummaries] = useState<Record<string, string>>({});
@@ -167,6 +170,21 @@ export default function StudentsPage() {
       .catch(() => {});
   }, []);
 
+  // مرة واحدة عند التحميل؛ الفشل بصمت (تحسين لا يعطّل الصفحة)
+  const loadAccounts = useCallback(() => {
+    fetch("/api/students/accounts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { accounts?: { studentId?: unknown; source?: unknown }[] } | null) => {
+        if (!Array.isArray(data?.accounts)) return;
+        const next: Record<string, LoginSourceValue | null> = {};
+        for (const entry of data.accounts) {
+          if (typeof entry.studentId === "string") next[entry.studentId] = parseLoginSource(entry.source);
+        }
+        setAccounts(next);
+      })
+      .catch(() => {});
+  }, []);
+
   const loadLinks = useCallback(() => {
     fetch("/api/students/link")
       .then((res) => (res.ok ? res.json() : null))
@@ -179,10 +197,11 @@ export default function StudentsPage() {
 
   useEffect(() => {
     loadUsernames();
+    loadAccounts();
     loadLinks();
     loadDeleted();
     loadParents();
-  }, [loadUsernames, loadLinks, loadDeleted, loadParents]);
+  }, [loadUsernames, loadAccounts, loadLinks, loadDeleted, loadParents]);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -279,6 +298,7 @@ export default function StudentsPage() {
           onClose={() => setCredentialFor(null)}
           onSaved={(username) => {
             setUsernames((prev) => ({ ...prev, [credentialFor.id]: username }));
+            setAccounts((prev) => (credentialFor.id in prev ? prev : { ...prev, [credentialFor.id]: "teacher" }));
             setCredentialFor(null);
           }}
         />
@@ -385,6 +405,8 @@ export default function StudentsPage() {
                   showFees={fees !== null}
                   parentCount={parents[student.id]?.length ?? 0}
                   username={usernames[student.id]}
+                  hasAccount={student.id in accounts}
+                  loginSource={accounts[student.id] ?? null}
                   linked={Boolean(links[student.id])}
                   isSupervisor={isSupervisor}
                   onRate={(rating) => upsert({ ...student, rating })}
@@ -441,6 +463,8 @@ function StudentRow({
   showFees,
   parentCount,
   username,
+  hasAccount,
+  loginSource,
   linked,
   isSupervisor,
   onRate,
@@ -454,6 +478,9 @@ function StudentRow({
   showFees: boolean;
   parentCount: number;
   username?: string;
+  /** له دخول بحسب /api/students/accounts (يُعرض مصدره) */
+  hasAccount: boolean;
+  loginSource: LoginSourceValue | null;
   linked: boolean;
   isSupervisor: boolean;
   onRate: (rating: number) => void;
@@ -482,13 +509,19 @@ function StudentRow({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-x-2">
               <span className="truncate text-base font-semibold leading-tight">{student.name}</span>
-              {username && <Badge>حساب</Badge>}
+              {hasAccount ? (
+                <LoginSourceBadge source={loginSource} username={username} className="hidden sm:inline-flex" />
+              ) : (
+                username && <Badge>حساب</Badge>
+              )}
               {parentCount > 0 && (
                 <span className="shrink-0 text-xs text-muted-foreground" title="أولياء أمور مرتبطون">
                   👪 {parentCount}
                 </span>
               )}
             </span>
+            {/* على الجوال: العلامة سطر مستقل فلا تزاحم الاسم */}
+            {hasAccount && <LoginSourceBadge source={loginSource} className="mt-1 flex sm:hidden" />}
             <span className="tabular mt-0.5 block truncate text-[13px] text-muted-foreground">{subParts.join(" · ")}</span>
             <span className="tabular hidden truncate text-[13px] text-muted-foreground sm:block">
               {attendance?.presentPct != null ? `حضور ${attendance.presentPct}٪ · غياب ${attendance.absent}` : "حضور —"}
@@ -547,6 +580,30 @@ function StudentRow({
         </button>
       </div>
     </li>
+  );
+}
+
+/** علامة من أنشأ دخول الطالب + اسم مستخدمه (لاتيني، يُعرض LTR) */
+function LoginSourceBadge({
+  source,
+  username,
+  className = "inline-flex",
+}: {
+  source: LoginSourceValue | null;
+  username?: string;
+  className?: string;
+}) {
+  const { text, tone } = loginSourceLabel(source);
+  return (
+    // العلامة لا تنكسر سطرين؛ موضعها (بجانب الاسم أو تحته) يحدده className
+    <span className={`${className} shrink-0 items-center gap-1 whitespace-nowrap`}>
+      <Badge tone={tone}>{text}</Badge>
+      {username && (
+        <span dir="ltr" className="tabular max-w-[7rem] truncate text-xs text-muted-foreground" title="اسم المستخدم">
+          {username}
+        </span>
+      )}
+    </span>
   );
 }
 

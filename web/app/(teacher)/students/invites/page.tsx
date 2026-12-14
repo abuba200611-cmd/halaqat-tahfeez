@@ -18,6 +18,9 @@ export default function InvitesPage() {
           → كل الطلاب
         </Link>
       </header>
+      <p className="rounded-2xl bg-muted px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+        عند التسجيل برابط الدعوة يكتب الطالب جواله (وسنة ميلاده يُفضَّل) ليُربط تلقائياً بسجله المستورد بدل إنشاء سجل مكرر.
+      </p>
       <InviteLinksSection />
     </div>
   );

@@ -236,7 +236,7 @@ function birthYearText(raw: string): string | null {
   return digitsOnly(text);
 }
 
-function cleanPhone(raw: string): { value: string } | { error: string } {
+export function cleanPhone(raw: string): { value: string } | { error: string } {
   if (raw === "") return { value: "" };
   const digits = digitsOnly(raw);
   if (digits.length < 7 || digits.length > 15) return { error: "رقم الجوال غير صحيح (٧ إلى ١٥ رقماً)" };

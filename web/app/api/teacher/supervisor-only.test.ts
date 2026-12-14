@@ -21,6 +21,13 @@ vi.mock("@/lib/auth", () => ({
   hashPassword: (p: string) => `hash:${p}`,
 }));
 vi.mock("@/lib/dev-impersonation", () => ({ guardImpersonation: mocks.guardImpersonation }));
+// 007: حراسة «حساب واحد» وتسجيل المصدر في credentials — طالب بلا دخول، والتسجيل محاكى
+vi.mock("@/lib/student-login-state-db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/student-login-state-db")>()),
+  usernameTakenByOther: async () => false,
+  getStudentLoginState: async () => ({ kind: "none", username: null }),
+}));
+vi.mock("@/lib/login-source-db", () => ({ recordLoginSource: async () => {} }));
 vi.mock("@/lib/db", () => ({
   rotateHalaqahTeacherInviteCode: mocks.rotateHalaqahTeacherInviteCode,
   halaqahTeacherInviteCode: mocks.halaqahTeacherInviteCode,

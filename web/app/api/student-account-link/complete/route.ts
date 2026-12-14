@@ -1,6 +1,7 @@
 import { consumeStudentGoogleLinkToken, checkStudentLinkRateLimit } from "@/lib/db";
 import { setStudentSessionCookie } from "@/lib/auth";
 import { recordLogin } from "@/lib/activity";
+import { recordLoginSource } from "@/lib/login-source-db";
 import {
   clearStudentGoogleLinkPendingCookie,
   readStudentGoogleLinkPendingCookie,
@@ -43,11 +44,17 @@ export async function POST(request: Request) {
       result.reason === "sub_already_linked"
         ? "حساب جوجل هذا مرتبط بطالب آخر بالفعل"
         : result.reason === "student_already_linked"
-          ? "هذا الطالب مرتبط بحساب جوجل بالفعل — اطلب من معلّمك المشرف إعادة التعيين"
+          ? "لهذا الطالب حساب دخول بالفعل — اطلب من معلّمك المشرف إعادة التعيين"
           : "رمز الربط غير صحيح أو منتهي الصلاحية";
     return Response.json({ error: message }, { status: 400 });
   }
 
+  // 007: مصدر الدخول «أعطاه المعلّم» بعد نجاح الاستهلاك فقط؛ متسامح ولا يمسّ بقية المسار
+  try {
+    await recordLoginSource(result.halaqahId, result.studentId, "teacher");
+  } catch {
+    // لا أثر على الرد
+  }
   await setStudentSessionCookie(result.halaqahId, result.studentId);
   await recordLogin({ role: "student", halaqahId: result.halaqahId, studentId: result.studentId });
   await clearStudentGoogleLinkPendingCookie();

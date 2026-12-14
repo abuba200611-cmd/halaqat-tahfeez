@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   currentTeacher: vi.fn(),
   guardImpersonation: vi.fn(),
   createStudentGoogleLinkToken: vi.fn(),
+  getStudentLoginState: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -12,6 +13,10 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/dev-impersonation", () => ({ guardImpersonation: mocks.guardImpersonation }));
 vi.mock("@/lib/db", () => ({ createStudentGoogleLinkToken: mocks.createStudentGoogleLinkToken }));
+vi.mock("@/lib/student-login-state-db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/student-login-state-db")>()),
+  getStudentLoginState: mocks.getStudentLoginState,
+}));
 
 const { POST } = await import("./route");
 
@@ -26,6 +31,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.guardImpersonation.mockResolvedValue(null);
   mocks.createStudentGoogleLinkToken.mockResolvedValue({ token: "t", expiresAt: "x" });
+  mocks.getStudentLoginState.mockResolvedValue({ kind: "none", username: null });
 });
 
 describe("POST /api/students/link-code", () => {
@@ -57,5 +63,28 @@ describe("POST /api/students/link-code", () => {
   it("بلا جلسة: 401", async () => {
     mocks.currentTeacher.mockResolvedValue(null);
     expect((await POST(req())).status).toBe(401);
+  });
+});
+
+describe("حراسة حساب واحد (007 T052 / FR-030)", () => {
+  beforeEach(() => mocks.currentTeacher.mockResolvedValue({ id: 1, halaqahId: 7, role: "supervisor" }));
+
+  it.each([
+    ["google", { kind: "google", username: "g.user" }],
+    ["link", { kind: "link", username: null }],
+    ["password", { kind: "password", username: "p.user" }],
+  ])("طالب له دخول (%s) ⇒ 409 «هذا الطالب لديه حساب» ولا إصدار رمز", async (_label, state) => {
+    mocks.getStudentLoginState.mockResolvedValue(state);
+    const res = await POST(req());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "هذا الطالب لديه حساب" });
+    expect(mocks.createStudentGoogleLinkToken).not.toHaveBeenCalled();
+  });
+
+  it("طالب بلا دخول ⇒ كما اليوم، والحالة تُقرأ بحلقة الجلسة", async () => {
+    const res = await POST(req());
+    expect(res.status).toBe(200);
+    expect(mocks.getStudentLoginState).toHaveBeenCalledWith(7, "s1");
+    expect(mocks.createStudentGoogleLinkToken).toHaveBeenCalledTimes(1);
   });
 });

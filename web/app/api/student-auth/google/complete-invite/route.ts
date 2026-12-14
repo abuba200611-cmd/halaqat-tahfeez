@@ -1,7 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 import { emitHalaqahEvent } from "@/lib/webhooks-db";
 import { studentCreatedPayload } from "@/lib/webhooks";
-import { checkInviteRateLimit, createGoogleStudentAccount, recordFailedInviteAttempt } from "@/lib/db";
+import { checkInviteRateLimit, recordFailedInviteAttempt } from "@/lib/db";
+import { isInviteMatchEnabled } from "@/lib/invite-match";
+import { parseMatchInput, parseUsername, type MatchInput } from "@/lib/invite-match-input";
+import { registerWithInviteMatch } from "@/lib/invite-match-register";
+import { notifyInviteAmbiguous, notifyInviteLinked } from "@/lib/invite-match-notify";
 import { setStudentSessionCookie } from "@/lib/auth";
 import { recordLogin } from "@/lib/activity";
 import { clientIp } from "@/lib/client-ip";
@@ -15,6 +19,7 @@ import {
 
 const ENDPOINT = "student-auth/google/complete-invite";
 const RETRY_AFTER_SECONDS = 60 * 60;
+const USERNAME_ERROR = "اسم المستخدم بالأحرف الإنجليزية الصغيرة والأرقام و . _ - فقط (3–40)";
 
 /**
  * فحص حدّ تخمين رمز الدعوة (STEP 33 — F-05) + تسجيل هذي المحاولة
@@ -82,15 +87,50 @@ export async function POST(request: Request) {
     return Response.json({ error: "أدخل الاسم ورمز الدعوة" }, { status: 400 });
   }
 
+  // 007: بيانات المطابقة (اسم المستخدم والجوال وصاحبه إلزامية؛ الثاني والسنة اختياريان)
+  const ip = clientIp(request);
+  let match: MatchInput | null = null;
+  if (isInviteMatchEnabled({ INVITE_MATCH_DISABLED: process.env.INVITE_MATCH_DISABLED })) {
+    const username = parseUsername(body.username);
+    if (!username.ok) return Response.json({ error: USERNAME_ERROR }, { status: 400 });
+    const parsed = parseMatchInput(
+      {
+        studentName,
+        phone: body.phone,
+        phoneOwner: body.phoneOwner,
+        secondPhone: body.secondPhone,
+        birthYear: body.birthYear,
+        username: username.username,
+      },
+      new Date().getFullYear(),
+    );
+    if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+    match = parsed.input;
+  }
+
   try {
-    const result = await createGoogleStudentAccount({
+    const result = await registerWithInviteMatch({
       inviteCode,
       studentName,
-      providerSubject: pending.sub,
-      providerEmail: pending.email,
+      match,
+      path: "google",
+      ip: ip === "unknown" ? null : ip,
+      attach: { kind: "google", providerSubject: pending.sub, providerEmail: pending.email },
     });
-    if (!result) {
-      const limited = await checkInviteAttempt(clientIp(request));
+    if (result.status === "rate_limited") {
+      return Response.json(
+        { error: "محاولات كثيرة، حاول لاحقاً" },
+        { status: 429, headers: { "Retry-After": String(RETRY_AFTER_SECONDS) } },
+      );
+    }
+    if (result.status === "username_taken") {
+      return Response.json({ error: "اسم المستخدم مستخدم من قبل" }, { status: 409 });
+    }
+    if (result.status === "invalid_username") {
+      return Response.json({ error: USERNAME_ERROR }, { status: 400 });
+    }
+    if (result.status === "bad_code") {
+      const limited = await checkInviteAttempt(ip);
       if (limited) return limited;
       return Response.json(
         { error: "رمز الدعوة غير صحيح — سجّل الدخول بحساب جوجل مرة أخرى ثم أعد المحاولة بالرمز الصحيح" },
@@ -98,12 +138,18 @@ export async function POST(request: Request) {
       );
     }
 
-    await emitHalaqahEvent(
-      result.halaqahId,
-      "student.created",
-      studentCreatedPayload(result.halaqahId, result.studentId, studentName),
-    );
-    await recordPrivacyConsent("student", `${result.halaqahId}:${result.studentId}`, clientIp(request));
+    // student.created للإنشاء فقط؛ عند الربط لا طالب جديد (FR-022)
+    if (result.outcome === "created") {
+      await emitHalaqahEvent(
+        result.halaqahId,
+        "student.created",
+        studentCreatedPayload(result.halaqahId, result.studentId, studentName),
+      );
+    }
+    // إشعار المعلّم (after() — لا يؤخّر الرد ولا يُفشله): ربط باسم السجل، أو التباس بلا أسماء
+    if (result.outcome === "linked") notifyInviteLinked(result.halaqahId, result.recordName ?? "");
+    else if (result.ambiguous) notifyInviteAmbiguous(result.halaqahId);
+    await recordPrivacyConsent("student", `${result.halaqahId}:${result.studentId}`, ip);
     await setStudentSessionCookie(result.halaqahId, result.studentId);
     await recordLogin({ role: "student", halaqahId: result.halaqahId, studentId: result.studentId });
     return Response.json({ ok: true });
@@ -116,7 +162,7 @@ export async function POST(request: Request) {
     // ناجح لا محاولة تخمين، ونحسبه هنا خطأً — حالة نادرة (خانة واحدة من
     // الحدّ)، أثرها ضئيل (الطالب يتعافى بمحاولة دخول عادية لاحقاً)،
     // تُركت بلا تمييز عمداً تفادياً لتعقيد لا يستحقه احتمال هامشي.
-    const limited = await checkInviteAttempt(clientIp(request));
+    const limited = await checkInviteAttempt(ip);
     if (limited) return limited;
     return errorResponse("student-auth:google-complete-invite", error);
   }

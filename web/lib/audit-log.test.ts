@@ -61,4 +61,17 @@ describe("audit-log entry", () => {
       expect(entry.action).toBe(`security.${event}`);
     }
   });
+
+  it("أحداث 007 (ربط الدعوة بالسجل المستورد) تُبنى بالبادئة نفسها ويبقى مفتاح reason", () => {
+    for (const event of ["invite_match.linked", "invite_match.ambiguous", "invite_match.failed"] as const) {
+      const entry = buildSecurityAuditEntry({
+        event,
+        actorKind: "unknown",
+        details: { halaqahId: 1, path: "google", reason: "near_miss", candidates: 2 },
+      });
+      expect(entry.action).toBe(`security.${event}`);
+      // لا مفتاح تفاصيل يطابق الحسّاس، فلا يسقط شيء
+      expect(entry.details).toEqual({ halaqahId: 1, path: "google", reason: "near_miss", candidates: 2 });
+    }
+  });
 });
