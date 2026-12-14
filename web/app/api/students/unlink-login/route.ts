@@ -1,0 +1,28 @@
+import { currentTeacher, unauthorized } from "@/lib/auth";
+import { handleUnlinkExecute, handleUnlinkPreview, type UnlinkScope } from "@/lib/student-login-unlink-route";
+
+/*
+  008 — فكّ دخول الطالب ونقله: مشرف الحلقة فقط (المساعد 403). النطاق من الجلسة حصراً.
+  GET معاينة قبل التأكيد، POST تنفيذ.
+*/
+
+async function scopeOrResponse(): Promise<UnlinkScope | Response> {
+  const teacher = await currentTeacher();
+  if (!teacher) return unauthorized();
+  if (teacher.role !== "supervisor") {
+    return Response.json({ error: "فكّ دخول الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
+  }
+  return { halaqahId: teacher.halaqahId, mosqueId: null, actor: { kind: "teacher", id: teacher.id } };
+}
+
+export async function GET(request: Request) {
+  const scope = await scopeOrResponse();
+  if (scope instanceof Response) return scope;
+  return handleUnlinkPreview(scope, request);
+}
+
+export async function POST(request: Request) {
+  const scope = await scopeOrResponse();
+  if (scope instanceof Response) return scope;
+  return handleUnlinkExecute(scope, request);
+}

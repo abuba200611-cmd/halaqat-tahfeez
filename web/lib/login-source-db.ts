@@ -44,3 +44,43 @@ export async function readLoginSources(halaqahId: number): Promise<Map<string, L
   }
   return out;
 }
+
+/** 008 — مصدر الدخول ووقت إنشائه لطالب واحد (لوقت الربط FR-022)؛ null عند الغياب أو أي خطأ (الجدول غير موجود) */
+export async function readLoginSourceInfo(
+  halaqahId: number,
+  studentId: string,
+): Promise<{ source: LoginSource | null; createdAt: string | null } | null> {
+  try {
+    const rows = await db().sql`
+      SELECT source, created_at FROM student_login_sources WHERE halaqah_id = ${halaqahId} AND student_id = ${studentId}
+    `;
+    const row = rows[0];
+    if (!row) return null;
+    const created = row.created_at === null || row.created_at === undefined ? null : new Date(row.created_at as string).toISOString();
+    return { source: isLoginSource(row.source) ? row.source : null, createdAt: created };
+  } catch {
+    return null;
+  }
+}
+
+/** 008 — يحذف مصدر دخول الطالب بعد فكّه (بعد COMMIT)؛ لا يرمي أبداً */
+export async function deleteLoginSource(halaqahId: number, studentId: string): Promise<void> {
+  try {
+    await db().sql`DELETE FROM student_login_sources WHERE halaqah_id = ${halaqahId} AND student_id = ${studentId}`;
+  } catch {
+    // الجدول غير موجود بعد أو عطل عابر
+  }
+}
+
+/** 008 — ينقل صف المصدر إلى الطالب الهدف بعد النقل (بعد COMMIT)؛ لا يرمي أبداً */
+export async function moveLoginSource(halaqahId: number, fromStudentId: string, toStudentId: string): Promise<void> {
+  try {
+    await db().sql`DELETE FROM student_login_sources WHERE halaqah_id = ${halaqahId} AND student_id = ${toStudentId}`;
+    await db().sql`
+      UPDATE student_login_sources SET student_id = ${toStudentId}
+      WHERE halaqah_id = ${halaqahId} AND student_id = ${fromStudentId}
+    `;
+  } catch {
+    // الجدول غير موجود بعد أو عطل عابر
+  }
+}

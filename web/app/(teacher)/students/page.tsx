@@ -7,6 +7,7 @@ import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/compone
 import { ChevronDownIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { ShowMoreButton, useShowMore } from "@/components/show-more";
 import { LinkPanel } from "@/components/link-button";
+import { StudentUnlinkDialog } from "@/components/student-unlink-dialog";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { pageCount, studentJuzes } from "@/lib/pairing";
@@ -51,6 +52,9 @@ export default function StudentsPage() {
   const [links, setLinks] = useState<Record<string, string>>({});
   const [linkSummaries, setLinkSummaries] = useState<Record<string, string>>({});
   const [linkFor, setLinkFor] = useState<Student | null>(null);
+  // 008: فكّ دخول طالب (للمشرف) + تأكيد قصير بعد النجاح
+  const [unlinkFor, setUnlinkFor] = useState<Student | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<DeletedStudent[]>([]);
   const [parents, setParents] = useState<Record<string, ParentEntry[]>>({});
   const [canUnlinkParents, setCanUnlinkParents] = useState(false);
@@ -119,6 +123,12 @@ export default function StudentsPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const loadParents = useCallback(() => {
     fetch("/api/students/parents")
@@ -304,6 +314,29 @@ export default function StudentsPage() {
         />
       )}
 
+      {notice && (
+        <p role="status" className="no-print rounded-xl border border-border bg-success-soft px-4 py-3 text-sm font-medium text-success">
+          {notice}
+        </p>
+      )}
+
+      {unlinkFor && (
+        <StudentUnlinkDialog
+          endpoint="/api/students/unlink-login"
+          studentId={unlinkFor.id}
+          studentName={unlinkFor.name}
+          onClose={() => setUnlinkFor(null)}
+          onDone={() => {
+            setUnlinkFor(null);
+            setNotice("فُكّ دخول الطالب");
+            // الفكّ قد ينقل الحساب إلى سجل آخر: نعيد الجلب بدل التخمين
+            loadUsernames();
+            loadAccounts();
+            loadLinks();
+          }}
+        />
+      )}
+
       {linkFor && (
         <LinkPanel
           student={linkFor}
@@ -413,6 +446,7 @@ export default function StudentsPage() {
                   onCredentials={() => setCredentialFor(student)}
                   onParents={() => setParentsFor(student)}
                   onLink={() => setLinkFor(student)}
+                  onUnlink={() => setUnlinkFor(student)}
                 />
               ))}
             </ul>
@@ -471,6 +505,7 @@ function StudentRow({
   onCredentials,
   onParents,
   onLink,
+  onUnlink,
 }: {
   student: Student;
   attendance?: AttendanceSummary;
@@ -487,6 +522,7 @@ function StudentRow({
   onCredentials: () => void;
   onParents: () => void;
   onLink: () => void;
+  onUnlink: () => void;
 }) {
   const [actionsOpen, setActionsOpen] = useState(false);
   const mastery = avgMastery(student);
@@ -569,6 +605,11 @@ function StudentRow({
         {isSupervisor && username && (
           <button onClick={onCredentials} className={rowActionClass}>
             الحساب
+          </button>
+        )}
+        {isSupervisor && hasAccount && (
+          <button onClick={onUnlink} className={rowActionClass}>
+            فكّ الدخول
           </button>
         )}
         <button onClick={onParents} className={rowActionClass}>

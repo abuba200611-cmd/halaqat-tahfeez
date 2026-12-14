@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Badge, Card, Empty } from "@/components/mosque/ui";
+import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
+import { StudentUnlinkDialog, UNLINK_KIND_LABELS } from "@/components/student-unlink-dialog";
+import { loginSourceLabel, parseLoginSource, type LoginSourceValue } from "@/lib/login-source-label";
 import { PageHeader } from "@/components/mosque/page-header";
 import { SectionTitle, StatCard } from "@/components/ds";
 import { DashboardShell } from "@/components/mosque/shell";
@@ -16,6 +18,8 @@ type RosterStudent = { name: string; group: string; pages: number; avgMastery: n
 type Roster = { teacherName: string; halaqahName: string; students: RosterStudent[] };
 type MosqueInfo = { name: string; features: Record<string, boolean> };
 
+type LoginEntry = { id: string; name: string; kinds: (keyof typeof UNLINK_KIND_LABELS)[]; source: LoginSourceValue | null };
+
 type Role = "super" | "mosque" | null;
 
 export default function HalaqahDetailPage() {
@@ -26,6 +30,10 @@ export default function HalaqahDetailPage() {
   const [role, setRole] = useState<Role | "checking">("checking");
   const [mosqueInfo, setMosqueInfo] = useState<MosqueInfo | null>(null);
   const [data, setData] = useState<{ halaqah: Halaqah; roster: Roster } | null | undefined>(undefined);
+  // 008: حسابات الطلاب (من له دخول) وفكّ الدخول — null = لم يُجلب/تعذّر
+  const [logins, setLogins] = useState<LoginEntry[] | null>(null);
+  const [unlinkFor, setUnlinkFor] = useState<LoginEntry | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     async function check() {
@@ -44,8 +52,25 @@ export default function HalaqahDetailPage() {
     check().catch(() => setRole(null));
   }, [mosqueId]);
 
+  const loadLogins = useCallback(() => {
+    fetch(`/api/mosques/${mosqueId}/halaqahs/${halaqahId}/students/logins`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d: { students?: { id?: unknown; name?: unknown; kinds?: unknown; source?: unknown }[] } | null) => {
+        if (!Array.isArray(d?.students)) return;
+        setLogins(
+          d.students.flatMap((e) =>
+            typeof e.id === "string" && typeof e.name === "string" && Array.isArray(e.kinds)
+              ? [{ id: e.id, name: e.name, kinds: e.kinds.filter((k): k is LoginEntry["kinds"][number] => k in UNLINK_KIND_LABELS), source: parseLoginSource(e.source) }]
+              : [],
+          ),
+        );
+      })
+      .catch(() => undefined);
+  }, [mosqueId, halaqahId]);
+
   useEffect(() => {
     if (role !== "super" && role !== "mosque") return;
+    loadLogins();
     fetch(`/api/mosques/${mosqueId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((d: { mosque: { name: string }; features: Record<string, boolean> } | null) => {
@@ -56,7 +81,7 @@ export default function HalaqahDetailPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then(setData)
       .catch(() => setData(null));
-  }, [role, mosqueId, halaqahId]);
+  }, [role, mosqueId, halaqahId, loadLogins]);
 
   async function logout() {
     await fetch(role === "mosque" ? "/api/mosque-admin/logout" : "/api/admin/logout", { method: "POST" });
@@ -148,7 +173,59 @@ export default function HalaqahDetailPage() {
           </Card>
         )}
         </section>
+
+        <section aria-labelledby="logins-title">
+          <SectionTitle id="logins-title">حسابات الطلاب</SectionTitle>
+          {notice && (
+            <p role="status" className="mb-3 rounded-xl border border-border bg-success-soft px-4 py-3 text-sm font-medium text-success">
+              {notice}
+            </p>
+          )}
+          {logins === null ? (
+            <Empty title="جارٍ تحميل حسابات الطلاب…" />
+          ) : logins.length === 0 ? (
+            <Empty title="لا طلاب لهم حسابات دخول في هذه الحلقة." />
+          ) : (
+            <Card>
+              <ul className="divide-y divide-border">
+                {logins.map((entry) => {
+                  const source = loginSourceLabel(entry.source);
+                  return (
+                    <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium">{entry.name}</div>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {entry.kinds.map((kind) => (
+                            <Badge key={kind}>{UNLINK_KIND_LABELS[kind]}</Badge>
+                          ))}
+                          <Badge tone={source.tone === "good" ? "good" : source.tone === "warn" ? "warn" : "neutral"}>{source.text}</Badge>
+                        </div>
+                      </div>
+                      <Button variant="ghost" onClick={() => setUnlinkFor(entry)}>
+                        فكّ الدخول
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
+        </section>
       </div>
+
+      {unlinkFor && (
+        <StudentUnlinkDialog
+          endpoint={`/api/mosques/${mosqueId}/halaqahs/${halaqahId}/students/unlink-login`}
+          studentId={unlinkFor.id}
+          studentName={unlinkFor.name}
+          onClose={() => setUnlinkFor(null)}
+          onDone={() => {
+            setUnlinkFor(null);
+            setNotice("فُكّ دخول الطالب");
+            loadLogins();
+          }}
+        />
+      )}
     </DashboardShell>
   );
 }
