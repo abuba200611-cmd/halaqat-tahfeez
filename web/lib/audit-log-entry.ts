@@ -21,7 +21,8 @@ export type SecurityEvent =
   | "points.reward_edit"
   | "invite_match.linked"
   | "invite_match.ambiguous"
-  | "invite_match.failed";
+  | "invite_match.failed"
+  | "student_login.unlink";
 
 export type SecurityActorKind =
   | "teacher"
