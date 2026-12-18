@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { guardImpersonation } from "@/lib/dev-impersonation";
 import { handleImport } from "@/lib/enrollment-api";
 import { teacherImportAccess } from "@/lib/mosque/enrollment-db";
@@ -12,12 +13,16 @@ import { teacherImportAccess } from "@/lib/mosque/enrollment-db";
 export async function GET() {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "students.import");
+  if (denied) return denied;
   return Response.json({ enabled: (await teacherImportAccess(teacher.halaqahId)) !== null });
 }
 
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "students.import");
+  if (denied) return denied;
 
   const blocked = await guardImpersonation();
   if (blocked) return blocked;

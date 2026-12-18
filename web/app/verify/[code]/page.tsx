@@ -16,7 +16,10 @@ type VerifyData = {
   valid: boolean;
   kind: string;
   kindLabel: string;
-  mosqueName: string;
+  /** شهادة جامع */
+  mosqueName?: string;
+  /** شهادة حلقة مستقلة: «اسم الحلقة — أسماء المشرفين» */
+  issuer?: string;
   holderName: string;
   title: string;
   issuedAt: string;
@@ -80,7 +83,7 @@ export default function VerifyCertificatePage({ params }: { params: Promise<{ co
               <p className="text-xs text-muted-foreground">{data.kindLabel}</p>
               <p className="font-naskh text-lg font-bold text-foreground">{data.holderName}</p>
               <p>{data.title}</p>
-              <p className="text-sm text-muted-foreground">{mosqueLabel(data.mosqueName)}</p>
+              <p className="text-sm text-muted-foreground">{data.issuer ?? mosqueLabel(data.mosqueName)}</p>
               <p className="tabular text-xs text-muted-foreground">صدرت بتاريخ {data.issuedAt}</p>
             </div>
           </div>

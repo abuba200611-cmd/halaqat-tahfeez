@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const afterMocks = vi.hoisted(() => ({ after: vi.fn() }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("next/server", () => ({ after: afterMocks.after }));
 
 const authMocks = vi.hoisted(() => ({
@@ -9,8 +10,24 @@ const authMocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth", () => authMocks);
 
+const disciplineDisabled = vi.hoisted(() => {
+  const mosqueIdByHalaqah = new Map<number, number | null>();
+  return {
+    mosqueIdByHalaqah,
+    featureDisabledResponse: vi.fn(async (halaqahId: number) => {
+      const mosqueId = mosqueIdByHalaqah.has(halaqahId) ? mosqueIdByHalaqah.get(halaqahId)! : 5;
+      const error =
+        mosqueId === null
+          ? "الانضباط والمتابعة غير مفعّل لهذه الحلقة"
+          : "الانضباط والمتابعة غير مفعّل لهذا الجامع";
+      return Response.json({ error }, { status: 404 });
+    }),
+  };
+});
+
 const dbMocks = vi.hoisted(() => ({
   disciplineContextForHalaqah: vi.fn(),
+  disciplineFeatureDisabledResponse: disciplineDisabled.featureDisabledResponse,
   recordViolation: vi.fn(),
 }));
 vi.mock("@/lib/discipline-db", () => dbMocks);
@@ -42,6 +59,7 @@ const post = (body: unknown) =>
 describe("POST /api/discipline/violation — تسجيل مخالفة", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    disciplineDisabled.mosqueIdByHalaqah.clear();
     authMocks.currentTeacher.mockResolvedValue(teacher);
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(ctx);
     dbMocks.recordViolation.mockResolvedValue({ found: true, step: 2, eventId: 9, suspensionUntil: null });
@@ -53,9 +71,22 @@ describe("POST /api/discipline/violation — تسجيل مخالفة", () => {
     expect(dbMocks.recordViolation).not.toHaveBeenCalled();
   });
 
-  it("الميزة معطّلة: 404 ولا كتابة", async () => {
+  it("الميزة معطّلة لحلقة جامع: 404 برسالة الجامع ولا كتابة", async () => {
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
-    expect((await POST(post({ studentId: "s1", category: "أخرى" }))).status).toBe(404);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, 5);
+    const res = await POST(post({ studentId: "s1", category: "أخرى" }));
+    expect(res.status).toBe(404);
+    expect(dbMocks.disciplineFeatureDisabledResponse).toHaveBeenCalledWith(3);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذا الجامع");
+    expect(dbMocks.recordViolation).not.toHaveBeenCalled();
+  });
+
+  it("الميزة معطّلة لحلقة مستقلة: 404 برسالة الحلقة ولا كتابة", async () => {
+    dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, null);
+    const res = await POST(post({ studentId: "s1", category: "أخرى" }));
+    expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذه الحلقة");
     expect(dbMocks.recordViolation).not.toHaveBeenCalled();
   });
 

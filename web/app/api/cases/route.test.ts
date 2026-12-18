@@ -4,6 +4,7 @@ const authMocks = vi.hoisted(() => ({
   currentTeacher: vi.fn(),
   unauthorized: vi.fn(() => Response.json({ error: "x" }, { status: 401 })),
 }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => authMocks);
 
 const caseMocks = vi.hoisted(() => ({

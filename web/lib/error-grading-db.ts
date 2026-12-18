@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "./db";
 import { getMosqueIdForHalaqah } from "./discipline-db";
+import { getHalaqahFeatureConfig, resolveHalaqahFeature } from "./halaqah-access-db";
 import { isFeatureEnabled } from "./mosque/db";
 import { getMosqueSetting, setMosqueSetting } from "./mosque-settings-db";
 import {
@@ -26,12 +27,19 @@ export async function setErrorGradingConfig(mosqueId: number, config: ErrorGradi
   await setMosqueSetting(mosqueId, ERROR_GRADING_SETTING_KEY, config);
 }
 
-export type ErrorGradingContext = { mosqueId: number; config: ErrorGradingConfig };
+/** mosqueId null = حلقة مستقلة (009): الإعداد من halaqah_features.config */
+export type ErrorGradingContext = { mosqueId: number | null; config: ErrorGradingConfig };
 
 /** سياق التقييم لحلقة: الجامع مربوط والميزة مفعّلة له. null = الميزة غير متاحة (التقييم القائم يعمل كما هو) */
 export async function errorGradingContextForHalaqah(halaqahId: number): Promise<ErrorGradingContext | null> {
   const mosqueId = await getMosqueIdForHalaqah(halaqahId);
-  if (mosqueId === null) return null;
+  if (mosqueId === null) {
+    if (!(await resolveHalaqahFeature(halaqahId, ERROR_GRADING_FEATURE_KEY))) return null;
+    return {
+      mosqueId: null,
+      config: mergeErrorGradingConfig(await getHalaqahFeatureConfig(halaqahId, ERROR_GRADING_FEATURE_KEY)),
+    };
+  }
   if (!(await isFeatureEnabled(mosqueId, ERROR_GRADING_FEATURE_KEY))) return null;
   return { mosqueId, config: await getErrorGradingConfig(mosqueId) };
 }

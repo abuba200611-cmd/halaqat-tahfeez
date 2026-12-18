@@ -172,7 +172,7 @@ describe("joinHalaqahToMosqueByCode / attachHalaqahToMosque (قاعدة وهمي
   it("حلقة بلا جامع: تُربط بـmosque_id مباشرة بشرط IS NULL", async () => {
     const { real, updates } = await load(null);
     expect(await real.joinHalaqahToMosqueByCode(42, "abc")).toEqual({ ok: true, alreadyJoined: false, mosqueName: "جامع النور" });
-    expect(updates).toEqual([[5, 42]]);
+    expect(updates).toEqual([[5, 42, 42, 42, 42, 42, 42]]);
   });
 
   it("حلقة بنفس الجامع: alreadyJoined", async () => {

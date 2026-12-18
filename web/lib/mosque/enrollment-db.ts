@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import { resolveHalaqahFeature } from "@/lib/halaqah-access-db";
 import { ensureStudentIdentity } from "@/lib/identity";
 import {
   isLevel,
@@ -535,13 +536,16 @@ export async function commitImport(mosqueId: number | null, scope: ImportScope, 
 
 /**
  * صلاحية استيراد المعلّم: null = غير مسموح (الحلقة غير موجودة، أو بجامع عطّل الميزة)،
- * {mosqueId:null} = حلقة مستقلّة (مسموح دائماً)، {mosqueId:n} = حلقة بجامع فعّل الميزة.
+ * {mosqueId:null} = حلقة مستقلّة فعّلت الميزة (الافتراضي مفعّلة)، {mosqueId:n} = حلقة بجامع فعّل الميزة.
  */
 export async function teacherImportAccess(halaqahId: number): Promise<{ mosqueId: number | null } | null> {
   const rows = await db().sql`SELECT mosque_id FROM halaqahs WHERE id = ${halaqahId}`;
   if (rows.length === 0) return null;
   const mosqueId = rows[0].mosque_id;
-  if (mosqueId === null || mosqueId === undefined) return { mosqueId: null };
+  if (mosqueId === null || mosqueId === undefined) {
+    // 009: حلقة مستقلّة — الحلّال (افتراضه مفعّلة، والمشرف يقدر يطفئها)
+    return (await resolveHalaqahFeature(halaqahId, IMPORT_KEY)) ? { mosqueId: null } : null;
+  }
   if (typeof mosqueId !== "number") return null;
   return (await isFeatureEnabled(mosqueId, IMPORT_KEY)) ? { mosqueId } : null;
 }

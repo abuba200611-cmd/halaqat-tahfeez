@@ -17,11 +17,14 @@ vi.mock("@/lib/auth", () => ({
   setSessionCookie: vi.fn(),
   hasUsablePassword: (stored: string) => stored !== "google-only",
   GOOGLE_ONLY_MESSAGE: "حسابك مربوط بجوجل",
+  LOGIN_DUMMY_PASSWORD_HASH: "dummy-hash",
 }));
 vi.mock("@/lib/parent-db", () => ({
-  findParentByEmail: vi.fn(),
-  isValidParentEmail: (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
-  normalizeParentEmail: (email: string) => email.trim().toLowerCase(),
+  findParentByIdentifier: vi.fn(),
+  needsConsent: vi.fn(),
+}));
+vi.mock("@/lib/parent-login-session", () => ({
+  establishParentSessionAfterLogin: vi.fn(async () => null),
 }));
 vi.mock("@/lib/parent-auth", () => ({ setParentSessionCookie: vi.fn() }));
 vi.mock("@/lib/mosque/db", () => ({ findMosqueAdminByUsername: vi.fn() }));
@@ -32,12 +35,14 @@ vi.mock("@/lib/rate-limit", () => ({
   rateLimited: () => Response.json({ error: "محاولات كثيرة" }, { status: 429 }),
   recordRateLimitHit: vi.fn(),
 }));
+vi.mock("@/lib/privacy-consent", () => ({ recordPrivacyConsent: vi.fn() }));
 
 import { POST as unifiedLogin } from "@/app/api/login/route";
-import { setSessionCookie } from "@/lib/auth";
+import { setSessionCookie, verifyPassword } from "@/lib/auth";
 import { checkLoginRateLimit, findTeacherByUsername } from "@/lib/db";
 import { setParentSessionCookie } from "@/lib/parent-auth";
-import { findParentByEmail } from "@/lib/parent-db";
+import { findParentByIdentifier } from "@/lib/parent-db";
+import { establishParentSessionAfterLogin } from "@/lib/parent-login-session";
 import { setMosqueAdminSessionCookie } from "@/lib/mosque-auth";
 import { findMosqueAdminByUsername } from "@/lib/mosque/db";
 import { loginRequestStatus } from "@/lib/mosque-registration-db";
@@ -58,11 +63,11 @@ const TEACHER = {
 const PARENT = { id: 9, email: "a@x.com", name: "ولي", sessionVersion: 0, passwordHash: "secret" };
 const ADMIN = { id: 4, mosqueId: 11, username: "admin11", passwordHash: "secret" };
 
-function call(identifier: string, password: string) {
+function call(identifier: string, password: string, extra: Record<string, unknown> = {}) {
   return unifiedLogin(new Request("http://localhost/api/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier, password }),
+    body: JSON.stringify({ identifier, password, ...extra }),
   }));
 }
 
@@ -70,9 +75,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(findTeacherByUsername).mockResolvedValue(null);
   vi.mocked(findMosqueAdminByUsername).mockResolvedValue(null);
-  vi.mocked(findParentByEmail).mockResolvedValue(null);
+  vi.mocked(findParentByIdentifier).mockResolvedValue(null);
   vi.mocked(checkLoginRateLimit).mockResolvedValue(true);
   vi.mocked(loginRequestStatus).mockResolvedValue(null);
+  vi.mocked(establishParentSessionAfterLogin).mockResolvedValue(null);
 });
 
 describe("الترتيب الثابت للأنواع", () => {
@@ -85,19 +91,20 @@ describe("الترتيب الثابت للأنواع", () => {
     expect(data.kind).toBe("teacher");
     expect(data.redirect).toBe("/");
     expect(setSessionCookie).toHaveBeenCalledWith(7);
-    // المعرّف صُغّر قبل البحث
     expect(findTeacherByUsername).toHaveBeenCalledWith("a@x.com");
   });
 
   it("كلمة المعلّم خاطئة والولي متطابق بنفس البريد: تُضبط جلسة الولي", async () => {
     vi.mocked(findTeacherByUsername).mockResolvedValue({ ...TEACHER, passwordHash: "غيره" });
-    vi.mocked(findParentByEmail).mockResolvedValue({ ...PARENT });
+    vi.mocked(findParentByIdentifier).mockResolvedValue({ ...PARENT });
     const res = await call("a@x.com", "secret");
     const data = (await res.json()) as { kind?: string };
 
     expect(res.status).toBe(200);
     expect(data.kind).toBe("parent");
-    expect(setParentSessionCookie).toHaveBeenCalledWith(9);
+    expect(establishParentSessionAfterLogin).toHaveBeenCalledWith(
+      expect.objectContaining({ parentId: 9, via: "unified" }),
+    );
     expect(setSessionCookie).not.toHaveBeenCalled();
   });
 
@@ -112,9 +119,27 @@ describe("الترتيب الثابت للأنواع", () => {
     expect(setMosqueAdminSessionCookie).toHaveBeenCalledWith(4);
   });
 
-  it("معرّف ليس بريداً: لا يُبحث عن ولي أمر إطلاقاً", async () => {
+  it("معرّف ليس بريداً: يُبحث عن ولي باسم الدخول", async () => {
     await call("someuser", "secret");
-    expect(findParentByEmail).not.toHaveBeenCalled();
+    expect(findParentByIdentifier).toHaveBeenCalledWith({ kind: "username", value: "someuser" });
+  });
+
+  it("اسم دخول غير موجود وكلمة خاطئة لولي موجود: نفس الحالة والجسم", async () => {
+    vi.mocked(findParentByIdentifier).mockResolvedValue(null);
+    const unknown = await call("unknownuser", "wrong-pass");
+
+    vi.mocked(findParentByIdentifier).mockResolvedValue({
+      id: 19,
+      email: "abu.talib@parent.invalid",
+      name: "ولي",
+      sessionVersion: 0,
+      passwordHash: "not-the-password",
+    });
+    const wrong = await call("abu.talib", "wrong-pass");
+
+    expect(unknown.status).toBe(wrong.status);
+    expect(await unknown.json()).toEqual(await wrong.json());
+    expect(verifyPassword).toHaveBeenCalledWith("wrong-pass", "dummy-hash");
   });
 });
 
@@ -142,17 +167,14 @@ describe("حساب موجود — كل فشل بكلمة خاطئة/إيقاف �
   });
 
   it("نفس الرسالة والحالة للفشل بأي سبب", async () => {
-    // ٢) معلّم موجود بكلمة خاطئة
     vi.mocked(findTeacherByUsername).mockResolvedValue({ ...TEACHER, passwordHash: "غيره" });
     const wrongPassword = await call("a@x.com", "wrong");
 
-    // ٣) ولي أمر موجود بكلمة خاطئة
     vi.mocked(findTeacherByUsername).mockResolvedValue(null);
-    vi.mocked(findParentByEmail).mockResolvedValue({ ...PARENT, passwordHash: "غيره" });
+    vi.mocked(findParentByIdentifier).mockResolvedValue({ ...PARENT, passwordHash: "غيره" });
     const wrongParent = await call("a@x.com", "wrong");
 
-    // ٤) معلّم موقوف بكلمة صحيحة — لا رسالة إيقاف هنا (مساره الأصلي وحده يخبره)
-    vi.mocked(findParentByEmail).mockResolvedValue(null);
+    vi.mocked(findParentByIdentifier).mockResolvedValue(null);
     vi.mocked(findTeacherByUsername).mockResolvedValue({ ...TEACHER, deactivatedAt: "2026-10-01" });
     const deactivated = await call("a@x.com", "secret");
 
@@ -188,5 +210,42 @@ describe("طلب تسجيل جامع معلّق أو مرفوض", () => {
     const body = await (await call("noor", "secret123")).json();
     expect(body.code).toBe("registration_rejected");
     expect(body.error).toContain("بيانات ناقصة");
+  });
+});
+
+describe("ولي الأمر — إقرار الخصوصية والبريد الوهمي (009)", () => {
+  const USER_PARENT = { ...PARENT, email: "abu.talib@parent.invalid" };
+
+  it("409 consent_required بلا كوكي؛ ثم قبول عبر privacyConsent", async () => {
+    vi.mocked(findParentByIdentifier).mockResolvedValue(USER_PARENT);
+    vi.mocked(establishParentSessionAfterLogin)
+      .mockResolvedValueOnce(Response.json({ code: "consent_required" }, { status: 409 }))
+      .mockResolvedValueOnce(null);
+
+    const blocked = await call("abu.talib", "secret");
+    expect(blocked.status).toBe(409);
+    expect(((await blocked.json()) as { code: string }).code).toBe("consent_required");
+    expect(setParentSessionCookie).not.toHaveBeenCalled();
+
+    const ok = await call("abu.talib", "secret", { privacyConsent: true });
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { kind: string }).kind).toBe("parent");
+  });
+
+  it("ولي سجّل بنفسه: لا يمرّ على إقرار إضافي في المساعد المشترك", async () => {
+    vi.mocked(findParentByIdentifier).mockResolvedValue(PARENT);
+    const res = await call("a@x.com", "secret");
+    expect(res.status).toBe(200);
+    expect(establishParentSessionAfterLogin).toHaveBeenCalled();
+  });
+
+  it("بريد وهمي: نفس الرد مع أو بلا حساب (لا no_account)", async () => {
+    const ghost = await call("ghost@parent.invalid", "x");
+    vi.mocked(findParentByIdentifier).mockResolvedValue(USER_PARENT);
+    const existing = await call("abu.talib@parent.invalid", "wrong");
+    expect(ghost.status).toBe(401);
+    expect(existing.status).toBe(401);
+    expect(await ghost.json()).toEqual(await existing.json());
+    expect(findParentByIdentifier).not.toHaveBeenCalled();
   });
 });

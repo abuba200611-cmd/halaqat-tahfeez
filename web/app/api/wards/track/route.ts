@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireFeature, requirePermission } from "@/lib/team/authz";
 import { setWardReviewTracks } from "@/lib/db";
 import { parseReviewTracks } from "@/lib/review-tracks";
 import { logServerError } from "@/lib/dev-error-log";
@@ -13,6 +14,10 @@ import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 export async function PATCH(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "wards.review");
+  if (denied) return denied;
+  const featureOff = await requireFeature(teacher.halaqahId, "review_tracks");
+  if (featureOff) return featureOff;
 
   if (!(await checkRateLimit(`ward-track:${teacher.id}`, 120, 3600))) {
     return rateLimited();

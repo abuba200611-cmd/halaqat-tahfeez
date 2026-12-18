@@ -106,7 +106,7 @@ export default function TeacherDisciplinePage() {
         <div className="min-w-0">
           <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">الانضباط والمتابعة</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {data.mosqueName} — {data.halaqahName}
+            {data.mosqueName ? `${data.mosqueName} — ` : ""}{data.halaqahName}
           </p>
         </div>
         <Link

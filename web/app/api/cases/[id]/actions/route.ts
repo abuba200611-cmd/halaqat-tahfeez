@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { addCaseAction } from "@/lib/case-db";
 import { parseActionBody, parseCaseId } from "@/lib/case-study";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
@@ -11,6 +12,8 @@ const bad = (error: string, status = 400) => Response.json({ error }, { status }
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
   if (!(await checkRateLimit(`cases-action:${teacher.id}`, 300, 3600))) return rateLimited();
 
   const caseId = parseCaseId((await params).id);

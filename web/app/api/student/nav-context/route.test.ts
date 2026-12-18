@@ -17,12 +17,21 @@ vi.mock("@/lib/db", () => dbMocks);
 const stageDbMocks = vi.hoisted(() => ({ getHalaqahStage: vi.fn() }));
 vi.mock("@/lib/halaqah-stage-db", () => stageDbMocks);
 
+const featureMocks = vi.hoisted(() => ({ resolveHalaqahFeature: vi.fn() }));
+vi.mock("@/lib/halaqah-access-db", () => featureMocks);
+
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
+
+const authz = await import("@/lib/team/authz");
+const { mockAuthz } = await import("@/lib/team/authz.test-utils");
 const { GET } = await import("./route");
 
 describe("GET /api/student/nav-context", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAuthz({ deny: ["attendance.record"] });
     authMocks.currentStudent.mockResolvedValue({ teacherId: 3, id: "s1", name: "طالب", halaqahName: "ح" });
+    featureMocks.resolveHalaqahFeature.mockResolvedValue(true);
   });
 
   it("بلا جلسة: 401 ولا قراءة من القاعدة", async () => {
@@ -41,6 +50,42 @@ describe("GET /api/student/nav-context", () => {
     expect(res.status).toBe(200);
     expect(stageDbMocks.getHalaqahStage).toHaveBeenCalledWith(3);
     expect(dbMocks.halaqahClassmatesVisible).toHaveBeenCalledWith(3);
-    expect(await res.json()).toEqual({ stage: "primary", classmatesEnabled: true });
+    expect(await res.json()).toEqual({
+      stage: "primary",
+      classmatesEnabled: true,
+      features: { juz_progress: true },
+      arifAttendance: false,
+    });
+  });
+
+  it("حلقة مستقلة أطفأ مشرفها تقدّم الأجزاء ⇒ features.juz_progress=false (R18)", async () => {
+    stageDbMocks.getHalaqahStage.mockResolvedValue("primary");
+    dbMocks.halaqahClassmatesVisible.mockResolvedValue(false);
+    featureMocks.resolveHalaqahFeature.mockResolvedValue(false);
+
+    const body = await (await GET()).json();
+    expect(featureMocks.resolveHalaqahFeature).toHaveBeenCalledWith(3, "juz_progress");
+    expect(body.features).toEqual({ juz_progress: false });
+  });
+
+  it("عريف ممنوح ⇒ arifAttendance=true، والفحص حيّ لكل طلب بحسب جلسة الطالب (009 US8)", async () => {
+    stageDbMocks.getHalaqahStage.mockResolvedValue("secondary");
+    dbMocks.halaqahClassmatesVisible.mockResolvedValue(false);
+    mockAuthz({ allow: ["attendance.record"] });
+    const body = await (await GET()).json();
+    expect(body.arifAttendance).toBe(true);
+    expect(authz.requireStudentPermission).toHaveBeenCalledWith(expect.objectContaining({ id: "s1", teacherId: 3 }), "attendance.record");
+    // سُحبت الصلاحية: الطلب التالي يعيد false فوراً
+    mockAuthz({ deny: ["attendance.record"] });
+    expect((await (await GET()).json()).arifAttendance).toBe(false);
+  });
+
+  it("فشل فحص الصلاحية لا يكسر السياق: القسم مخفي فقط", async () => {
+    stageDbMocks.getHalaqahStage.mockResolvedValue("secondary");
+    dbMocks.halaqahClassmatesVisible.mockResolvedValue(true);
+    vi.mocked(authz.requireStudentPermission).mockRejectedValueOnce(new Error("db down"));
+    const res = await GET();
+    expect(res.status).toBe(200);
+    expect((await res.json()).arifAttendance).toBe(false);
   });
 });

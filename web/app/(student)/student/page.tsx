@@ -210,6 +210,29 @@ function useMyProgress(): {
   return data;
 }
 
+/**
+ * 009 (R18): هل تُعرض شبكة الأجزاء؟ من nav-context. null = لم يصل بعد (لا تُرسم لحظةً)،
+ * وفشل الطلب = تُعرض (حلقة الجامع كما اليوم).
+ */
+function useJuzProgressEnabled(): boolean | null {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/student/nav-context")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { features?: { juz_progress?: boolean } } | null) => {
+        if (!cancelled) setEnabled(json?.features?.juz_progress !== false);
+      })
+      .catch(() => {
+        if (!cancelled) setEnabled(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return enabled;
+}
+
 export default function StudentDashboardPage() {
   const router = useRouter();
   const student = useStudentSession();
@@ -221,6 +244,7 @@ export default function StudentDashboardPage() {
 
   const today = riyadhTodayISO();
   const myProgress = useMyProgress();
+  const juzEnabled = useJuzProgressEnabled();
 
   const loggedToday = logs.some((l) => l.date === today);
   const lastHifz = useMemo(() => latestHifzProgress(logs), [logs]);
@@ -328,16 +352,18 @@ export default function StudentDashboardPage() {
           {myProgress && (
             <section aria-labelledby="student-progress-title" className="space-y-3">
               <SectionTitle id="student-progress-title">تقدّمك</SectionTitle>
-              <JuzProgressCard
-                progress={myProgress.progress}
-                footer={
-                  lastHifz && (
-                    <p>
-                      آخر ما وصلت: سورة {surahName(lastHifz.surah)} (صفحة {lastHifz.page})
-                    </p>
-                  )
-                }
-              />
+              {juzEnabled === true && (
+                <JuzProgressCard
+                  progress={myProgress.progress}
+                  footer={
+                    lastHifz && (
+                      <p>
+                        آخر ما وصلت: سورة {surahName(lastHifz.surah)} (صفحة {lastHifz.page})
+                      </p>
+                    )
+                  }
+                />
+              )}
               {myProgress.reviewTrackConfig?.enabled !== false && (
                 <ReviewTrackCountsCard
                   days7={myProgress.trackCounts.days7}

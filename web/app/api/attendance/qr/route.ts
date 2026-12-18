@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { checkinSecret, qrAttendanceEnabledForHalaqah } from "@/lib/qr-checkin-db";
@@ -14,6 +15,8 @@ import { logServerError } from "@/lib/dev-error-log";
 export async function GET(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "attendance.record");
+  if (denied) return denied;
   // التجديد كل ٣٠ ثانية = ١٢٠/ساعة؛ سقف ٦٠٠ يترك هامشاً لإعادة التحميل والتبويبات المتعددة
   if (!(await checkRateLimit(`attendance-qr:${teacher.id}`, 600, 3600))) return rateLimited();
 

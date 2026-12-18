@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { getAttendanceSummaries } from "@/lib/attendance-db";
 import { getCase, getRecentWards, listCaseActions, updateCaseFields } from "@/lib/case-db";
 import { parseCaseId, parseFieldsBody } from "@/lib/case-study";
@@ -42,6 +43,8 @@ export async function GET(_request: Request, { params }: Ctx) {
 export async function PATCH(request: Request, { params }: Ctx) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
   if (!(await checkRateLimit(`cases-edit:${teacher.id}`, 600, 3600))) return rateLimited();
 
   const caseId = parseCaseId((await params).id);

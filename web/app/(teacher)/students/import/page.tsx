@@ -3,11 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { EmptyState, Skeleton } from "@/components/ds";
+import { FeatureGate } from "@/components/features/feature-gate";
 import { useTeacherNav } from "@/components/teacher-nav-context";
 import { ImportPanel } from "@/components/enrollment/import-panel";
 
 /** استيراد المعلّم لطلاب حلقته من Excel/CSV — الحلقة من جلسته حصراً (الخادم يتجاهل أي حلقة بالملف) */
 export default function TeacherImportPage() {
+  return (
+    <FeatureGate feature="student_import" fallback={<EmptyState title="استيراد الطلاب مُعطَّل من مميزات الحلقة." />}>
+      <TeacherImportContent />
+    </FeatureGate>
+  );
+}
+
+function TeacherImportContent() {
   const { hasMosque } = useTeacherNav();
   const [enabled, setEnabled] = useState<boolean | null>(null);
 

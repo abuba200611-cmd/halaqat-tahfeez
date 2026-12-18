@@ -3,6 +3,7 @@ import { emitHalaqahEvent } from "@/lib/webhooks-db";
 import { progressApprovedPayload, progressRecordedPayload } from "@/lib/webhooks";
 import { currentStudent, currentTeacher, studentUnauthorized, unauthorized } from "@/lib/auth";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
+import { requirePermission } from "@/lib/team/authz";
 import {
   countNewWards,
   createWardLog,
@@ -304,6 +305,8 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "wards.review");
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => ({}))) as {
     id?: unknown;

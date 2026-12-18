@@ -1,6 +1,7 @@
 import { errorResponse } from "@/lib/error-response";
 import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission, requireSupervisorAction } from "@/lib/team/authz";
 import { emitHalaqahEvent } from "@/lib/webhooks-db";
 import { studentCreatedPayload } from "@/lib/webhooks";
 import { deleteStudent, listStudents, replaceStudents, upsertStudent } from "@/lib/db";
@@ -78,6 +79,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "students.manage");
+  if (denied) return denied;
 
   try {
     const body = (await request.json()) as { student?: unknown };
@@ -113,8 +116,13 @@ export async function PUT(request: Request) {
     if (!Array.isArray(body.students)) throw new UserError("قائمة الطلاب مفقودة");
     const students = body.students.map(parseStudent);
 
-    if (students.length === 0 && teacher.role !== "supervisor") {
-      return Response.json({ error: "مسح قائمة الطلاب متاح لمشرف الحلقة فقط" }, { status: 403 });
+    if (students.length === 0) {
+      const deniedClear = await requireSupervisorAction(teacher, "students.clear", "مسح قائمة الطلاب متاح لمشرف الحلقة فقط");
+      if (deniedClear) return deniedClear;
+    } else {
+      // الإدراج (قائمة غير فارغة) يتطلب إدارة الطلاب؛ المسح الفارغ للمشرف فقط (أعلاه)
+      const denied = await requirePermission(teacher, "students.manage");
+      if (denied) return denied;
     }
 
     await replaceStudents(teacher.halaqahId, students);
@@ -133,9 +141,8 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "حذف الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "students.delete", "حذف الطالب متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
 
   // حذف بيانات هدّام — ممنوع أثناء «عرض كـ» (المسار نفسه يظل متاحاً للجلسات الحقيقية)
   const impBlocked = await guardImpersonation();

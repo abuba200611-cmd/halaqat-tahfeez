@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { EmptyState, Skeleton, SurfaceCard } from "@/components/ds";
 import { Button } from "@/components/ui";
+import { JoinEffectNotes } from "@/components/join-mosque-box";
 import { mosqueLabel } from "@/lib/mosque-name";
 
 /*
@@ -121,9 +122,7 @@ function JoinMosque() {
           انضمام حلقتك «{preview.halaqahName}» إلى «{mosqueLabel(preview.mosqueName)}»
           {preview.city ? ` — ${preview.city}` : ""}
         </h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          بعد الانضمام يرى مدير الجامع إحصائيات حلقتك (عدد الطلاب النشطين والمحفوظ والإتقان) وقائمة طلابك بأسمائهم.
-        </p>
+        <JoinEffectNotes />
         <Button onClick={join} disabled={busy} className="min-h-11 rounded-xl px-6">
           {busy ? "لحظة…" : "انضم"}
         </Button>

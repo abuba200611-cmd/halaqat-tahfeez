@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "./db";
+import { getPostgresErrorCode } from "./db-missing";
 import type { CaseFields, CaseStatus } from "./case-study";
 
 /*
@@ -41,7 +42,7 @@ const isoOrNull = (v: unknown): string | null => (v === null || v === undefined 
 
 /** هل الخطأ انتهاك فريد (فهرس الحالة المفتوحة الواحدة)؟ */
 export function isUniqueViolation(e: unknown): boolean {
-  return typeof e === "object" && e !== null && (e as { code?: string }).code === "23505";
+  return getPostgresErrorCode(e) === "23505";
 }
 
 /** كل حالات الحلقة (المفتوحة أولاً ثم الأحدث) مع تاريخ آخر إجراء */

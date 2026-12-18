@@ -33,12 +33,19 @@ function parseSurahText(text: string): number | null {
 }
 
 export type TeacherWardFormProps = {
-  student: { id: string; name: string };
+  /** مطلوب في وضع الطالب (الافتراضي)؛ غير مستعمل في وضع «وردي» */
+  student?: { id: string; name: string };
+  /** «student» (الافتراضي، السلوك القائم بلا تغيير) أو «personal» = ورد المعلّم الشخصي (009 US4): مسار my-wards بلا طالب ولا تحذير تكرار */
+  mode?: "student" | "personal";
+  /** وضع «وردي» فقط: تصحيح ورد مطلوب إعادته (PUT) بدل تسجيل جديد */
+  editId?: number;
   /** يُستدعى بعد نجاح الحفظ — ينتقل المستدعي للتالي أو لإغلاق النموذج */
   onSaved: (nextStudentId: string | null) => void;
 };
 
-export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
+export function TeacherWardForm({ student, mode = "student", editId, onSaved }: TeacherWardFormProps) {
+  const personal = mode === "personal";
+  const [date, setDate] = useState("");
   const [surah, setSurah] = useState<number | null>(null);
   const wholeSurahLabelId = useId();
   const [surahText, setSurahText] = useState("");
@@ -86,15 +93,16 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
 
   async function submit(confirmDuplicate: boolean) {
     if (!hasContent) return;
+    if (!personal && !student) return;
     setBusy(true);
     setError(null);
     setDuplicate(null);
     try {
-      const res = await fetch("/api/teacher/wards", {
-        method: "POST",
+      const res = await fetch(personal ? "/api/teacher/my-wards" : "/api/teacher/wards", {
+        method: personal && editId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          studentId: student.id,
+          ...(personal ? { ...(editId ? { id: editId } : {}), ...(date ? { date } : {}) } : { studentId: student?.id }),
           // «سورة كاملة» تُحوَّل خادمياً إلى ١ → آخر آية؛ وإلا نطاق من/إلى
           ...(surah !== null && (wholeSurah || (fromAyah && toAyah))
             ? wholeSurah
@@ -108,7 +116,7 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
             : {}),
           review: reviewSegments.length > 0 ? reviewSegments : null,
           note: note.trim(),
-          confirmDuplicate,
+          ...(personal ? {} : { confirmDuplicate }),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -145,8 +153,15 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
       <fieldset className="space-y-2">
         <legend className="flex items-center gap-1.5 text-sm font-semibold text-success">
           <BookIcon size={16} />
-          الحفظ — لـ{student.name}
+          {personal ? "الحفظ" : `الحفظ — لـ${student?.name ?? ""}`}
         </legend>
+
+        {personal && (
+          <label className="block">
+            <span className="text-xs text-muted-foreground">التاريخ (اختياري، الافتراضي اليوم)</span>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={FIELD} />
+          </label>
+        )}
 
         {/* اختيار السورة بالقصيرة أولاً مع بحث — نمط combobox الحقول القائمة */}
         <label className="block">
@@ -260,7 +275,7 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
       {duplicate && (
         <div role="alert" className="space-y-2 rounded-xl border border-accent bg-accent-soft p-3.5">
           <p className="text-sm font-semibold text-accent-ink">
-            سُجِّل ورد لـ{student.name} في هذا اليوم بالفعل{duplicate.summary ? `: ${duplicate.summary}` : ""}
+            سُجِّل ورد لـ{student?.name} في هذا اليوم بالفعل{duplicate.summary ? `: ${duplicate.summary}` : ""}
           </p>
           <p className="text-xs text-muted-foreground">هل تريد تسجيل ورد إضافي مع ذلك؟</p>
           <div className="flex gap-2">
@@ -285,9 +300,11 @@ export function TeacherWardForm({ student, onSaved }: TeacherWardFormProps) {
         disabled={disabled}
         className={`${INK_PRESS} min-h-14 w-full cursor-pointer rounded-xl bg-primary px-3 py-4 text-base font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60`}
       >
-        {busy ? "يُحفظ…" : "اعتماد الورد"}
+        {busy ? "يُحفظ…" : personal ? (editId ? "حفظ التصحيح" : "حفظ وردي") : "اعتماد الورد"}
       </button>
-      <p className="text-center text-xs text-muted-foreground">يُحفظ الورد معتمداً باسمك فوراً.</p>
+      <p className="text-center text-xs text-muted-foreground">
+        {personal ? "يصل وردك لمشرف الحلقة ليتابعه ويعتمده." : "يُحفظ الورد معتمداً باسمك فوراً."}
+      </p>
     </form>
   );
 }

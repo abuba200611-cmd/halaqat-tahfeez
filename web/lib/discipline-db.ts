@@ -1,6 +1,8 @@
 import "server-only";
 
 import { db } from "./db";
+import { supervisorNamesLine } from "./team/supervisor-names";
+import { getHalaqahFeatureConfig, resolveHalaqahFeature } from "./halaqah-access-db";
 import { isFeatureEnabled, getMosque } from "./mosque/db";
 import { hijriMonthRange, monthLabel } from "./hijri";
 import { getMonthActuals, listHalaqahPlans } from "./plan-db";
@@ -59,22 +61,44 @@ export async function setDisciplineConfig(mosqueId: number, config: DisciplineCo
 // ————— بوابة مسارات المعلّم —————
 
 export type DisciplineContext = {
-  mosqueId: number;
+  /** null = حلقة مستقلة بلا جامع (009): الإعداد من halaqah_features.config */
+  mosqueId: number | null;
   config: DisciplineConfig;
+  /** فارغ للحلقة المستقلة */
   mosqueName: string;
 };
 
 /**
  * سياق الانضباط لحلقة (بوابة مسارات المعلّم والولي): الجامع مربوط، والميزة
- * مفعّلة له، والإعدادات محمّلة. null = 404 (غير مربوط أو معطّل).
+ * مفعّلة له، والإعدادات محمّلة. حلقة بلا جامع: الحلّال والإعداد من halaqah_features.
+ * null = 404 (معطّل).
  */
 export async function disciplineContextForHalaqah(halaqahId: number): Promise<DisciplineContext | null> {
   const mosqueId = await getMosqueIdForHalaqah(halaqahId);
-  if (mosqueId === null) return null;
+  if (mosqueId === null) {
+    // 009: حلقة مستقلة — التفعيل من الحلّال (الافتراضي مفعّلة) والإعداد من halaqah_features.config
+    if (!(await resolveHalaqahFeature(halaqahId, "discipline"))) return null;
+    const stored = await getHalaqahFeatureConfig(halaqahId, "discipline");
+    return {
+      mosqueId: null,
+      config: stored === null ? DEFAULT_DISCIPLINE_CONFIG : mergeDisciplineConfig(stored),
+      mosqueName: "",
+    };
+  }
   if (!(await isFeatureEnabled(mosqueId, "discipline"))) return null;
   const [config, mosque] = await Promise.all([getDisciplineConfig(mosqueId), getMosque(mosqueId)]);
   if (!mosque) return null;
   return { mosqueId, config, mosqueName: mosque.name };
+}
+
+/** 404 عند تعطيل الانضباط — نص الجامع للحلقة المربوطة، وللحلقة المستقلة «لهذه الحلقة». */
+export async function disciplineFeatureDisabledResponse(halaqahId: number): Promise<Response> {
+  const mosqueId = await getMosqueIdForHalaqah(halaqahId);
+  const error =
+    mosqueId === null
+      ? "الانضباط والمتابعة غير مفعّل لهذه الحلقة"
+      : "الانضباط والمتابعة غير مفعّل لهذا الجامع";
+  return Response.json({ error }, { status: 404 });
 }
 
 /** طلاب حلقة غير المحذوفين (الفعّال والموقوف معاً — الموقوف يظل بالسجل) */
@@ -579,8 +603,8 @@ export async function listMosqueSheets(mosqueId: number, month: string): Promise
   const rows = await db().sql`
     SELECT h.id AS halaqah_id, h.name AS halaqah_name, sh.month, sh.status, sh.notes,
            sh.submitted_at, sh.reviewed_at,
-           (SELECT t.teacher_name FROM teachers t
-             WHERE t.halaqah_id = h.id AND t.role = 'supervisor' ORDER BY t.id LIMIT 1) AS supervisor_name,
+           (SELECT array_agg(t.teacher_name ORDER BY t.id) FROM teachers t
+             WHERE t.halaqah_id = h.id AND t.role = 'supervisor') AS supervisor_names,
            (SELECT count(*) FROM students s
              WHERE s.teacher_id = h.id AND s.deleted_at IS NULL) AS students_count
     FROM halaqahs h
@@ -596,7 +620,8 @@ export async function listMosqueSheets(mosqueId: number, month: string): Promise
     submittedAt: r.submitted_at ? new Date(r.submitted_at as string).toISOString() : null,
     reviewedAt: r.reviewed_at ? new Date(r.reviewed_at as string).toISOString() : null,
     halaqahName: r.halaqah_name as string,
-    supervisorName: ((r.supervisor_name as string | null) || "") === "" ? null : (r.supervisor_name as string),
+    // 009 (FR-078): كل المشرفين بترتيب المعرّف، لا الأول فقط
+    supervisorName: supervisorNamesLine((r.supervisor_names as string[] | null) ?? []) || null,
     studentsCount: Number(r.students_count ?? 0),
   }));
 }

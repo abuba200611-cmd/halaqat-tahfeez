@@ -1,8 +1,15 @@
 import { clientIp } from "@/lib/client-ip";
 import { checkLoginRateLimit, findTeacherByUsername, recordFailedLoginAttempt } from "@/lib/db";
-import { GOOGLE_ONLY_MESSAGE, hasUsablePassword, setSessionCookie, verifyPassword } from "@/lib/auth";
-import { findParentByEmail, isValidParentEmail, normalizeParentEmail } from "@/lib/parent-db";
-import { setParentSessionCookie } from "@/lib/parent-auth";
+import {
+  GOOGLE_ONLY_MESSAGE,
+  hasUsablePassword,
+  LOGIN_DUMMY_PASSWORD_HASH,
+  setSessionCookie,
+  verifyPassword,
+} from "@/lib/auth";
+import { findParentByIdentifier } from "@/lib/parent-db";
+import { establishParentSessionAfterLogin } from "@/lib/parent-login-session";
+import { isPlaceholderParentEmail, parseLoginIdentifier } from "@/lib/parent-accounts";
 import { findMosqueAdminByUsername } from "@/lib/mosque/db";
 import { setMosqueAdminSessionCookie } from "@/lib/mosque-auth";
 import { recordLogin } from "@/lib/activity";
@@ -48,6 +55,8 @@ export async function POST(request: Request) {
     return rateLimited();
   }
 
+  const teacher = await findTeacherByUsername(identifier);
+
   const fail = async (noAccount = false) => {
     await recordRateLimitHit(idLimitKey, 900);
     await recordFailedLoginAttempt(ip);
@@ -64,7 +73,6 @@ export async function POST(request: Request) {
   };
 
   // ١) المعلّم — بريده في عمود username القديم
-  const teacher = await findTeacherByUsername(identifier);
   if (teacher && verifyPassword(password, teacher.passwordHash)) {
     // حساب موقوف: كلمة المرور صحيحة لكن الدخول ممنوع — رسالة موحّدة مع بقية
     // الفشل حتى لا يكشف هذا المسار وجود الحساب (مسار المعلّم الأصلي وحده
@@ -97,16 +105,16 @@ export async function POST(request: Request) {
     return Response.json({ kind: "mosque_admin", redirect: `/mosque/${mosqueAdmin.mosqueId}` });
   }
 
-  // ٣) ولي الأمر — بريد إلكتروني فقط
-  const email = normalizeParentEmail(identifier);
+  // ٣) ولي الأمر — بريد أو اسم دخول (البريد الوهمي لا يُستخدم للبحث)
+  const parentIdentifier = parseLoginIdentifier(identifier);
+  const placeholderLogin = parentIdentifier?.kind === "email" && isPlaceholderParentEmail(parentIdentifier.value);
   let parentExists = false;
-  if (isValidParentEmail(email)) {
-    const parent = await findParentByEmail(email);
+  if (parentIdentifier && !placeholderLogin) {
+    const parent = await findParentByIdentifier(parentIdentifier);
     parentExists = parent !== null;
     if (parent && verifyPassword(password, parent.passwordHash)) {
-      await setParentSessionCookie(parent.id);
-      await recordLogin({ role: "parent", parentId: parent.id });
-      await logSecurityEvent({ event: "login.success", actorKind: "parent", actorId: parent.id, ip, details: { via: "unified" } });
+      const blocked = await establishParentSessionAfterLogin({ parentId: parent.id, ip, body, via: "unified" });
+      if (blocked) return blocked;
       return Response.json({ kind: "parent", redirect: "/parent" });
     }
   }
@@ -120,5 +128,19 @@ export async function POST(request: Request) {
     );
   }
 
-  return fail(!teacher && !mosqueAdmin && !parentExists);
+  const noAccount =
+    !teacher &&
+    !mosqueAdmin &&
+    parentIdentifier?.kind === "email" &&
+    !placeholderLogin &&
+    !parentExists;
+  if (
+    !noAccount &&
+    parentIdentifier?.kind === "username" &&
+    !placeholderLogin &&
+    !parentExists
+  ) {
+    verifyPassword(password, LOGIN_DUMMY_PASSWORD_HASH);
+  }
+  return fail(noAccount);
 }

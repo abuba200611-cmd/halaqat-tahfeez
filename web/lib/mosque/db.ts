@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import { isMissingSchemaError } from "@/lib/db-missing";
 import { toLatinDigits } from "@/lib/latin-input";
 import { ensureMosqueAdminIdentity, syncMosqueAdminUserHandle } from "@/lib/identity";
 import { FEATURES, type Feature } from "./features";
@@ -96,9 +97,27 @@ export async function attachHalaqahToMosque(
   mosqueId: number,
   halaqahId: number,
 ): Promise<"linked" | "already" | "conflict" | "missing"> {
-  const updated = await db().sql`
-    UPDATE halaqahs SET mosque_id = ${mosqueId} WHERE id = ${halaqahId} AND mosque_id IS NULL RETURNING id
-  `;
+  // 009 (D4): تُضبط standalone_origin ذرّياً مع الربط: true فقط إن كان للحلقة نشاط سابق (أوراد، صلاحيات،
+  // ميزات، أحداث فريق، أوراد شخصية) — الحلقة الجديدة بلا نشاط تبقى false كحلقة جامع أصلية. إن لم يُطبَّق
+  // المايقريشن بعد (42703) نرجع للجملة القديمة بلا العلامة فلا يتعطل الانضمام لجامع.
+  let updated: Record<string, unknown>[];
+  try {
+    updated = (await db().sql`
+      UPDATE halaqahs SET mosque_id = ${mosqueId}, standalone_origin = (
+        EXISTS (SELECT 1 FROM ward_logs WHERE teacher_id = ${halaqahId})
+        OR EXISTS (SELECT 1 FROM halaqah_permission_grants WHERE halaqah_id = ${halaqahId})
+        OR EXISTS (SELECT 1 FROM halaqah_features WHERE halaqah_id = ${halaqahId})
+        OR EXISTS (SELECT 1 FROM halaqah_team_events WHERE halaqah_id = ${halaqahId})
+        OR EXISTS (SELECT 1 FROM teacher_ward_logs WHERE halaqah_id = ${halaqahId})
+      )
+      WHERE id = ${halaqahId} AND mosque_id IS NULL RETURNING id
+    `) as Record<string, unknown>[];
+  } catch (error) {
+    if (!isMissingSchemaError(error)) throw error;
+    updated = (await db().sql`
+      UPDATE halaqahs SET mosque_id = ${mosqueId} WHERE id = ${halaqahId} AND mosque_id IS NULL RETURNING id
+    `) as Record<string, unknown>[];
+  }
   if (updated.length > 0) return "linked";
   const rows = await db().sql`SELECT mosque_id FROM halaqahs WHERE id = ${halaqahId}`;
   if (!rows[0]) return "missing";

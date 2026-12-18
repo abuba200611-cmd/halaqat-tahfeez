@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   logSecurityEvent: vi.fn(),
 }));
 
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => ({
   currentTeacher: mocks.currentTeacher,
   unauthorized: () => Response.json({ error: "يجب تسجيل الدخول أولاً" }, { status: 401 }),

@@ -32,10 +32,12 @@ export function ParentAuthForm({
   const [error, setError] = useState<string | null>(null);
   const [noAccount, setNoAccount] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  // 009: حساب أنشأه المشرف يطلب الإقرار عند أول دخول (409 consent_required) ثم يُعاد الطلب
+  const [consentNeeded, setConsentNeeded] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (mode === "register" && !privacyConsent) {
+    if ((mode === "register" || consentNeeded) && !privacyConsent) {
       setError(PRIVACY_CONSENT_REQUIRED_MESSAGE);
       return;
     }
@@ -46,9 +48,18 @@ export function ParentAuthForm({
       const res = await fetch(mode === "login" ? "/api/parent-auth/login" : "/api/parent-auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "login" ? { email, password } : { name, email, password, privacyConsent }),
+        body: JSON.stringify(
+          mode === "login"
+            ? { identifier: email, password, ...(consentNeeded ? { privacyConsent } : {}) }
+            : { name, email, password, privacyConsent },
+        ),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; parent?: ParentSession; code?: string };
+      if (res.status === 409 && data.code === "consent_required") {
+        setConsentNeeded(true);
+        setError(data.error ?? PRIVACY_CONSENT_REQUIRED_MESSAGE);
+        return;
+      }
       if (!res.ok || !data.parent) {
         setError(data.error ?? "تعذّر إكمال الطلب");
         setNoAccount(data.code === "no_account");
@@ -78,6 +89,7 @@ export function ParentAuthForm({
             onClick={() => {
               setMode(m);
               setError(null);
+              setConsentNeeded(false);
             }}
             className={`min-h-11 flex-1 cursor-pointer rounded-lg transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               mode === m ? "bg-surface text-accent-ink shadow-sm" : "text-muted-foreground"
@@ -95,10 +107,10 @@ export function ParentAuthForm({
         </label>
       )}
       <label className={label}>
-        البريد الإلكتروني
+        {mode === "login" ? "البريد الإلكتروني أو اسم الدخول" : "البريد الإلكتروني"}
         <input
-          type="email"
-          autoComplete="email"
+          type={mode === "login" ? "text" : "email"}
+          autoComplete={mode === "login" ? "username" : "email"}
           value={email}
           onChange={(e) => setEmail(emailHint.clean(e.target.value))}
           required
@@ -122,7 +134,9 @@ export function ParentAuthForm({
         <PasswordHint value={password} tone="onLight" />
       </label>
 
-      {mode === "register" && <PrivacyConsentField tone="onLight" checked={privacyConsent} onChange={setPrivacyConsent} />}
+      {(mode === "register" || consentNeeded) && (
+        <PrivacyConsentField tone="onLight" checked={privacyConsent} onChange={setPrivacyConsent} />
+      )}
 
       {error && (
         <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm leading-relaxed text-destructive">

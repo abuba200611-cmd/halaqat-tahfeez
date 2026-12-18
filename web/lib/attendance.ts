@@ -41,6 +41,8 @@ export type StoredAttendance = {
   source?: string | null;
   /** آخر تحديث للصفّ (ISO) — يُعرض لتسجيلات الرمز */
   at?: string | null;
+  /** معرّف الطالب العريف الذي سجّل الصفّ (009 US8)؛ null/غائب لغير ذلك */
+  recordedByStudent?: string | null;
 };
 
 export type AttendanceRow = {
@@ -54,7 +56,17 @@ export type AttendanceRow = {
   viaQr?: true;
   /** وقت التسجيل بالرمز (ISO) */
   at?: string;
+  /** سجّله العريف (طالب بصلاحية الحضور) ولم يعدّله المعلّم — وسم «سجّله العريف» (FR-067) */
+  viaArif?: true;
 };
+
+/** وسم الصفّ الذي سجّله العريف في صفحة المعلّم (FR-067) */
+export const ARIF_BADGE_LABEL = "سجّله العريف";
+
+/** هل الصفّ المخزَّن من تسجيل العريف؟ مصدره arif ومعه معرّف العريف (تعديل المعلّم يمسحهما) */
+export function isArifRecorded(row: Pick<StoredAttendance, "source" | "recordedByStudent">): boolean {
+  return row.source === "arif" && typeof row.recordedByStudent === "string" && row.recordedByStudent !== "";
+}
 
 /** يدمج الطلاب مع القرارات المخزَّنة والحضور الضمني: الصفّ المخزَّن يغلب دائماً */
 export function mergeDayAttendance(
@@ -68,6 +80,7 @@ export function mergeDayAttendance(
     const row = storedById.get(s.id);
     if (row) {
       const viaQr = row.source === "qr" && row.status === "present";
+      const viaArif = isArifRecorded(row);
       return {
         studentId: s.id,
         name: s.name,
@@ -75,6 +88,7 @@ export function mergeDayAttendance(
         implicit: false,
         note: row.note ?? "",
         ...(viaQr ? { viaQr: true as const, ...(row.at ? { at: row.at } : {}) } : {}),
+        ...(viaArif ? { viaArif: true as const } : {}),
       };
     }
     if (withWard.has(s.id)) return { studentId: s.id, name: s.name, status: "present", implicit: true, note: "" };

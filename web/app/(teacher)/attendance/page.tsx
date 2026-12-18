@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { EmptyState, INK_PRESS, Pill, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
 import { Button } from "@/components/ui";
+import { FeatureGate } from "@/components/features/feature-gate";
 import { QrCheckinPanel } from "@/components/qr-checkin-panel";
 import {
+  ARIF_BADGE_LABEL,
   ATTENDANCE_LABEL,
   ATTENDANCE_NOTE_MAX,
   ATTENDANCE_STATUSES,
@@ -159,18 +161,20 @@ export default function AttendancePage() {
             className="tabular min-h-11 rounded-xl border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
           {qrEnabled && date === today && (
-            <button
-              type="button"
-              onClick={() => setQrOpen((v) => !v)}
-              aria-pressed={qrOpen}
-              className={`${INK_PRESS} min-h-11 cursor-pointer rounded-xl border px-4 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                qrOpen
-                  ? "border-accent bg-accent-soft text-accent-ink"
-                  : "border-border bg-surface text-foreground hover:bg-muted"
-              }`}
-            >
-              حضور بالرمز
-            </button>
+            <FeatureGate feature="qr_attendance">
+              <button
+                type="button"
+                onClick={() => setQrOpen((v) => !v)}
+                aria-pressed={qrOpen}
+                className={`${INK_PRESS} min-h-11 cursor-pointer rounded-xl border px-4 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  qrOpen
+                    ? "border-accent bg-accent-soft text-accent-ink"
+                    : "border-border bg-surface text-foreground hover:bg-muted"
+                }`}
+              >
+                حضور بالرمز
+              </button>
+            </FeatureGate>
           )}
           <Button onClick={markAll} disabled={loading || rows.length === 0} className="min-h-11 rounded-xl px-4">
             تحديد الكل حاضر
@@ -178,7 +182,11 @@ export default function AttendancePage() {
         </div>
       </header>
 
-      {qrLive && <QrCheckinPanel rows={rows} onClose={() => setQrOpen(false)} />}
+      {qrLive && (
+        <FeatureGate feature="qr_attendance">
+          <QrCheckinPanel rows={rows} onClose={() => setQrOpen(false)} />
+        </FeatureGate>
+      )}
 
       {error && (
         <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
@@ -262,6 +270,7 @@ function AttendanceItem({
           {row.implicit && <span className="mt-0.5 block text-[13px] text-muted-foreground">حاضر — أرسل ورده</span>}
         </span>
         {row.viaQr && <Pill tone="ok">سجّل بالرمز</Pill>}
+        {row.viaArif && <Pill>{ARIF_BADGE_LABEL}</Pill>}
       </div>
       <div className="grid grid-cols-4 gap-2">
         {ATTENDANCE_STATUSES.map((s) => (

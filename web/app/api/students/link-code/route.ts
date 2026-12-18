@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { createStudentGoogleLinkToken } from "@/lib/db";
 import { guardImpersonation } from "@/lib/dev-impersonation";
 import { canIssueLinkCode, getStudentLoginState } from "@/lib/student-login-state-db";
@@ -13,9 +14,8 @@ import { canIssueLinkCode, getStudentLoginState } from "@/lib/student-login-stat
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "تعيين حساب الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "accounts.student_link_code", "تعيين حساب الطالب متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
 
   // إصدار رمز ربط = منح طريقة دخول للطالب — ممنوع أثناء «عرض كـ»
   const impBlocked = await guardImpersonation();

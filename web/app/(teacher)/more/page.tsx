@@ -4,6 +4,7 @@ import { teacherBadge, teacherIcon } from "@/components/teacher-nav-ui";
 import { currentTeacher } from "@/lib/auth";
 import { getHalaqahStage } from "@/lib/halaqah-stage-db";
 import { findHalaqahMosque } from "@/lib/mosque/db";
+import { loadTeacherAccess } from "@/lib/team/authz";
 import { MORE_GROUPS, QUEUE_ROUTE_READY, type TeacherNavCtx } from "@/lib/teacher-nav";
 
 export const metadata: Metadata = { title: "المزيد — المعلم" };
@@ -17,7 +18,17 @@ export default async function TeacherMorePage() {
   const [stage, mosque] = teacher
     ? await Promise.all([getHalaqahStage(teacher.halaqahId), findHalaqahMosque(teacher.halaqahId)])
     : [null, null];
-  const ctx: TeacherNavCtx = { stage, hasMosque: mosque !== null, queueReady: QUEUE_ROUTE_READY };
+  // 009: الميزة المعطّلة أو الممنوعة تختفي من «المزيد»؛ فشل التحميل = بلا تصفية (كما اليوم)
+  const access = teacher ? await loadTeacherAccess(teacher).catch(() => null) : null;
+  const ctx: TeacherNavCtx = {
+    stage,
+    hasMosque: mosque !== null,
+    queueReady: QUEUE_ROUTE_READY,
+    access:
+      teacher && access?.scoped
+        ? { permissionScoped: true, role: teacher.role, features: access.features, permissions: access.permissions }
+        : null,
+  };
 
   // قاعدة المالك: لا ظهور للاختبارات في قوائم المعلّم — نرشّح مسارها من العرض هنا فقط
   const groups = MORE_GROUPS(ctx)

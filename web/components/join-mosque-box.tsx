@@ -12,12 +12,37 @@ const INPUT =
   "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const LABEL = "block text-[13px] font-medium text-foreground";
 
+/**
+ * توضيح أثر الانضمام (009 US6، FR-047–049، FR-079): يُعرض قبل التأكيد وفي قسم «الانضمام لجامع».
+ * نص ثابت بلا بيانات؛ يصلح لأي حلقة تنضمّ لأول مرة.
+ */
+export const JOIN_EFFECT_NOTES: readonly string[] = [
+  "يرى مدير الجامع إحصائيات حلقتك (عدد الطلاب النشطين والمحفوظ والإتقان) وقائمة طلابك بأسمائهم.",
+  "يتولّى الجامع تفعيل المميزات من إعداداته، وتختفي شاشة «مميزات حلقتي».",
+  "لا يُحذف شيء: بياناتك وإعدادات مميزاتك تبقى محفوظة.",
+  "يبقى فريقك كما هو: المشرفون والمعلّمون بصلاحياتهم، والعرفاء، وأوراد المعلّمين الشخصية، ولك أن تواصل منح الصلاحيات وتعديلها من «فريق الحلقة».",
+  "لا يتغيّر شيء في حلقات الجامع الأخرى.",
+];
+
+export function JoinEffectNotes() {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-foreground">ماذا يتغيّر بعد الانضمام؟</p>
+      <ul className="list-disc space-y-1 ps-5 text-sm leading-relaxed text-muted-foreground">
+        {JOIN_EFFECT_NOTES.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 type Current = { role: "supervisor" | "assistant"; mosque: { name: string; city: string } | null };
 
 /**
  * «الانضمام لجامع» — يلصق المعلّم رابط الانضمام كاملاً أو رمزه، فنستخرج الرمز
  * بالعميل ونفتح صفحة /join-mosque القائمة (معاينة + زر «انضم»). المشرف فقط
- * ينضم؛ المساعد يرى جامع الحلقة إن وُجد.
+ * ينضم؛ المعلّم يرى جامع الحلقة إن وُجد.
  */
 export function JoinMosqueBox() {
   const router = useRouter();
@@ -67,6 +92,7 @@ export function JoinMosqueBox() {
               className={`${INPUT} mt-1 text-start`}
             />
           </label>
+          <JoinEffectNotes />
           <p className="text-[13px] text-muted-foreground">
             اطلب رابط الانضمام من مدير الجامع (من لوحة الجامع ← رابط انضمام المعلّمين) والصقه هنا
           </p>

@@ -4,10 +4,27 @@ const authMocks = vi.hoisted(() => ({
   currentTeacher: vi.fn(),
   unauthorized: vi.fn(() => Response.json({ error: "x" }, { status: 401 })),
 }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => authMocks);
+
+const disciplineDisabled = vi.hoisted(() => {
+  const mosqueIdByHalaqah = new Map<number, number | null>();
+  return {
+    mosqueIdByHalaqah,
+    featureDisabledResponse: vi.fn(async (halaqahId: number) => {
+      const mosqueId = mosqueIdByHalaqah.has(halaqahId) ? mosqueIdByHalaqah.get(halaqahId)! : 5;
+      const error =
+        mosqueId === null
+          ? "الانضباط والمتابعة غير مفعّل لهذه الحلقة"
+          : "الانضباط والمتابعة غير مفعّل لهذا الجامع";
+      return Response.json({ error }, { status: 404 });
+    }),
+  };
+});
 
 const dbMocks = vi.hoisted(() => ({
   disciplineContextForHalaqah: vi.fn(),
+  disciplineFeatureDisabledResponse: disciplineDisabled.featureDisabledResponse,
   getMonthlySheetData: vi.fn(),
   submitSheet: vi.fn(async () => undefined),
   reopenSheet: vi.fn(),
@@ -37,6 +54,7 @@ const post = (body: unknown) =>
 describe("GET /api/discipline/sheet — كشف المتابعة", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    disciplineDisabled.mosqueIdByHalaqah.clear();
     authMocks.currentTeacher.mockResolvedValue(teacher);
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(ctx);
     dbMocks.getMonthlySheetData.mockResolvedValue({ month: "1448-04", students: [], status: "draft" });
@@ -50,9 +68,21 @@ describe("GET /api/discipline/sheet — كشف المتابعة", () => {
     expect(dbMocks.getMonthlySheetData).not.toHaveBeenCalled();
   });
 
-  it("الميزة معطّلة: 404", async () => {
+  it("الميزة معطّلة لحلقة جامع: 404 برسالة الجامع", async () => {
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
-    expect((await GET(new Request("http://localhost/api/discipline/sheet?month=1448-04"))).status).toBe(404);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, 5);
+    const res = await GET(new Request("http://localhost/api/discipline/sheet?month=1448-04"));
+    expect(res.status).toBe(404);
+    expect(dbMocks.disciplineFeatureDisabledResponse).toHaveBeenCalledWith(3);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذا الجامع");
+  });
+
+  it("الميزة معطّلة لحلقة مستقلة: 404 برسالة الحلقة", async () => {
+    dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, null);
+    const res = await GET(new Request("http://localhost/api/discipline/sheet?month=1448-04"));
+    expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذه الحلقة");
   });
 
   it("الحساب لحلقة الجلسة لا لغيرها", async () => {
@@ -65,6 +95,7 @@ describe("GET /api/discipline/sheet — كشف المتابعة", () => {
 describe("POST /api/discipline/sheet — التسليم", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    disciplineDisabled.mosqueIdByHalaqah.clear();
     authMocks.currentTeacher.mockResolvedValue(teacher);
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(ctx);
   });
@@ -87,8 +118,13 @@ describe("POST /api/discipline/sheet — التسليم", () => {
     expect(dbMocks.submitSheet).not.toHaveBeenCalled();
   });
 
-  it("الميزة معطّلة: 404", async () => {
+  it("الميزة معطّلة: 404 عبر disciplineFeatureDisabledResponse ولا كتابة", async () => {
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
-    expect((await POST(post({ month: "1448-04", action: "submit" }))).status).toBe(404);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, null);
+    const res = await POST(post({ month: "1448-04", action: "submit" }));
+    expect(res.status).toBe(404);
+    expect(dbMocks.disciplineFeatureDisabledResponse).toHaveBeenCalledWith(3);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذه الحلقة");
+    expect(dbMocks.submitSheet).not.toHaveBeenCalled();
   });
 });

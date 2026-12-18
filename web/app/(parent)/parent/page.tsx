@@ -32,6 +32,8 @@ type ChildDetail = {
   child: { name: string; halaqahName: string };
   summary: ParentChildSummary;
   reviewTrackConfig?: ReviewTrackConfig;
+  /** 009: غياب الحقل = ظاهرة (حلقة الجامع كما اليوم) */
+  features?: { juz_progress?: boolean };
 };
 
 /** ألوان رقاقة حالة الورد بالرموز فقط (محلية: STATUS_STYLE المشتركة فيها لون ثابت) */
@@ -306,14 +308,16 @@ function ChildPanel({ child }: { child: Child }) {
         <ChildCharts summary={summary} attendance={attendance} />
       </section>
 
-      <JuzProgressCard
-        progress={summary.juzProgress}
-        footer={
-          summary.lastHifz && (
-            <p>آخر ما وصل إليه: سورة {summary.lastHifz.surah} (صفحة {summary.lastHifz.page})</p>
-          )
-        }
-      />
+      {detail.features?.juz_progress !== false && (
+        <JuzProgressCard
+          progress={summary.juzProgress}
+          footer={
+            summary.lastHifz && (
+              <p>آخر ما وصل إليه: سورة {summary.lastHifz.surah} (صفحة {summary.lastHifz.page})</p>
+            )
+          }
+        />
+      )}
 
       {detail.reviewTrackConfig?.enabled !== false && (
         <ReviewTrackCountsCard

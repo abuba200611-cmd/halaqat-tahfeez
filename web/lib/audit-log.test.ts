@@ -75,3 +75,26 @@ describe("audit-log entry", () => {
     }
   });
 });
+
+describe("أحداث الأمان الجديدة 009 (T023)", () => {
+  it.each([
+    "team.permission_change",
+    "team.supervisor_promote",
+    "team.supervisor_demote",
+    "halaqah.feature_change",
+    "account.parent_create",
+    "account.parent_reset",
+    "account.parent_link",
+    "account.student_create",
+    "registration.decision",
+  ] as const)("%s ببادئة security. وبلا مفاتيح حسّاسة", (event) => {
+    const entry = buildSecurityAuditEntry({
+      event,
+      actorKind: "teacher",
+      actorId: 4,
+      details: { permissionKey: "wards.review", granted: true, password: "x" },
+    });
+    expect(entry.action).toBe(`security.${event}`);
+    expect(entry.details).toEqual({ permissionKey: "wards.review", granted: true });
+  });
+});

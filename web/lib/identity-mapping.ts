@@ -111,14 +111,20 @@ export function mapTeacherIdentity(row: {
   };
 }
 
-/** ولي أمر → مستخدم ببريده + عضوية parent (بلا طالب محدَّد: الأبناء يقرأون من parent_children مباشرة) */
-export function mapParentIdentity(row: { id: number; email: string; name: string }): IdentityMapping {
-  const email = normalizeIdentityEmail(row.email) ?? `parent:${row.id}`;
+/**
+ * ولي أمر → مستخدم ببريده + عضوية parent (بلا طالب محدَّد: الأبناء يقرأون من parent_children مباشرة).
+ * 009: ولي بلا بريد حقيقي (`email: null`) ⇒ users.email = NULL ومقبض `parent:<id>` يحمل الفرادة.
+ */
+export function mapParentIdentity(row: { id: number; email: string | null; name: string }): IdentityMapping {
+  const normalized = normalizeIdentityEmail(row.email);
+  const handle = `parent:${row.id}`;
+  // السلوك القديم محفوظ: بريد فارغ سهواً (لا null صريح) يسقط للمقبض في خانة البريد
+  const email = row.email === null ? null : (normalized ?? handle);
   return {
     user: {
-      displayName: firstNonEmpty(row.name) ?? email,
+      displayName: firstNonEmpty(row.name) ?? email ?? handle,
       email,
-      username: null,
+      username: row.email === null ? handle : null,
     },
     membership: {
       role: "parent",

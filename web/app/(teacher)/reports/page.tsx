@@ -28,11 +28,14 @@ function monthLabel(key: string): string {
 export default function ReportsPage() {
   const [months, setMonths] = useState<MonthlyReport[] | null>(null);
   const [loading, setLoading] = useState(true);
+  // 009: الميزة معطّلة من «مميزات حلقتي» (الخادم يرد 403)
+  const [disabled, setDisabled] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/reports/monthly");
-      if (res.ok) {
+      if (res.status === 403) setDisabled(true);
+      else if (res.ok) {
         const data = (await res.json()) as { months?: MonthlyReport[] };
         setMonths(data.months ?? []);
       }
@@ -54,7 +57,9 @@ export default function ReportsPage() {
         </p>
       </header>
 
-      {loading || !months ? (
+      {disabled ? (
+        <EmptyState title="تقرير الحلقة مُعطَّل من مميزات الحلقة." />
+      ) : loading || !months ? (
         <div className="space-y-3" aria-busy="true" aria-label="جارٍ التحميل">
           <Skeleton className="h-16" />
           <Skeleton className="h-40" />

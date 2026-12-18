@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { getDayAttendanceData, markAllPresent, setAttendance } from "@/lib/attendance-db";
 import {
   ATTENDANCE_NOTE_MAX,
@@ -50,6 +51,8 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "attendance.record");
+  if (denied) return denied;
 
   // سقف سخيّ: الحفظ التلقائي عند كل ضغطة (٦٠٠/ساعة لكل معلّم) يكبح السبام دون مسّ الاستعمال الشرعي
   if (!(await checkRateLimit(`attendance:${teacher.id}`, 600, 3600))) return rateLimited();
@@ -119,6 +122,8 @@ export async function PUT(request: Request) {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "attendance.record");
+  if (denied) return denied;
   if (!(await checkRateLimit(`attendance:${teacher.id}`, 600, 3600))) return rateLimited();
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

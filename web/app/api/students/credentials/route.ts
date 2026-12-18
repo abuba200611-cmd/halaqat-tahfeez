@@ -1,4 +1,5 @@
 import { errorResponse } from "@/lib/error-response";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { UserError } from "@/lib/user-error";
 import { currentTeacher, hashPassword, unauthorized } from "@/lib/auth";
 import { setStudentCredentials, studentUsernames } from "@/lib/db";
@@ -22,9 +23,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "تعيين حساب الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "accounts.student_credentials", "تعيين حساب الطالب متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
 
   // منح/استبدال دخول طالب = تغيير بيانات دخول — ممنوع أثناء «عرض كـ»
   const impBlocked = await guardImpersonation();

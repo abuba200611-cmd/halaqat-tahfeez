@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "./db";
+import { isMissingSchemaError } from "./db-missing";
 import { deleteLoginSource, moveLoginSource, readLoginSourceInfo, type LoginSource } from "./login-source-db";
 import {
   isEligibleTarget,
@@ -216,6 +217,9 @@ export async function unlinkStudentLogin(params: UnlinkParams): Promise<UnlinkRe
        WHERE halaqah_id = $1 AND student_id = ANY($2::text[]) AND used_at IS NULL AND expires_at > now()`;
     await client.query(tokenSql, [halaqahId, ids]);
     await client.query(`DELETE FROM student_push_subscriptions WHERE teacher_id = $1 AND student_id = $2`, [halaqahId, studentId]);
+    // 009 (FR-064): صلاحيات «العريف» لا تنتقل لحساب آخر. داخل الترانزاكشن نفسها ليسقط الدخول والصلاحية معاً؛
+    // SAVEPOINT لأن الجدول قد لا يوجد قبل المايقريشن (غيابه ⇒ لا صلاحيات تُمسح)
+    await clearGrantsInTx(client, halaqahId, studentId);
     // العضويات (memberships) لا تُمسّ: لكل سجل طالب مستخدم موحَّد وعضوية منذ إنشائه، مرتبطان بالسجل لا بالدخول.
     // إنهاء الجلسات (session_version) يكفي، فالتبديل لسجل يحتاج جلسة لمستخدم ذلك السجل نفسه.
 
@@ -272,6 +276,21 @@ export async function unlinkStudentLogin(params: UnlinkParams): Promise<UnlinkRe
   else await deleteLoginSource(halaqahId, studentId);
   if (!committed) throw new Error("unlink: unreachable state");
   return committed;
+}
+
+/** يمسح صفوف صلاحيات الطالب (FR-064) داخل الترانزاكشن الجارية، متسامحاً مع غياب الجدول */
+async function clearGrantsInTx(client: Queryable, halaqahId: number, studentId: string): Promise<void> {
+  await client.query("SAVEPOINT clear_student_grants");
+  try {
+    await client.query(
+      `DELETE FROM halaqah_permission_grants WHERE halaqah_id = $1 AND subject_kind = 'student' AND subject_id = $2`,
+      [halaqahId, studentId],
+    );
+    await client.query("RELEASE SAVEPOINT clear_student_grants");
+  } catch (error) {
+    await client.query("ROLLBACK TO SAVEPOINT clear_student_grants");
+    if (!isMissingSchemaError(error)) throw error;
+  }
 }
 
 async function moveActivity(

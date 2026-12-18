@@ -23,6 +23,8 @@ import { Button } from "@/components/ui";
 import { BrandLockup } from "@/components/brand";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { EyeIcon, EyeOffIcon, UserIcon } from "@/components/icons";
+import { PrivacyConsentField } from "@/components/privacy-consent-field";
+import { PRIVACY_CONSENT_REQUIRED_MESSAGE } from "@/lib/privacy-consent-shared";
 
 /*
   M5 — صفحة الدخول الموحّدة لمنصة «أثر»: نموذج واحد يجرّب المُصدِّقات
@@ -55,6 +57,8 @@ function UnifiedLoginForm() {
   const [noAccount, setNoAccount] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [consentNeeded, setConsentNeeded] = useState(false);
 
   useEffect(() => {
     if (error) window.history.replaceState(null, "", "/login");
@@ -62,6 +66,10 @@ function UnifiedLoginForm() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (consentNeeded && !privacyConsent) {
+      setError(PRIVACY_CONSENT_REQUIRED_MESSAGE);
+      return;
+    }
     setBusy(true);
     setError(null);
     setNoAccount(false);
@@ -69,7 +77,7 @@ function UnifiedLoginForm() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier, password, ...(consentNeeded ? { privacyConsent } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         kind?: string;
@@ -77,6 +85,11 @@ function UnifiedLoginForm() {
         error?: string;
         code?: string;
       };
+      if (res.status === 409 && data.code === "consent_required") {
+        setConsentNeeded(true);
+        setError(data.error ?? PRIVACY_CONSENT_REQUIRED_MESSAGE);
+        return;
+      }
       if (!res.ok || !data.kind) {
         setError(data.error ?? "تعذّر تسجيل الدخول");
         setNoAccount(data.code === "no_account");
@@ -139,6 +152,10 @@ function UnifiedLoginForm() {
             </div>
             <PasswordHint value={password} />
           </label>
+
+          {consentNeeded && (
+            <PrivacyConsentField tone="onLight" checked={privacyConsent} onChange={setPrivacyConsent} />
+          )}
 
           {error && (
             <p role="alert" className={authError}>

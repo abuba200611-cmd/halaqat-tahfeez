@@ -15,6 +15,8 @@ import { longestMatch, normalizePath } from "./nav-path";
 export type StudentNavCtx = {
   stage: HalaqahStage | null;
   classmatesEnabled: boolean;
+  /** 009 US8: الطالب «عريف» ممنوح attendance.record الآن — يظهر قسم «حضور الحلقة» له فقط (الدستور VII) */
+  arifAttendance?: boolean;
 };
 
 /** مفاتيح الأيقونات — تربطها الواجهة بـcomponents/icons */
@@ -58,6 +60,9 @@ export type PrimaryItem = {
  * وتُنشأ في T105؛ هذا الملف يعرّف المسار فقط.
  */
 export const STUDENT_MORE_HREF = "/student/more";
+
+/** صفحة تسجيل العريف للحضور (009 US8): تظهر لمن مُنح الصلاحية فقط */
+export const STUDENT_ARIF_HREF = "/student/arif";
 
 /**
  * العناصر بترتيبها الثابت.
@@ -119,7 +124,7 @@ export type MoreItem = {
 
 /**
  * عناصر «المزيد» بالترتيب: الرسائل · (تلاواتي للطفل) · زملائي (إن فُعّل) · التحضير ·
- * المساعدة · اقتراح/بلاغ · الإعدادات (آخراً دائماً).
+ * (حضور الحلقة للعريف) · المساعدة · اقتراح/بلاغ · الإعدادات (آخراً دائماً).
  */
 export function moreItems(ctx: StudentNavCtx): MoreItem[] {
   const items: MoreItem[] = [
@@ -131,8 +136,11 @@ export function moreItems(ctx: StudentNavCtx): MoreItem[] {
   if (ctx.classmatesEnabled) {
     items.push({ href: "/student/classmates", label: "زملائي في الحلقة", desc: "أسماء طلاب حلقتك", icon: "users" });
   }
+  items.push({ href: "/student/checkin", label: "التحضير", desc: "سجّل حضورك في الحلقة", icon: "check" });
+  if (ctx.arifAttendance === true) {
+    items.push({ href: STUDENT_ARIF_HREF, label: "حضور الحلقة", desc: "سجّل حضور زملائك اليوم", icon: "check" });
+  }
   items.push(
-    { href: "/student/checkin", label: "التحضير", desc: "سجّل حضورك في الحلقة", icon: "check" },
     { href: "/student/help", label: "كيف أستخدم المنصة؟", desc: "دليل مهامك خطوة بخطوة", icon: "help" },
     { href: "/student/suggest", label: "اقتراح / بلاغ", desc: "شاركنا رأيك أو بلاغك", icon: "message" },
     { href: "/student/settings", label: "الإعدادات", desc: "التذكير اليومي وحسابك", icon: "settings" },
@@ -185,6 +193,7 @@ const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
   { prefix: "/student/messages", title: "الرسائل", desc: "محادثاتك مع معلّمك" },
   { prefix: "/student/classmates", title: "زملائي في الحلقة", desc: "أسماء طلاب حلقتك" },
   { prefix: "/student/checkin", title: "التحضير", desc: "سجّل حضورك في الحلقة" },
+  { prefix: "/student/arif", title: "حضور الحلقة", desc: "سجّل حضور زملائك اليوم" },
   { prefix: "/student/help", title: "كيف أستخدم المنصة؟", desc: "دليل مهامك خطوة بخطوة" },
   { prefix: "/student/suggest", title: "اقتراح / بلاغ", desc: "شاركنا رأيك أو بلاغك" },
   { prefix: "/student/settings", title: "الإعدادات", desc: "التذكير اليومي وحسابك" },

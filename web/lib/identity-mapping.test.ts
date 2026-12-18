@@ -92,6 +92,24 @@ describe("mapParentIdentity — دمج معلّم+ولي ببريد واحد", (
   });
 });
 
+describe("mapParentIdentity — ولي بلا بريد (009)", () => {
+  it("email: null ⇒ users.email = NULL ومقبض parent:<id> للفرادة", () => {
+    const { user, membership } = mapParentIdentity({ id: 9, email: null, name: "أبو طالب أ" });
+    expect(user).toEqual({ displayName: "أبو طالب أ", email: null, username: "parent:9" });
+    expect(membership.legacyKind).toBe("parent");
+    expect(membership.legacyId).toBe("9");
+  });
+
+  it("اسم فارغ بلا بريد ⇒ العرض يسقط للمقبض", () => {
+    expect(mapParentIdentity({ id: 9, email: null, name: " " }).user.displayName).toBe("parent:9");
+  });
+
+  it("بريد حقيقي يبقى كما كان (انحدار)", () => {
+    const { user } = mapParentIdentity({ id: 3, email: "P@X.com", name: "أم" });
+    expect(user).toEqual({ displayName: "أم", email: "p@x.com", username: null });
+  });
+});
+
 describe("mapMosqueAdminIdentity", () => {
   it("اسم المستخدم مقبضٌ (ليس بريداً) والعضوية مربوطة بالجامع", () => {
     const { user, membership } = mapMosqueAdminIdentity({ id: 4, mosqueId: 11, username: "Admin.Noor" });

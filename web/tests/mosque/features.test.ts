@@ -31,6 +31,12 @@ describe("سجل المزايا", () => {
     expect(feature?.defaultEnabled).toBe(false);
   });
 
+  it("009: قائمة الجامع ثابتة 28 مدخلاً، والفارس (مستقلة فقط) لا يظهر فيها", () => {
+    expect(FEATURES).toHaveLength(28);
+    expect(getFeature("knights")).toBeUndefined();
+    expect(FEATURES.some((feature) => feature.key === "knights")).toBe(false);
+  });
+
   it("مفتاح غير معروف يعطي undefined", () => {
     expect(getFeature("does_not_exist")).toBeUndefined();
   });

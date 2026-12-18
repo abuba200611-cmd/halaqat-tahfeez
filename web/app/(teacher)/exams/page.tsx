@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/ui";
 import { useStudents } from "@/lib/store";
 import { useTeacherNav } from "@/components/teacher-nav-context";
+import { HalaqahExams, type HalaqahExamsData } from "@/components/standalone/halaqah-exams";
 import { NOMINATION_STATUS_LABELS, juzRangeLabel, type NominationStatus } from "@/lib/mosque/exams";
 
 /*
@@ -34,12 +35,32 @@ type ScoringSession = {
   committee: { kind: string; id: number; name: string }[];
 };
 
-type ExamsData = { types: ExamType[]; nominations: Nomination[]; sessions: ScoringSession[] } | null;
+type MosqueExamsData = { types: ExamType[]; nominations: Nomination[]; sessions: ScoringSession[] };
+type ExamsData = (MosqueExamsData & { mode?: undefined }) | (HalaqahExamsData & { mode: "halaqah" }) | null;
+type LegacyCertificate = { id: number; holderName: string; title: string; issuedAt: string };
 
 export default function TeacherExamsPage() {
   const { students, loading: studentsLoading } = useStudents();
   const { hasMosque } = useTeacherNav();
   const [data, setData] = useState<{ key: string; data: ExamsData; status: number } | null>(null);
+  const [legacyCerts, setLegacyCerts] = useState<LegacyCertificate[]>([]);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!hasMosque) return;
+    let cancelled = false;
+    fetch("/api/halaqah-certificates")
+      .then(async (res) => ({ ok: res.ok, body: res.ok ? await res.json() : null }))
+      .then((outcome) => {
+        if (!cancelled && outcome.ok) setLegacyCerts((outcome.body?.certificates as LegacyCertificate[] | undefined) ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setLegacyCerts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasMosque, version]);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,18 +75,47 @@ export default function TeacherExamsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [version]);
 
   if (data === null || studentsLoading) return <Empty title="جارٍ التحميل…" />;
 
-  if (data.status === 404) {
+  // حلقة مستقلة: الميزة مطفأة من «مميزات حلقتي» (403 FEATURE_DISABLED)
+  if (data.status === 403 && !hasMosque) {
     return (
       <Empty
-        title={hasMosque ? "الاختبارات غير مفعّلة لجامع حلقتك." : "الاختبارات غير متاحة لحلقتك حالياً."}
+        title="الاختبارات غير مفعّلة لحلقتك — فعّلها من «مميزات حلقتي»."
+        action={
+          <Link href="/features" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline">
+            مميزات حلقتي
+          </Link>
+        }
       />
     );
   }
+
+  if (data.status === 404) {
+    if (hasMosque) {
+      return (
+        <div className="space-y-5">
+          <Empty title="الاختبارات غير مفعّلة لجامع حلقتك." />
+          {legacyCerts.length > 0 && <LegacyHalaqahCertificatesCard certificates={legacyCerts} />}
+        </div>
+      );
+    }
+    return <Empty title="الاختبارات غير متاحة لحلقتك حالياً." />;
+  }
   if (!data.data) return <Empty title="تعذّر تحميل البيانات." />;
+
+  if (data.data.mode === "halaqah") {
+    return (
+      <HalaqahExams
+        data={data.data}
+        students={students.filter((s) => s.active)}
+        onChanged={() => setVersion((v) => v + 1)}
+      />
+    );
+  }
+  const mosque = data.data;
 
   return (
     <div className="space-y-5">
@@ -74,17 +124,17 @@ export default function TeacherExamsPage() {
         <p className="text-sm text-stone-500">رشّح طلابك لاختبارات جامعك، وقيّم جلساتك كممتحن.</p>
       </header>
 
-      <NominateCard types={data.data.types} students={students.filter((s) => s.active)} />
+      <NominateCard types={mosque.types} students={students.filter((s) => s.active)} />
 
-      <SessionsCard sessions={data.data.sessions} />
+      <SessionsCard sessions={mosque.sessions} />
 
       <Card className="p-4">
         <h2 className="mb-3 font-semibold text-stone-800">ترشيحاتي</h2>
-        {data.data.nominations.length === 0 ? (
+        {mosque.nominations.length === 0 ? (
           <p className="text-sm text-stone-500">لا ترشيحات بعد — ابدأ بترشيح طالب من الأعلى.</p>
         ) : (
           <ul className="divide-y divide-stone-100">
-            {data.data.nominations.map((nomination) => (
+            {mosque.nominations.map((nomination) => (
               <li key={nomination.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <span className="text-sm text-stone-700">
                   <span className="font-semibold">{nomination.studentName}</span>
@@ -100,7 +150,37 @@ export default function TeacherExamsPage() {
           </ul>
         )}
       </Card>
+
+      {hasMosque && legacyCerts.length > 0 && <LegacyHalaqahCertificatesCard certificates={legacyCerts} />}
     </div>
+  );
+}
+
+function LegacyHalaqahCertificatesCard({ certificates }: { certificates: LegacyCertificate[] }) {
+  return (
+    <Card className="p-4">
+      <h2 className="mb-3 font-semibold text-stone-800">شهادات الحلقة السابقة</h2>
+      <p className="mb-3 text-xs text-stone-500">شهادات صُدرت قبل انضمام الحلقة للجامع — للطباعة والاحتفاظ فقط.</p>
+      <ul className="divide-y divide-stone-100">
+        {certificates.map((certificate) => (
+          <li key={certificate.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <span className="text-sm text-stone-700">
+              <span className="font-semibold">{certificate.holderName}</span>
+              <span className="mx-1 text-stone-400">•</span>
+              {certificate.title}
+              <span className="mx-1 text-stone-400">•</span>
+              <span className="tabular text-xs text-stone-500">{certificate.issuedAt}</span>
+            </span>
+            <Link
+              href={`/exams/certificates/${certificate.id}/print`}
+              className="inline-flex min-h-11 items-center rounded-xl border border-stone-200 px-3 text-xs font-semibold text-accent-ink hover:bg-stone-50"
+            >
+              طباعة
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
