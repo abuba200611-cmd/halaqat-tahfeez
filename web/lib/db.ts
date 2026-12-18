@@ -2285,7 +2285,7 @@ export async function listHalaqahTeachers(
   `;
   return rows.map((r) => ({
     id: r.id as number,
-    teacherName: (r.teacher_name as string) || (r.username as string),
+    teacherName: (r.teacher_name as string) || "معلّم",
     username: r.username as string,
     role: (r.role as TeacherRole) ?? "assistant",
     deactivatedAt: (r.deactivated_at as string | null) ?? null,

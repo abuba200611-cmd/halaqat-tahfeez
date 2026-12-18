@@ -16,10 +16,22 @@ import { teamErrorMessage } from "@/lib/team/ui-messages";
 type TeamMember = {
   id: number;
   teacherName: string;
-  username: string;
+  /** للمشرف فقط — المساعد لا يستلم الحقل من الخادم */
+  username?: string;
   role: "supervisor" | "assistant";
   deactivatedAt: string | null;
 };
+
+function memberDisplayName(member: TeamMember) {
+  return member.teacherName || member.username || "معلّم";
+}
+
+/** توضيح رابط دعوة المعلّمين — مستقل مقابل جامع (للاختبار والعرض) */
+export function teacherColleagueInviteHint(scoped: boolean): string {
+  return scoped
+    ? "رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم لنفس حلقتك، ويعمل بالصلاحيات التي تمنحها له من فريق الحلقة."
+    : "رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم مساعد لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة.";
+}
 
 /** حقل رابط بزر نسخ — نفس الشكل يتكرّر لكل نوع رابط دعوة بالقسم أدناه */
 function CopyLinkField({ link }: { link: string }) {
@@ -142,7 +154,7 @@ export function InviteLinksSection() {
 
   async function toggleAssistant(member: TeamMember, active: boolean) {
     if (!active) {
-      const name = member.teacherName || member.username;
+      const name = memberDisplayName(member);
       if (!confirm(`إيقاف ${name} يمنعه من الدخول ويُنهي جلساته فوراً — بياناته وأفعاله السابقة تبقى كما هي. المتابعة؟`)) {
         return;
       }
@@ -163,7 +175,7 @@ export function InviteLinksSection() {
   }
 
   async function changeRole(member: TeamMember, action: "promote" | "demote") {
-    const name = member.teacherName || member.username;
+    const name = memberDisplayName(member);
     const ask =
       action === "promote"
         ? `ترقية ${name} إلى مشرف؟ يصير يدير الحلقة كلها: الطلاب والفريق والإعدادات.`
@@ -234,9 +246,7 @@ export function InviteLinksSection() {
             {teacherLink && (
               <>
                 <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  {scoped
-                    ? "رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم معلّماً لنفس حلقتك بصلاحيات التدريس الأساسية، وتزيد صلاحياته أو تنقصها من «فريق الحلقة»."
-                    : "رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم مساعد لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة."}
+                  {teacherColleagueInviteHint(scoped)}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <div className="min-w-0 flex-1 basis-60">
@@ -262,7 +272,7 @@ export function InviteLinksSection() {
             {team.length > 0 && (
               <ul className="divide-y divide-border">
                 {team.map((t) => {
-                  const name = t.teacherName || t.username;
+                  const name = memberDisplayName(t);
                   return (
                     <li key={t.id} className="flex min-h-14 items-center gap-3 py-1.5">
                       <span className="min-w-0 flex-1">

@@ -1,5 +1,7 @@
 import "server-only";
 import * as Sentry from "@sentry/nextjs";
+import { loadHalaqahScope } from "@/lib/halaqah-access-db";
+import { permissionScoped } from "@/lib/halaqah-scope";
 import { checkInviteRateLimit, db, recordFailedInviteAttempt } from "@/lib/db";
 import { clientIp } from "@/lib/client-ip";
 
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
     Sentry.captureException(error);
   }
 
-  const rows = await db().sql`SELECT name FROM halaqahs WHERE teacher_invite_code = ${code}`;
+  const rows = await db().sql`SELECT id, name FROM halaqahs WHERE teacher_invite_code = ${code}`;
   const row = rows[0];
   if (!row) {
     try {
@@ -44,5 +46,8 @@ export async function GET(request: Request) {
     return Response.json({ error: "رمز الدعوة غير صحيح" }, { status: 404 });
   }
 
-  return Response.json({ halaqahName: row.name });
+  const halaqahId = row.id as number;
+  const scope = await loadHalaqahScope(halaqahId);
+  const scoped = scope ? permissionScoped(scope) : false;
+  return Response.json({ halaqahName: row.name, scoped });
 }
