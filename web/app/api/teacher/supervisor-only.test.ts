@@ -43,7 +43,12 @@ const { POST: credentialsPOST } = await import("@/app/api/students/credentials/r
 
 const SUPERVISOR = { id: 1, halaqahId: 7, role: "supervisor" as const };
 const ASSISTANT = { id: 2, halaqahId: 7, role: "assistant" as const };
-const TEAM = [{ id: 1, teacherName: "المشرف", username: "sup", role: "supervisor", deactivatedAt: null }];
+const TEAM = [{ id: 1, teacherName: "المشرف", username: "sup@example.com", role: "supervisor", deactivatedAt: null }];
+const TEAM_ASSISTANT_VIEW = TEAM.map((m) => {
+  const { username, ...rest } = m;
+  void username;
+  return rest;
+});
 
 function credentialsRequest() {
   return new Request("http://localhost/api/students/credentials", {
@@ -82,12 +87,14 @@ describe("POST /api/teacher/invite-colleague/rotate", () => {
 describe("GET /api/teacher/invite-colleague", () => {
   const req = () => new Request("http://localhost/api/teacher/invite-colleague");
 
-  it("المساعد: قائمة الفريق بلا الرمز ولا الرابط", async () => {
+  it("المساعد: قائمة الفريق بلا الرمز ولا الرابط ولا username", async () => {
     mocks.currentTeacher.mockResolvedValue(ASSISTANT);
     const res = await colleagueGET(req());
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ code: null, link: null, team: TEAM });
+    expect(body).toEqual({ code: null, link: null, team: TEAM_ASSISTANT_VIEW });
+    expect(body.team[0]).not.toHaveProperty("username");
+    expect(JSON.stringify(body)).not.toContain("sup@example.com");
     expect(mocks.halaqahTeacherInviteCode).not.toHaveBeenCalled();
   });
 

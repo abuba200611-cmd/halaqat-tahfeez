@@ -59,20 +59,27 @@ export function markAccountKnown() {
   }
 }
 
+/** عبارة الدور في رسالة دعوة المعلّم — للاختبار وللتفرع بين الجامع والحلقة المستقلة */
+export function teacherJoinRoleLabel(scoped: boolean): string {
+  return scoped ? "معلّم" : "معلّم مساعد";
+}
+
 export function TeacherAuthScreen({
   initialMode,
+  initialJoinCode = "",
   onAuthenticated,
 }: {
   /** يفرض النمط الافتراضي؛ بدونها يُشتق من رابط الدعوة وذاكرة الجهاز */
   initialMode?: "login" | "register";
+  /** من صفحة السيرفر (/signup) ليتطابق أول رسم SSR مع المتصفّح */
+  initialJoinCode?: string;
   onAuthenticated: (teacher: TeacherAuthUser) => void;
 }) {
   // رابط دعوة معلّم زميل (?join=رمز) — يفرض وضع "حساب جديد" وينضم كمساعد
   // مشرف لحلقة قائمة بدل إنشاء حلقة جديدة.
-  const [joinCode] = useState<string>(() =>
-    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("join") ?? "",
-  );
+  const joinCode = initialJoinCode;
   const [joinHalaqah, setJoinHalaqah] = useState<string | null>(null);
+  const [joinScoped, setJoinScoped] = useState(false);
   const [mode, setMode] = useState<"login" | "register">(() => {
     if (initialMode) return initialMode;
     if (typeof window === "undefined") return "register";
@@ -126,8 +133,9 @@ export function TeacherAuthScreen({
     if (!joinCode) return;
     fetch(`/api/teacher/join-info?code=${encodeURIComponent(joinCode)}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { halaqahName?: string } | null) => {
+      .then((data: { halaqahName?: string; scoped?: boolean } | null) => {
         if (data?.halaqahName) setJoinHalaqah(data.halaqahName);
+        if (data?.scoped === true) setJoinScoped(true);
       })
       .catch(() => {});
   }, [joinCode]);
@@ -195,7 +203,8 @@ export function TeacherAuthScreen({
           <p className={`${authNote} mb-4 text-center`}>
             {joinHalaqah ? (
               <>
-                ستنضم كمعلّم مساعد لحلقة <span className="font-semibold text-foreground">{joinHalaqah}</span>
+                ستنضم ك{teacherJoinRoleLabel(joinScoped)} لحلقة{" "}
+                <span className="font-semibold text-foreground">{joinHalaqah}</span>
               </>
             ) : (
               "التحقق من رابط الدعوة…"
