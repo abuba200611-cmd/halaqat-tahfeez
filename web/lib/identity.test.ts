@@ -24,7 +24,7 @@ import { currentStudent, currentTeacher } from "./auth";
 
 const sqlMock = vi.fn();
 
-const { resolveIdentity, membershipShell, ensureIdentity } = await import("./identity");
+const { resolveIdentity, membershipShell, ensureIdentity, ensureParentIdentity } = await import("./identity");
 
 function membershipRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -314,5 +314,21 @@ describe("ensureIdentity — إنشاء الهوية داخل ترانزاكشن
       },
     });
     expect(fake.membershipCreated()).toBe(true); // عضوية الولي على صف الفائز 55
+  });
+});
+
+describe("ensureParentIdentity — ولي بلا بريد (009)", () => {
+  it("email: null ⇒ لا بحث بالبريد، والمستخدم يُنشأ بمقبض parent:<id> وبريد NULL", async () => {
+    const fake = fakeIdentityClient();
+    const inserts: unknown[][] = [];
+    const original = fake.client.query.bind(fake.client);
+    fake.client.query = (async (text: string, params?: unknown[]) => {
+      if (text.startsWith("INSERT INTO users")) inserts.push(params ?? []);
+      return original(text);
+    }) as typeof fake.client.query;
+    await ensureParentIdentity(fake.client, { id: 9, email: null, name: "أبو طالب أ" });
+    expect(fake.calls.some((c) => c.startsWith("SELECT id FROM users WHERE email"))).toBe(false);
+    expect(inserts[0]).toEqual(["أبو طالب أ", null, "parent:9"]);
+    expect(fake.membershipCreated()).toBe(true);
   });
 });

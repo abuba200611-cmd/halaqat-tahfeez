@@ -23,12 +23,17 @@ const state = vi.hoisted(() => ({
   halaqahExists: true,
   ownStudents: [] as Record<string, unknown>[],
   events: 0,
+  standaloneImportEnabled: true,
 }));
 
 const norm = (text: string) => text.replace(/\s+/g, " ").trim();
 
 vi.mock("@/lib/webhooks-db", () => ({ emitMosqueEvent: async () => { state.events += 1; } }));
 vi.mock("@/lib/identity", () => ({ ensureStudentIdentity: async () => {} }));
+// 009: حلقة بلا جامع ⇒ الحلّال (الافتراضي مفعّلة)
+vi.mock("@/lib/halaqah-access-db", () => ({
+  resolveHalaqahFeature: async () => state.standaloneImportEnabled,
+}));
 
 vi.mock("@netlify/database", () => ({
   getDatabase: () => ({
@@ -110,6 +115,7 @@ beforeEach(() => {
   state.failOnProfileInsert = false;
   state.connects = 0;
   state.halaqahMosqueId = 5;
+  state.standaloneImportEnabled = true;
   state.halaqahExists = true;
   state.ownStudents = [];
   state.events = 0;
@@ -309,10 +315,16 @@ describe("استيراد المعلّم", () => {
 });
 
 describe("صلاحية استيراد المعلّم (teacherImportAccess)", () => {
-  it("حلقة بلا جامع ← مسموح دائماً (mosqueId null)", async () => {
+  it("حلقة بلا جامع ← مسموح افتراضياً (mosqueId null) ولا تتأثر بإعدادات أي جامع", async () => {
     state.halaqahMosqueId = null;
     state.featureEnabled = false;
     expect(await teacherImportAccess(1)).toEqual({ mosqueId: null });
+  });
+
+  it("حلقة بلا جامع عطّل مشرفها الميزة ← null (FR-034)", async () => {
+    state.halaqahMosqueId = null;
+    state.standaloneImportEnabled = false;
+    expect(await teacherImportAccess(1)).toBeNull();
   });
 
   it("حلقة بجامع فعّل الميزة ← mosqueId الجامع", async () => {

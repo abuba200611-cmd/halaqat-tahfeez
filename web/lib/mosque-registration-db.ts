@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { getPostgresErrorCode } from "@/lib/db-missing";
 import { ensureMosqueAdminIdentity } from "@/lib/identity";
 import { verifyPassword } from "@/lib/mosque/password";
 import type { MosqueRegistrationInput, RegistrationRequestStatus } from "@/lib/mosque-registration";
@@ -50,7 +51,7 @@ const COLUMNS = `id, mosque_name, city, applicant_name, phone, email, username,
   status, reject_reason, mosque_id, created_at, decided_at`;
 
 function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { code?: string }).code === "23505";
+  return getPostgresErrorCode(error) === "23505";
 }
 
 export type CreateRequestResult = { ok: true; id: number } | { ok: false; code: "username_taken" };

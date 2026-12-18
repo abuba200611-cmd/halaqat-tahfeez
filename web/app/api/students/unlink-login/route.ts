@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { handleUnlinkExecute, handleUnlinkPreview, type UnlinkScope } from "@/lib/student-login-unlink-route";
 
 /*
@@ -9,9 +10,8 @@ import { handleUnlinkExecute, handleUnlinkPreview, type UnlinkScope } from "@/li
 async function scopeOrResponse(): Promise<UnlinkScope | Response> {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "فكّ دخول الطالب متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "accounts.student_unlink", "فكّ دخول الطالب متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
   return { halaqahId: teacher.halaqahId, mosqueId: null, actor: { kind: "teacher", id: teacher.id } };
 }
 

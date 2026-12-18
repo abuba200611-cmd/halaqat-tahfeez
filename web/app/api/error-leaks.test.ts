@@ -7,6 +7,7 @@ const authMocks = vi.hoisted(() => ({
   unauthorized: () => new Response(null, { status: 401 }),
   hashPassword: (p: string) => `h:${p}`,
 }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => authMocks);
 vi.mock("@/lib/dev-impersonation", () => ({ guardImpersonation: async () => null }));
 const logMocks = vi.hoisted(() => ({ logServerError: vi.fn(async () => undefined) }));

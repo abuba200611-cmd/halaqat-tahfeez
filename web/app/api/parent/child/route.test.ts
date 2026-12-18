@@ -12,6 +12,9 @@ vi.mock("@/lib/parent-db", () => parentDbMocks);
 const dbMocks = vi.hoisted(() => ({ listAllWardLogsForStudent: vi.fn() }));
 vi.mock("@/lib/db", () => dbMocks);
 
+const featureMocks = vi.hoisted(() => ({ resolveHalaqahFeature: vi.fn() }));
+vi.mock("@/lib/halaqah-access-db", () => featureMocks);
+
 const reviewTrackMocks = vi.hoisted(() => ({ reviewTrackConfigForHalaqah: vi.fn() }));
 vi.mock("@/lib/mosque/review-tracks-db", () => reviewTrackMocks);
 
@@ -24,6 +27,7 @@ describe("GET /api/parent/child — قراءة الأبناء المرتبطين
     vi.clearAllMocks();
     authMocks.currentParent.mockResolvedValue({ id: 5, name: "أب", email: "a@b.c", sessionVersion: 0 });
     reviewTrackMocks.reviewTrackConfigForHalaqah.mockResolvedValue({ enabled: true, kubraPages: 10, naming: "standard" });
+    featureMocks.resolveHalaqahFeature.mockResolvedValue(true);
   });
 
   it("بلا جلسة: 401 ولا قراءة بيانات", async () => {
@@ -75,6 +79,16 @@ describe("GET /api/parent/child — قراءة الأبناء المرتبطين
     expect(text).not.toContain("ملاحظة المعلّم");
     expect(text).not.toContain("سرّ");
     expect(dbMocks.listAllWardLogsForStudent).toHaveBeenCalledWith(1, "s1");
+    expect(body.features).toEqual({ juz_progress: true });
+  });
+
+  it("009 R18: حلقة مستقلة أطفأت تقدّم الأجزاء ⇒ features.juz_progress=false", async () => {
+    parentDbMocks.getParentChild.mockResolvedValue({ halaqahId: 1, studentId: "s1", studentName: "أحمد", halaqahName: "حلقة" });
+    dbMocks.listAllWardLogsForStudent.mockResolvedValue([]);
+    featureMocks.resolveHalaqahFeature.mockResolvedValue(false);
+    const body = await (await GET(req("halaqah=1&student=s1"))).json();
+    expect(featureMocks.resolveHalaqahFeature).toHaveBeenCalledWith(1, "juz_progress");
+    expect(body.features).toEqual({ juz_progress: false });
   });
 
   it("001 T030: ورد سجّله المعلّم يظهر للولي بملاحظته وشارة من سجّله", async () => {

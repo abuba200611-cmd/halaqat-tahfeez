@@ -13,6 +13,7 @@ import { JoinMosqueBox } from "@/components/join-mosque-box";
 import { DataDeletionCard } from "@/components/data-deletion-card";
 import { useStudents } from "@/lib/store";
 import { useTeacherNav } from "@/components/teacher-nav-context";
+import { roleLabelAr } from "@/lib/halaqah-scope";
 
 type Me = { teacherName?: string; halaqahName?: string; role?: "supervisor" | "assistant"; email?: string | null };
 
@@ -83,7 +84,8 @@ function DangerZone() {
 
 /** الإعدادات — تجمع خيارات الحلقة والحساب الموجودة أصلاً؛ كل عنصر يربط بمسار/واجهة قائمة */
 export default function TeacherSettingsPage() {
-  const { hasMosque } = useTeacherNav();
+  const { hasMosque, access } = useTeacherNav();
+  const scoped = access?.permissionScoped === true;
   const [me, setMe] = useState<Me | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -148,7 +150,7 @@ export default function TeacherSettingsPage() {
               <SurfaceCard padding="xs">
                 {me && (
                   <p className="px-3 pb-1 pt-3 text-sm text-muted-foreground">
-                    {me.teacherName || "معلّم"} — {me.role === "assistant" ? "معلّم مساعد" : "معلّم"} · {me.halaqahName}
+                    {me.teacherName || "معلّم"} — {me.role ? roleLabelAr(me.role, scoped) : "معلّم"} · {me.halaqahName}
                   </p>
                 )}
                 <ul className="divide-y divide-border">
@@ -172,7 +174,7 @@ export default function TeacherSettingsPage() {
 
           <DataDeletionCard kind="teacher" />
 
-          {/* المسح للمشرف فقط (الخادم يرفض غيره) — لا نعرضه للمساعد حتى لا يرى نجاحاً كاذباً */}
+          {/* المسح للمشرف فقط (الخادم يرفض غيره) — لا نعرضه للمعلّم حتى لا يرى نجاحاً كاذباً */}
           {me?.role === "supervisor" && <DangerZone />}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { errorResponse } from "@/lib/error-response";
 import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { deleteSchedule, getSchedule, listSchedules, saveSchedule } from "@/lib/db";
 import { TOTAL_JUZ } from "@/lib/quran";
 import type {
@@ -131,6 +132,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
 
   try {
     const body = (await request.json()) as { schedule?: unknown };
@@ -151,6 +154,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => ({}))) as { id?: unknown };
   const id = Number(body.id);

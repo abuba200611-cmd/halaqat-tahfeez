@@ -17,6 +17,7 @@ const DEFAULT_VALUE: TeacherNavValue = {
   stage: null,
   hasMosque: false,
   queueReady: false,
+  access: null,
   role: null,
 };
 

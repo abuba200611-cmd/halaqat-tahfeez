@@ -37,6 +37,9 @@ export function hasUsablePassword(stored: string | null | undefined): boolean {
 export const GOOGLE_ONLY_MESSAGE =
   "حسابك مربوط بجوجل وما له كلمة مرور — ادخل بزر «الدخول بحساب جوجل»، أو عيّن كلمة مرور من (استرجاع كلمة المرور) برمز يوصلك على الإيميل";
 
+/** بصمة ثابتة لمعادلة زمن التحقق حين لا حساب بهذا المعرّف (لا يُطابقها أي كلمة عملياً) */
+export const LOGIN_DUMMY_PASSWORD_HASH = `${"00".repeat(16)}:${"00".repeat(64)}`;
+
 export function verifyPassword(password: string, stored: string): boolean {
   const [salt, expectedHex] = stored.split(":");
   if (!salt || !expectedHex) return false;

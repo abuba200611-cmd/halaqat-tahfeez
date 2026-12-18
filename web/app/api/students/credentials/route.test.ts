@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   usernameTakenByOther: vi.fn(),
 }));
 
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => ({
   currentTeacher: mocks.currentTeacher,
   hashPassword: (p: string) => `hash:${p}`,

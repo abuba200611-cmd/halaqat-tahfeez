@@ -6,6 +6,7 @@ const authMocks = vi.hoisted(() => ({
   SESSION_COOKIE: "session",
   createSessionToken: vi.fn(),
 }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => authMocks);
 
 // حارس «عرض كـ» حقيقي فوق كوكيز مُحاكاة (imp=1 ⇔ كوكي dev_imp صالح)
@@ -85,11 +86,22 @@ describe("/api/students/parents", () => {
   it("GET يقنّع البريد ويعلن صلاحية فكّ الربط حسب الدور", async () => {
     authMocks.currentTeacher.mockResolvedValue(teacher("assistant"));
     parentDbMocks.listHalaqahStudentParents.mockResolvedValue({
-      s1: [{ parentId: 3, name: "أب", email: "abcdef@gmail.com" }],
+      s1: [{ parentId: 3, name: "أب", login: "abcdef@gmail.com", loginKind: "email" }],
     });
     const body = await (await GET()).json();
     expect(body.canUnlink).toBe(false);
-    expect(body.parents.s1[0].email).toBe("ab***@gmail.com");
+    expect(body.parents.s1[0].login).toBe("ab***@gmail.com");
+    expect(body.parents.s1[0].loginKind).toBe("email");
     expect(parentDbMocks.listHalaqahStudentParents).toHaveBeenCalledWith(4);
+  });
+
+  it("ولي بحساب اسم دخول: يُعرض اسم الدخول كما هو، لا البريد الوهمي ولا تقنيع", async () => {
+    authMocks.currentTeacher.mockResolvedValue(teacher("supervisor"));
+    parentDbMocks.listHalaqahStudentParents.mockResolvedValue({
+      s1: [{ parentId: 5, name: "أب ب", login: "abu.talib", loginKind: "username" }],
+    });
+    const body = await (await GET()).json();
+    expect(body.parents.s1[0]).toEqual({ parentId: 5, name: "أب ب", login: "abu.talib", loginKind: "username" });
+    expect(JSON.stringify(body)).not.toContain("parent.invalid");
   });
 });

@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { createParentLinkToken } from "@/lib/parent-db";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
@@ -9,6 +10,10 @@ import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+
+  // حلقة بصلاحيات فردية: المشرف وحده يربط وليّ الأمر؛ الجامع الأصلي كما هو (قرار 18)
+  const denied = await requireSupervisorAction(teacher, "accounts.parent_link", "ربط ولي الأمر لمشرف الحلقة فقط");
+  if (denied) return denied;
 
   if (!(await checkRateLimit(`parent-invite:teacher:${teacher.halaqahId}`, 60, 3600))) return rateLimited();
 

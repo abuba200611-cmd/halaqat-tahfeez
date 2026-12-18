@@ -34,7 +34,7 @@ export function buildDocBody(doc: DisciplineDocData): string[] {
       return [
         header,
         "السلام عليكم ورحمة الله وبركاته،",
-        `نحيط علمكم بأن ابنكم تجاوز الحدّ المقرر بنظام الانضباط في جامعكم (${doc.mosqueName})، وذلك بسبب: ${doc.reason}.`,
+        `نحيط علمكم بأن ابنكم تجاوز الحدّ المقرر بنظام الانضباط ${doc.mosqueName ? `في جامعكم (${doc.mosqueName})` : `في حلقة ${doc.halaqahName}`}، وذلك بسبب: ${doc.reason}.`,
         "عليه فقد صدر بحقه هذا الإنذار، ونأمل متابعة حضوره والتواصل مع معلّم الحلقة لتفادي الإجراءات التالية في سُلّم الانضباط.",
         "وتفضلوا بقبول فائق الاحترام والتقدير،",
       ];
@@ -52,7 +52,7 @@ export function buildDocBody(doc: DisciplineDocData): string[] {
       return [
         header,
         "السلام عليكم ورحمة الله وبركاته،",
-        `نستدعي سيادتكم للحضور إلى ${mosqueLabel(doc.mosqueName)} للقاء معلّم الحلقة والإدارة، بسبب: ${doc.reason}.`,
+        `نستدعي سيادتكم للحضور إلى ${doc.mosqueName ? mosqueLabel(doc.mosqueName) : `حلقة ${doc.halaqahName}`} للقاء معلّم الحلقة والإدارة، بسبب: ${doc.reason}.`,
         "ويُرجى الحضور خلال ثلاثة أيام عمل من تاريخ هذا الخطاب لبحث الحالة وتوقيع التعهد اللازم.",
         "وتفضلوا بقبول فائق الاحترام والتقدير،",
       ];
@@ -68,7 +68,8 @@ const SIGNATURES: Record<DisciplineDocKind, string[]> = {
 /** صفحة المستند — تُطبع بـ window.print() وزر الطباعة يختفي منها */
 export function DisciplineDoc({ doc }: { doc: DisciplineDocData }) {
   const body = buildDocBody(doc);
-  const signatures = SIGNATURES[doc.docKind];
+  // حلقة مستقلة (بلا جامع): لا كلمة «الجامع» في أي موضع
+  const signatures = SIGNATURES[doc.docKind].map((label) => (doc.mosqueName ? label : label.replace("إدارة الجامع", "إدارة الحلقة")));
   return (
     <div className="discipline-doc force-light mx-auto max-w-[210mm] bg-white p-10 text-stone-900 shadow-sm print:max-w-none print:p-0 print:shadow-none">
       <style>{`
@@ -82,7 +83,7 @@ export function DisciplineDoc({ doc }: { doc: DisciplineDocData }) {
       {/* ترويسة الجامع */}
       <header className="border-b-2 border-secondary pb-3 text-center">
         <p className="font-naskh text-xl font-bold">بسم الله الرحمن الرحيم</p>
-        <p className="mt-2 text-lg font-bold">{mosqueLabel(doc.mosqueName)}</p>
+        <p className="mt-2 text-lg font-bold">{doc.mosqueName ? mosqueLabel(doc.mosqueName) : doc.halaqahName}</p>
         <p className="text-sm text-stone-600">أثر | الانضباط والمتابعة</p>
       </header>
 

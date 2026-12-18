@@ -2,8 +2,16 @@ import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
+import { getPostgresErrorCode, isMissingSchemaError, SCHEMA_UPDATE_REQUIRED_MESSAGE } from "./db-missing";
 import { ensureParentIdentity } from "./identity";
+import {
+  displayParentLogin,
+  isPlaceholderParentEmail,
+  placeholderParentEmail,
+  type LoginIdentifier,
+} from "./parent-accounts";
 import type { PushSubscriptionData } from "./types";
+import { UserError } from "./user-error";
 
 /*
   STEP 61 — حسابات أولياء الأمور. كل الوصول لجداول parents وparent_children
@@ -33,18 +41,14 @@ export function normalizeParentEmail(raw: string): string {
 }
 
 export function isValidParentEmail(email: string): boolean {
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const normalized = normalizeParentEmail(email);
+  if (isPlaceholderParentEmail(normalized)) return false;
+  return normalized.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
 }
 
 /** SHA-256 للرمز — هذا فقط ما يُخزَّن، الرمز الخام يُسلَّم لصاحب الدعوة مرة واحدة */
 export function hashParentToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-function pgErrorCode(error: unknown): string | undefined {
-  // db().sql يغلّف خطأ Postgres الحقيقي بـ.cause بدل code مباشر — نتحقق من الموضعين
-  const err = error as { code?: string; cause?: { code?: string } } | null;
-  return err?.code ?? err?.cause?.code;
 }
 
 function rowToParent(row: Record<string, unknown>): Parent {
@@ -125,6 +129,190 @@ export async function updateParentName(id: number, name: string): Promise<void> 
   await db().sql`UPDATE parents SET name = ${name} WHERE id = ${id}`;
 }
 
+// ————— حسابات ينشئها المشرف (009 US9) —————
+
+export type CreateParentInput = {
+  halaqahId: number;
+  teacherId: number;
+  studentId: string;
+  name: string;
+  /** موحَّد ومُتحقَّق منه عند المستدعي */
+  username: string;
+  /** null ⇒ بلا بريد: يُخزَّن بريد وهمي ولا يُنشأ بريد في users */
+  email: string | null;
+  passwordHash: string;
+};
+
+export type CreateParentResult =
+  | { ok: true; parentId: number }
+  | { ok: false; code: "USERNAME_TAKEN" | "EMAIL_EXISTS" | "STUDENT_NOT_FOUND" };
+
+/**
+ * ينشئ ولي أمر باسم دخول ويربطه بالطالب في ترانزاكشن واحدة (FR-086–088). التكرار يُكتشف
+ * بـ ON CONFLICT DO NOTHING ثم يُميَّز السبب؛ الرد لا يكشف شيئاً عن الحساب الموجود (FR-090).
+ * قبل المايقريشن (عمود غير موجود) ⇒ UserError واضح.
+ */
+export async function createParentWithUsername(input: CreateParentInput): Promise<CreateParentResult> {
+  const client = await db().pool.connect();
+  let finished = false;
+  try {
+    await client.query("BEGIN");
+
+    const student = await client.query(
+      "SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NULL",
+      [input.halaqahId, input.studentId],
+    );
+    if ((student.rows?.length ?? 0) === 0) {
+      await client.query("ROLLBACK");
+      finished = true;
+      return { ok: false, code: "STUDENT_NOT_FOUND" };
+    }
+
+    const placeholder = input.email === null;
+    const storedEmail = input.email === null ? placeholderParentEmail(input.username) : normalizeParentEmail(input.email);
+    const inserted = await client.query(
+      `INSERT INTO parents (email, name, password_hash, username, email_is_placeholder, created_by_teacher_id)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT DO NOTHING
+       RETURNING id`,
+      [storedEmail, input.name, input.passwordHash, input.username, placeholder, input.teacherId],
+    );
+    if (!inserted.rows?.[0]) {
+      const byName = await client.query("SELECT 1 FROM parents WHERE lower(username) = $1", [input.username]);
+      await client.query("ROLLBACK");
+      finished = true;
+      return { ok: false, code: (byName.rows?.length ?? 0) > 0 ? "USERNAME_TAKEN" : "EMAIL_EXISTS" };
+    }
+    const parentId = Number(inserted.rows[0].id);
+
+    await ensureParentIdentity(client, { id: parentId, email: placeholder ? null : storedEmail, name: input.name });
+    await client.query("INSERT INTO parent_children (parent_id, halaqah_id, student_id) VALUES ($1, $2, $3)", [
+      parentId,
+      input.halaqahId,
+      input.studentId,
+    ]);
+    await client.query("COMMIT");
+    finished = true;
+    return { ok: true, parentId };
+  } catch (error) {
+    if (!finished) await client.query("ROLLBACK").catch(() => undefined);
+    if (isMissingSchemaError(error)) throw new UserError(SCHEMA_UPDATE_REQUIRED_MESSAGE);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * بحث الدخول بمعرّف: بريد ⇒ الاستعلام القائم؛ اسم دخول ⇒ lower(username).
+ * عمود username غير موجود بعد ⇒ null (سلوك ما قبل المايقريشن: الدخول بالبريد فقط).
+ */
+export async function findParentByIdentifier(
+  identifier: LoginIdentifier,
+): Promise<(Parent & { passwordHash: string }) | null> {
+  if (identifier.kind === "email") return findParentByEmail(identifier.value);
+  try {
+    const rows = await db().sql`
+      SELECT id, email, name, session_version, password_hash FROM parents
+      WHERE lower(username) = ${identifier.value}
+    `;
+    const row = rows[0];
+    return row ? { ...rowToParent(row), passwordHash: row.password_hash as string } : null;
+  } catch (error) {
+    if (isMissingSchemaError(error)) return null;
+    throw error;
+  }
+}
+
+export type LinkParentInput = { halaqahId: number; studentId: string; parentId: number };
+
+export type LinkParentResult =
+  | { ok: true; parentId: number }
+  | { ok: false; code: "student_not_found" | "parent_not_found" };
+
+/**
+ * يربط ولياً موجوداً بطالب في الحلقة (FR-087، FR-090). لا يُقبل إلا ولي مربوط أصلاً بطالب من الحلقة
+ * نفسها (فلا يُخمَّن معرّف من خارجها ولا ربط بالبريد). الردود لا تحوي أي بيان عن الحساب.
+ */
+export async function linkExistingParent(input: LinkParentInput): Promise<LinkParentResult> {
+  const students = await db().sql`
+    SELECT 1 FROM students WHERE teacher_id = ${input.halaqahId} AND id = ${input.studentId} AND deleted_at IS NULL
+  `;
+  if (students.length === 0) return { ok: false, code: "student_not_found" };
+
+  const rows = await db().sql`
+    SELECT parent_id FROM parent_children
+    WHERE parent_id = ${input.parentId} AND halaqah_id = ${input.halaqahId} LIMIT 1
+  `;
+  const parentId = rows[0] ? Number(rows[0].parent_id) : null;
+  if (parentId === null) return { ok: false, code: "parent_not_found" };
+
+  await db().sql`
+    INSERT INTO parent_children (parent_id, halaqah_id, student_id)
+    VALUES (${parentId}, ${input.halaqahId}, ${input.studentId})
+    ON CONFLICT DO NOTHING
+  `;
+  return { ok: true, parentId };
+}
+
+export type ResetParentResult = { ok: true } | { ok: false; code: "not_found" | "username_taken" };
+
+/**
+ * إعادة تعيين كلمة مرور ولي (FR-091): للحلقة التي أنشأت الحساب ومازال مربوطاً بابن منها فقط
+ * (حساب سجّله صاحبه بنفسه أو أنشأته حلقة أخرى لا يُمسّ). ترفع session_version فتسقط جلساته.
+ * username اختياري لتغييره/إضافته في الجملة نفسها.
+ */
+export async function resetParentPassword(input: {
+  halaqahId: number;
+  parentId: number;
+  passwordHash: string;
+  username?: string;
+}): Promise<ResetParentResult> {
+  try {
+    const rows =
+      input.username === undefined
+        ? await db().sql`
+            UPDATE parents SET password_hash = ${input.passwordHash}, session_version = session_version + 1
+            WHERE id = ${input.parentId}
+              AND created_by_teacher_id IN (SELECT id FROM teachers WHERE halaqah_id = ${input.halaqahId})
+              AND EXISTS (SELECT 1 FROM parent_children pc WHERE pc.parent_id = parents.id AND pc.halaqah_id = ${input.halaqahId})
+            RETURNING id
+          `
+        : await db().sql`
+            UPDATE parents SET password_hash = ${input.passwordHash}, session_version = session_version + 1,
+                               username = ${input.username}
+            WHERE id = ${input.parentId}
+              AND created_by_teacher_id IN (SELECT id FROM teachers WHERE halaqah_id = ${input.halaqahId})
+              AND EXISTS (SELECT 1 FROM parent_children pc WHERE pc.parent_id = parents.id AND pc.halaqah_id = ${input.halaqahId})
+            RETURNING id
+          `;
+    return rows.length > 0 ? { ok: true } : { ok: false, code: "not_found" };
+  } catch (error) {
+    if (getPostgresErrorCode(error) === "23505") return { ok: false, code: "username_taken" };
+    if (isMissingSchemaError(error)) throw new UserError(SCHEMA_UPDATE_REQUIRED_MESSAGE);
+    throw error;
+  }
+}
+
+/**
+ * هل على الولي إقرار خصوصية قبل أول دخول؟ ولي أنشأه مشرف ولا سجل إقرار له (FR-089).
+ * من سجّل بنفسه أقرّ وقتها. قبل المايقريشن ⇒ false (السلوك القديم).
+ */
+export async function needsConsent(parentId: number): Promise<boolean> {
+  try {
+    const rows = await db().sql`
+      SELECT (p.created_by_teacher_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM privacy_consents c WHERE c.subject_kind = 'parent' AND c.subject_ref = p.id::text
+      )) AS needs
+      FROM parents p WHERE p.id = ${parentId}
+    `;
+    return rows[0]?.needs === true;
+  } catch (error) {
+    if (isMissingSchemaError(error)) return false;
+    throw error;
+  }
+}
+
 // ————— رموز الدعوة —————
 
 export type ParentLinkTokenIssued = { token: string; expiresAt: string };
@@ -149,7 +337,7 @@ export async function createParentLinkToken(input: {
       VALUES (${hashParentToken(token)}, ${input.halaqahId}, ${input.studentId}, ${input.createdBy}, ${expiresAt.toISOString()})
     `;
   } catch (error) {
-    if (pgErrorCode(error) === "23503") return null;
+    if (getPostgresErrorCode(error) === "23503") return null;
     throw error;
   }
   return { token, expiresAt: expiresAt.toISOString() };
@@ -242,21 +430,43 @@ export async function getParentChild(
   return rows[0] ? rowToChild(rows[0]) : null;
 }
 
-export type StudentParentInfo = { parentId: number; name: string; email: string };
+/** `login` ما يُعرض كدخول للولي: اسم الدخول لحساب بلا بريد (لا البريد الوهمي أبداً)، وإلا البريد؛ `loginKind` يميّزهما */
+export type StudentParentInfo = { parentId: number; name: string; login: string; loginKind: "username" | "email" };
 
 /** أولياء أمور طلاب حلقة — لعرض العدّاد وفكّ الربط عند المعلّم، مجمّعة بمعرّف الطالب */
 export async function listHalaqahStudentParents(halaqahId: number): Promise<Record<string, StudentParentInfo[]>> {
-  const rows = await db().sql`
-    SELECT pc.student_id, p.id AS parent_id, p.name, p.email
-    FROM parent_children pc
-    JOIN parents p ON p.id = pc.parent_id
-    WHERE pc.halaqah_id = ${halaqahId}
-    ORDER BY pc.created_at
-  `;
+  let rows: Record<string, unknown>[];
+  try {
+    rows = await db().sql`
+      SELECT pc.student_id, p.id AS parent_id, p.name, p.email, p.username
+      FROM parent_children pc
+      JOIN parents p ON p.id = pc.parent_id
+      WHERE pc.halaqah_id = ${halaqahId}
+      ORDER BY pc.created_at
+    `;
+  } catch (error) {
+    // قبل المايقريشن لا عمود username: الدخول بالبريد فقط
+    if (!isMissingSchemaError(error)) throw error;
+    rows = await db().sql`
+      SELECT pc.student_id, p.id AS parent_id, p.name, p.email
+      FROM parent_children pc
+      JOIN parents p ON p.id = pc.parent_id
+      WHERE pc.halaqah_id = ${halaqahId}
+      ORDER BY pc.created_at
+    `;
+  }
   const grouped: Record<string, StudentParentInfo[]> = {};
   for (const r of rows) {
     const key = r.student_id as string;
-    (grouped[key] ??= []).push({ parentId: Number(r.parent_id), name: r.name as string, email: r.email as string });
+    const email = r.email as string;
+    const username = (r.username as string | null | undefined) ?? null;
+    const placeholder = isPlaceholderParentEmail(email);
+    (grouped[key] ??= []).push({
+      parentId: Number(r.parent_id),
+      name: r.name as string,
+      login: displayParentLogin({ username, email }),
+      loginKind: placeholder ? "username" : "email",
+    });
   }
   return grouped;
 }

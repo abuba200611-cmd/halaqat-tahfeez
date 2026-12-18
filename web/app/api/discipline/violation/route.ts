@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { currentTeacher, unauthorized } from "@/lib/auth";
-import { disciplineContextForHalaqah, recordViolation } from "@/lib/discipline-db";
+import { requireFeature, requirePermission } from "@/lib/team/authz";
+import { disciplineContextForHalaqah, disciplineFeatureDisabledResponse, recordViolation } from "@/lib/discipline-db";
 import { sendPushToParentsOfDiscipline } from "@/lib/push";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { violationStep, DISCIPLINE_NOTE_MAX } from "@/lib/discipline";
@@ -15,12 +16,16 @@ import { logServerError } from "@/lib/dev-error-log";
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
+  const featureOff = await requireFeature(teacher.halaqahId, "discipline");
+  if (featureOff) return featureOff;
 
   // تسجيل مخالفة حدث نادر — سقف ٦٠/ساعة لكل معلّم يكبح السبام دون مسّ الاستعمال الشرعي
   if (!(await checkRateLimit(`discipline:${teacher.id}`, 60, 3600))) return rateLimited();
 
   const ctx = await disciplineContextForHalaqah(teacher.halaqahId);
-  if (!ctx) return Response.json({ error: "الانضباط والمتابعة غير مفعّل لهذا الجامع" }, { status: 404 });
+  if (!ctx) return disciplineFeatureDisabledResponse(teacher.halaqahId);
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const studentId = typeof body.studentId === "string" ? body.studentId.trim() : "";

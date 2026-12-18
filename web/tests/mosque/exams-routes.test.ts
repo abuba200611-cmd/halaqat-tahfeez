@@ -53,6 +53,13 @@ const examsDb = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/mosque/exams-db", () => examsDb);
 
+// حلقة الجامع الأصلية غير مقيَّدة بالصلاحيات الفردية (authz يمرّر بلا فحص)
+vi.mock("@/lib/halaqah-access-db", () => ({
+  loadHalaqahScope: async () => ({ mosqueId: 1, standaloneOrigin: false }),
+  getHalaqahFeatureStates: async () => ({}),
+  resolveHalaqahFeature: async () => true,
+}));
+
 const mosqueDb = vi.hoisted(() => ({
   getMosque: vi.fn(async (id: number) => ({ id, name: `جامع ${id}`, city: "", createdAt: "" })),
   isFeatureEnabled: vi.fn(async () => true),
@@ -152,9 +159,8 @@ describe("ترشيح المعلّم — حلقته وجامعها حصراً", (
     expect(examsDb.listNominationsByHalaqah).toHaveBeenCalled();
   });
 
-  it("حلقة بلا جامع أو ميزة معطّلة = 404", async () => {
-    mosqueDb.getHalaqah.mockResolvedValue({ id: 42, mosqueId: null, halaqahName: "ح", teacherName: "م", createdAt: "" });
-    expect((await teacherExamsGet()).status).toBe(404);
+  // الحلقة بلا جامع تتبع الآن فرع الحلقة المستقلة (tests/standalone/exams.test.ts)، فلم تعد 404 هنا
+  it("ميزة الجامع معطّلة = 404", async () => {
     mosqueDb.getHalaqah.mockResolvedValue({ id: 42, mosqueId: 1, halaqahName: "ح", teacherName: "م", createdAt: "" });
     mosqueDb.isFeatureEnabled.mockResolvedValue(false);
     expect((await teacherExamsGet()).status).toBe(404);

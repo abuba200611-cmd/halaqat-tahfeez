@@ -17,6 +17,8 @@ import { staleSessionDestination } from "@/lib/landing";
 import { TeacherBottomNav, type TeacherNavItem } from "./teacher-bottom-nav";
 import { useStudents } from "@/lib/store";
 import { primaryKeyForPath, titleForPath } from "@/lib/teacher-nav";
+import { roleLabelAr } from "@/lib/halaqah-scope";
+import { useTeacherNav } from "./teacher-nav-context";
 
 type Teacher = TeacherAuthUser;
 export type { TeacherNavItem };
@@ -146,6 +148,7 @@ function Sidebar({
   onLogout: () => void;
 }) {
   const pathname = usePathname();
+  const scoped = useTeacherNav().access?.permissionScoped === true;
 
   const activeKey = primaryKeyForPath(pathname);
   const renderItem = (item: TeacherNavItem) => {
@@ -186,7 +189,7 @@ function Sidebar({
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-foreground">{teacher.teacherName || "معلّم"}</div>
             <div className="truncate text-xs" style={{ color: B.sidebarText }}>
-              {teacher.role === "assistant" ? "معلّم مساعد" : "معلّم"} — {teacher.halaqahName}
+              {roleLabelAr(teacher.role, scoped)} — {teacher.halaqahName}
             </div>
           </div>
           <button

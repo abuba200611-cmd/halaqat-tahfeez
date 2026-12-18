@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "./db";
+import { getPostgresErrorCode } from "./db-missing";
 import { ensureStudentIdentity } from "./identity";
 import { INVITE_MATCH_LIMITS, type ContactPlan, type MatchCandidate } from "./invite-match";
 import { nameTokens } from "./invite-match-name";
@@ -57,7 +58,7 @@ function planHasContent(plan: ContactPlan): boolean {
 }
 
 function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
+  return getPostgresErrorCode(error) === "23505";
 }
 
 /**

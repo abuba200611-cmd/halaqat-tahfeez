@@ -10,6 +10,7 @@ const authMocks = vi.hoisted(() => ({
   currentTeacher: vi.fn(),
   unauthorized: vi.fn(() => Response.json({ error: "غير مصرّح" }, { status: 401 })),
 }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("@/lib/auth", () => authMocks);
 
 const dbMocks = vi.hoisted(() => ({ setWardReviewTracks: vi.fn() }));

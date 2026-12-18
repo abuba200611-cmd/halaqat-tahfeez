@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "./db";
+import { isMissingSchemaError } from "./db-missing";
 import {
   daysBeforeISO,
   ATTENDANCE_SUMMARY_DAYS,
@@ -22,6 +23,22 @@ export type DayData = {
   wardStudentIds: string[];
 };
 
+/**
+ * صفوف اليوم المخزَّنة مع وسم العريف (009 US8). العمود recorded_by_student قد لا يوجد قبل المايقريشن (R1):
+ * غيابه ⇒ الاستعلام القديم بلا وسم، لا عطل في صفحة الحضور.
+ */
+async function readStoredDay(halaqahId: number, date: string): Promise<Record<string, unknown>[]> {
+  try {
+    return (await db().sql`
+      SELECT student_id, status, note, checkin_source, recorded_by_student, updated_at
+      FROM attendance WHERE halaqah_id = ${halaqahId} AND date = ${date}
+    `) as Record<string, unknown>[];
+  } catch (error) {
+    if (!isMissingSchemaError(error)) throw error;
+    return (await db().sql`SELECT student_id, status, note, checkin_source, updated_at FROM attendance WHERE halaqah_id = ${halaqahId} AND date = ${date}`) as Record<string, unknown>[];
+  }
+}
+
 /** طلاب الحلقة الفعّالون غير المحذوفين مع قرارات اليوم المخزَّنة والطلاب الذين أرسلوا ورداً بذلك اليوم */
 export async function getDayAttendanceData(halaqahId: number, date: string): Promise<DayData> {
   const [students, stored, wards] = await Promise.all([
@@ -30,7 +47,7 @@ export async function getDayAttendanceData(halaqahId: number, date: string): Pro
       WHERE teacher_id = ${halaqahId} AND active AND deleted_at IS NULL
       ORDER BY sort_order, name
     `,
-    db().sql`SELECT student_id, status, note, checkin_source, updated_at FROM attendance WHERE halaqah_id = ${halaqahId} AND date = ${date}`,
+    readStoredDay(halaqahId, date),
     db().sql`SELECT DISTINCT student_id FROM ward_logs WHERE teacher_id = ${halaqahId} AND date = ${date}`,
   ]);
   return {
@@ -41,6 +58,7 @@ export async function getDayAttendanceData(halaqahId: number, date: string): Pro
       note: (r.note as string | null) ?? null,
       source: (r.checkin_source as string | null) ?? null,
       at: r.updated_at ? new Date(r.updated_at as string | Date).toISOString() : null,
+      recordedByStudent: (r.recorded_by_student as string | null | undefined) ?? null,
     })),
     wardStudentIds: wards.map((r) => r.student_id as string),
   };
@@ -62,28 +80,125 @@ export async function setAttendance(
   recordedBy: number,
 ): Promise<SetAttendanceResult> {
   const keepNote = note === undefined;
-  const rows = await db().sql`
-    WITH prev AS (
-      SELECT status FROM attendance
-      WHERE halaqah_id = ${halaqahId} AND student_id = ${studentId} AND date = ${date}
-    ),
-    ins AS (
-      INSERT INTO attendance (halaqah_id, student_id, date, status, note, recorded_by, updated_at)
-      SELECT s.teacher_id, s.id, ${date}::text, ${status}::text, ${note ?? null}::text, ${recordedBy}::int, now()
-      FROM students s
-      WHERE s.teacher_id = ${halaqahId} AND s.id = ${studentId} AND s.active AND s.deleted_at IS NULL
-      ON CONFLICT (halaqah_id, student_id, date) DO UPDATE SET
-        checkin_source = CASE WHEN excluded.status = attendance.status THEN attendance.checkin_source ELSE NULL END,
-        status = excluded.status,
-        note = CASE WHEN ${keepNote}::boolean THEN attendance.note ELSE excluded.note END,
-        recorded_by = excluded.recorded_by,
-        updated_at = now()
-      RETURNING student_id
-    )
-    SELECT (SELECT count(*) FROM ins) AS written, (SELECT status FROM prev) AS previous
-  `;
+  let rows: Record<string, unknown>[];
+  try {
+    rows = (await db().sql`
+      WITH prev AS (
+        SELECT status FROM attendance
+        WHERE halaqah_id = ${halaqahId} AND student_id = ${studentId} AND date = ${date}
+      ),
+      ins AS (
+        INSERT INTO attendance (halaqah_id, student_id, date, status, note, recorded_by, updated_at)
+        SELECT s.teacher_id, s.id, ${date}::text, ${status}::text, ${note ?? null}::text, ${recordedBy}::int, now()
+        FROM students s
+        WHERE s.teacher_id = ${halaqahId} AND s.id = ${studentId} AND s.active AND s.deleted_at IS NULL
+        ON CONFLICT (halaqah_id, student_id, date) DO UPDATE SET
+          checkin_source = CASE
+            WHEN excluded.status = attendance.status AND attendance.checkin_source IS DISTINCT FROM 'arif' THEN attendance.checkin_source
+            ELSE NULL
+          END,
+          status = excluded.status,
+          note = CASE WHEN ${keepNote}::boolean THEN attendance.note ELSE excluded.note END,
+          recorded_by = excluded.recorded_by,
+          recorded_by_student = NULL,
+          updated_at = now()
+        RETURNING student_id
+      )
+      SELECT (SELECT count(*) FROM ins) AS written, (SELECT status FROM prev) AS previous
+    `) as Record<string, unknown>[];
+  } catch (error) {
+    if (!isMissingSchemaError(error)) throw error;
+    rows = (await db().sql`
+      WITH prev AS (
+        SELECT status FROM attendance
+        WHERE halaqah_id = ${halaqahId} AND student_id = ${studentId} AND date = ${date}
+      ),
+      ins AS (
+        INSERT INTO attendance (halaqah_id, student_id, date, status, note, recorded_by, updated_at)
+        SELECT s.teacher_id, s.id, ${date}::text, ${status}::text, ${note ?? null}::text, ${recordedBy}::int, now()
+        FROM students s
+        WHERE s.teacher_id = ${halaqahId} AND s.id = ${studentId} AND s.active AND s.deleted_at IS NULL
+        ON CONFLICT (halaqah_id, student_id, date) DO UPDATE SET
+          checkin_source = CASE WHEN excluded.status = attendance.status THEN attendance.checkin_source ELSE NULL END,
+          status = excluded.status,
+          note = CASE WHEN ${keepNote}::boolean THEN attendance.note ELSE excluded.note END,
+          recorded_by = excluded.recorded_by,
+          updated_at = now()
+        RETURNING student_id
+      )
+      SELECT (SELECT count(*) FROM ins) AS written, (SELECT status FROM prev) AS previous
+    `) as Record<string, unknown>[];
+  }
   if (Number(rows[0]?.written ?? 0) === 0) return { found: false };
   return { found: true, previous: (rows[0]?.previous as AttendanceStatus | null) ?? null };
+}
+
+export type SetAttendanceAsStudentResult =
+  | { ok: true; previous: AttendanceStatus | null }
+  | { ok: false; reason: "not_found" | "locked" };
+
+/**
+ * تسجيل العريف (009 US8، قرار 31): الحالات الأربع، لليوم الذي يمرّره المسار (يوم الرياض من الخادم).
+ * الشرط داخل الاستعلام نفسه: الطالب بنفس الحلقة فعّال غير محذوف، ولا يُحدَّث صفّ سجّله معلّم (recorded_by) أو QR.
+ * الأثر: checkin_source='arif'، recorded_by_student=<العريف>، recorded_by=NULL، بلا ملاحظة (الملاحظة للمعلّم).
+ * halaqahId/arifId من جلسة الطالب فقط. غير موجود ⇒ not_found، صفّ مقفول ⇒ locked، بلا أي كتابة.
+ */
+export async function setAttendanceAsStudent(
+  halaqahId: number,
+  arifId: string,
+  targetStudentId: string,
+  date: string,
+  status: AttendanceStatus,
+): Promise<SetAttendanceAsStudentResult> {
+  const rows = await db().sql`
+    WITH target AS (
+      SELECT s.teacher_id, s.id FROM students s
+      WHERE s.teacher_id = ${halaqahId} AND s.id = ${targetStudentId} AND s.active AND s.deleted_at IS NULL
+    ),
+    prev AS (
+      SELECT status FROM attendance
+      WHERE halaqah_id = ${halaqahId} AND student_id = ${targetStudentId} AND date = ${date}
+    ),
+    ins AS (
+      INSERT INTO attendance (halaqah_id, student_id, date, status, checkin_source, recorded_by, recorded_by_student, updated_at)
+      SELECT t.teacher_id, t.id, ${date}::text, ${status}::text, 'arif', NULL, ${arifId}::text, now()
+      FROM target t
+      ON CONFLICT (halaqah_id, student_id, date) DO UPDATE SET
+        status = excluded.status,
+        checkin_source = 'arif',
+        recorded_by_student = excluded.recorded_by_student,
+        updated_at = now()
+      WHERE attendance.recorded_by IS NULL AND attendance.checkin_source IS DISTINCT FROM 'qr'
+      RETURNING student_id
+    )
+    SELECT (SELECT count(*) FROM target) AS found, (SELECT count(*) FROM ins) AS written, (SELECT status FROM prev) AS previous
+  `;
+  if (Number(rows[0]?.found ?? 0) === 0) return { ok: false, reason: "not_found" };
+  if (Number(rows[0]?.written ?? 0) === 0) return { ok: false, reason: "locked" };
+  return { ok: true, previous: (rows[0]?.previous as AttendanceStatus | null) ?? null };
+}
+
+export type StudentDutyRow = { id: string; name: string; status: AttendanceStatus | null; locked: boolean };
+
+/**
+ * قائمة العريف (FR-060): أسماء الطلاب الفعّالين وحالة اليوم وهل هي مقفولة (معلّم أو QR) فقط.
+ * لا جوال ولا أوراد ولا ملاحظات ولا ولي أمر.
+ */
+export async function listDayForStudentDuty(halaqahId: number, date: string): Promise<StudentDutyRow[]> {
+  const rows = await db().sql`
+    SELECT s.id, s.name, a.status,
+           COALESCE(a.recorded_by IS NOT NULL OR a.checkin_source = 'qr', false) AS locked
+    FROM students s
+    LEFT JOIN attendance a ON a.halaqah_id = s.teacher_id AND a.student_id = s.id AND a.date = ${date}
+    WHERE s.teacher_id = ${halaqahId} AND s.active AND s.deleted_at IS NULL
+    ORDER BY s.sort_order, s.name
+  `;
+  return rows.map((r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    status: (r.status as AttendanceStatus | null) ?? null,
+    locked: r.locked === true,
+  }));
 }
 
 /** "تحديد الكل حاضر": يخزّن حاضر لمن ليس له قرار صريح فقط — لا يمسّ غائباً/مستأذناً حدّده المعلّم */

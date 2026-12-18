@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
 import { TeacherOnboarding } from "@/components/teacher-onboarding";
 import { TeacherToday } from "@/components/teacher-today";
+import { KnightsCard } from "@/components/knights/knights-card";
 import { AreaChart, BarChart, Donut, Panel, PanelEmpty, TONES, type Tone } from "@/components/charts";
 import type { DailyPoint } from "@/lib/chart-series";
 import { attendanceTotals, masteryDistribution, type MasteryBucketKey } from "@/lib/students-stats";
@@ -189,6 +190,8 @@ export default function DashboardPage() {
                 <SectionTitle id="stars-title">نجوم الأسبوع</SectionTitle>
                 <StarsOfWeek stars={stats.starsOfWeek} />
               </section>
+
+              <KnightsCard />
             </>
           )}
         </div>

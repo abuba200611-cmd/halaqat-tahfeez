@@ -109,13 +109,14 @@ describe("تغطية المسارات الحقيقية (الطالب)", () => {
   });
 
   it("كل صفحة لها بيت في الخريطة أو في قائمة الاستثناء", () => {
-    const reachable = new Set(navRoutePatterns(adult));
+    // /student/arif تظهر بالخريطة فقط لعريف ممنوح (الدستور VII): نحسبها بسياق عريف
+    const reachable = new Set(navRoutePatterns({ ...adult, arifAttendance: true }));
     const orphans = pages.filter((p) => !reachable.has(p) && !ALLOW_LIST.includes(p));
     expect(orphans).toEqual([]);
   });
 
   it("للطفل: كل الصفحات الممكنة تصل (و/student/log تتبع أورادي)", () => {
-    const reachable = new Set(navRoutePatterns(child));
+    const reachable = new Set(navRoutePatterns({ ...child, arifAttendance: true }));
     const orphans = pages.filter((p) => !reachable.has(p) && !ALLOW_LIST.includes(p) && p !== "/student/log");
     expect(orphans).toEqual([]);
     expect(primaryKeyForPath("/student/log", child)).toBe("wards");
@@ -130,5 +131,33 @@ describe("صفحة الاختبارات (عنوان فقط، بلا عنصر)", 
   it("العنوان «اختباراتي» ولا تظهر في الخريطة", () => {
     expect(titleForPath("/student/exams").title).toBe("اختباراتي");
     expect(navRoutePatterns({ stage: "secondary", classmatesEnabled: true })).not.toContain("/student/exams");
+  });
+});
+
+describe("حضور العريف (009 US8، FR-068، الدستور VII)", () => {
+  it("القسم لا يظهر إلا لعريف ممنوح: بلا الحقل أو false لا مسار ولا عنصر", () => {
+    for (const ctx of ctxs) {
+      expect(moreItems(ctx).map((m) => m.href)).not.toContain("/student/arif");
+      expect(navRoutePatterns(ctx)).not.toContain("/student/arif");
+      expect(moreItems({ ...ctx, arifAttendance: false }).map((m) => m.href)).not.toContain("/student/arif");
+    }
+  });
+
+  it("عريف ممنوح: عنصر «حضور الحلقة» في المزيد قبل المساعدة، وللكبير والطفل، والإعدادات تبقى آخراً", () => {
+    for (const base of [adult, child]) {
+      const items = moreItems({ ...base, arifAttendance: true });
+      const hrefs = items.map((m) => m.href);
+      expect(hrefs).toContain("/student/arif");
+      expect(hrefs.indexOf("/student/arif")).toBeLessThan(hrefs.indexOf("/student/help"));
+      expect(items[items.length - 1].href).toBe("/student/settings");
+      expect(items.find((m) => m.href === "/student/arif")).toMatchObject({ label: "حضور الحلقة", icon: "check" });
+      expect(navRoutePatterns({ ...base, arifAttendance: true })).toContain("/student/arif");
+    }
+  });
+
+  it("القائمة الأساسية لا تتغير (خمسة كحد أقصى) وعنوان الصفحة ومفتاحها النشط", () => {
+    expect(primaryItems({ ...adult, arifAttendance: true }).map((i) => i.label)).toEqual(primaryItems(adult).map((i) => i.label));
+    expect(titleForPath("/student/arif").title).toBe("حضور الحلقة");
+    expect(primaryKeyForPath("/student/arif", { ...adult, arifAttendance: true })).toBe("more");
   });
 });

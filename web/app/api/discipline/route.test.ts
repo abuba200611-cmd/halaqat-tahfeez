@@ -9,8 +9,24 @@ const authMocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth", () => authMocks);
 
+const disciplineDisabled = vi.hoisted(() => {
+  const mosqueIdByHalaqah = new Map<number, number | null>();
+  return {
+    mosqueIdByHalaqah,
+    featureDisabledResponse: vi.fn(async (halaqahId: number) => {
+      const mosqueId = mosqueIdByHalaqah.has(halaqahId) ? mosqueIdByHalaqah.get(halaqahId)! : 5;
+      const error =
+        mosqueId === null
+          ? "الانضباط والمتابعة غير مفعّل لهذه الحلقة"
+          : "الانضباط والمتابعة غير مفعّل لهذا الجامع";
+      return Response.json({ error }, { status: 404 });
+    }),
+  };
+});
+
 const dbMocks = vi.hoisted(() => ({
   disciplineContextForHalaqah: vi.fn(),
+  disciplineFeatureDisabledResponse: disciplineDisabled.featureDisabledResponse,
   restoreExpiredSuspensions: vi.fn(async () => ({ due: 0, restored: 0 })),
   runAbsenceLadder: vi.fn(
     async (): Promise<{ studentId: string; kind: string; level: number; reasonAr: string; notifyParent: boolean }[]> => [],
@@ -37,6 +53,7 @@ const teacher = (role: "supervisor" | "assistant") => ({ id: 7, halaqahId: 3, ha
 describe("GET /api/discipline — بوابة المعلّم", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    disciplineDisabled.mosqueIdByHalaqah.clear();
     dbMocks.runAbsenceLadder.mockResolvedValue([]);
     authMocks.currentTeacher.mockResolvedValue(teacher("supervisor"));
     dbMocks.disciplineContextForHalaqah.mockResolvedValue({
@@ -53,10 +70,22 @@ describe("GET /api/discipline — بوابة المعلّم", () => {
     expect(dbMocks.disciplineContextForHalaqah).not.toHaveBeenCalled();
   });
 
-  it("الميزة معطّلة أو حلقة غير مربوطة بجامع: 404 ولا حساب سُلّم", async () => {
+  it("الميزة معطّلة لحلقة جامع: 404 برسالة الجامع ولا حساب سُلّم", async () => {
     dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, 5);
     const res = await GET();
     expect(res.status).toBe(404);
+    expect(dbMocks.disciplineFeatureDisabledResponse).toHaveBeenCalledWith(3);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذا الجامع");
+    expect(dbMocks.runAbsenceLadder).not.toHaveBeenCalled();
+  });
+
+  it("الميزة معطّلة لحلقة مستقلة: 404 برسالة الحلقة ولا حساب سُلّم", async () => {
+    dbMocks.disciplineContextForHalaqah.mockResolvedValue(null);
+    disciplineDisabled.mosqueIdByHalaqah.set(3, null);
+    const res = await GET();
+    expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: string }).error).toBe("الانضباط والمتابعة غير مفعّل لهذه الحلقة");
     expect(dbMocks.runAbsenceLadder).not.toHaveBeenCalled();
   });
 

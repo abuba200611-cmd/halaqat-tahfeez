@@ -17,6 +17,7 @@ const afterMocks = vi.hoisted(() => ({
   }),
   lastCallback: undefined as (() => unknown) | undefined,
 }));
+vi.mock("@/lib/team/authz", async () => (await import("@/lib/team/authz.test-utils")).authzModuleMock());
 vi.mock("next/server", () => ({ after: afterMocks.after }));
 
 const authMocks = vi.hoisted(() => ({

@@ -279,7 +279,8 @@ export function ensureTeacherIdentity(client: IdentityClient, row: {
 /** داخل ترانزاكشن إنشاء ولي أمر (createParent) */
 export function ensureParentIdentity(client: IdentityClient, row: {
   id: number;
-  email: string;
+  /** null = ولي أنشأه المشرف بلا بريد (يدخل باسم الدخول) */
+  email: string | null;
   name: string;
 }): Promise<void> {
   return ensureIdentity(client, mapParentIdentity(row));

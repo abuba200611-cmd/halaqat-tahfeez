@@ -166,7 +166,7 @@ export default function TeacherSheetPage() {
           <div className="min-w-0">
             <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">كشف المتابعة الشهري</h1>
             <p className="mt-1 text-[13px] text-muted-foreground">
-              {data.mosqueName} — {data.halaqahName} · {label}
+              {data.mosqueName ? `${data.mosqueName} — ` : ""}{data.halaqahName} · {label}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -279,7 +279,7 @@ function SheetTable({
         }
       `}</style>
       <div className="hidden p-4 text-center print:block">
-        <p className="font-naskh text-xl font-bold">{mosqueLabel(mosqueName)}</p>
+        <p className="font-naskh text-xl font-bold">{mosqueName ? mosqueLabel(mosqueName) : halaqahName}</p>
         <p className="text-sm">
           كشف المتابعة الشهري — حلقة {halaqahName} — {label}
         </p>

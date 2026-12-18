@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { halaqahClassmatesVisible, setHalaqahClassmatesVisible } from "@/lib/db";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
@@ -17,9 +18,8 @@ export async function GET() {
 export async function PATCH(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "تغيير إعدادات الحلقة متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "halaqah.settings", "تغيير إعدادات الحلقة متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
   if (!(await checkRateLimit(`classmates-setting:${teacher.halaqahId}`, 30, 3600))) return rateLimited();
 
   const body = (await request.json().catch(() => ({}))) as { classmatesVisible?: unknown };

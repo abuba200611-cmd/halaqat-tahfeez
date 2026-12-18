@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { EmptyState, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
 import { resetStore } from "@/lib/store";
 import { ParentInviteLink } from "@/components/parent-invite-link";
+import { ParentAccountDialog, type ParentEntry } from "@/components/accounts/parent-account-dialog";
 import { WardListItem } from "@/components/ward-list";
+import { FeatureGate } from "@/components/features/feature-gate";
 import { JuzProgressCard } from "@/components/juz-progress";
 import { TOTAL_JUZ, TOTAL_PAGES } from "@/lib/quran";
 import { ReviewTrackCountsCard } from "@/components/review-track-bits";
@@ -15,6 +17,7 @@ import { formatJuzFraction, type JuzProgress } from "@/lib/juz-progress";
 import type { ReviewTrackCounts } from "@/lib/review-tracks";
 import { reviewTrackLabels, DEFAULT_REVIEW_TRACK_CONFIG, type ReviewTrackConfig } from "@/lib/review-track-config";
 import type { WardLog } from "@/lib/types";
+import { useTeacherNav } from "@/components/teacher-nav-context";
 
 /** رابط ثانوي بشكل زر — ≥44px */
 const secondaryLinkClass =
@@ -35,11 +38,28 @@ type StudentDetail = {
  */
 export default function TeacherStudentPage() {
   const params = useParams<{ id: string }>();
+  const accountScoped = useTeacherNav().access?.permissionScoped === true;
   const [detail, setDetail] = useState<StudentDetail | "error" | null>(null);
   // زر الحذف للمشرف فقط — الدور من الخادم (/api/teacher/settings)، لا افتراض بالواجهة
   const [isSupervisor, setIsSupervisor] = useState(false);
   // زر «تسجيل ورد» لحلقات الابتدائي فقط (001 T028، FR-003) — من ملف الفئة بالخادم
   const [teacherRecords, setTeacherRecords] = useState(false);
+  // 009 (US9): أولياء هذا الطالب (للمشرف) ونافذة حساب ولي الأمر
+  const [studentParents, setStudentParents] = useState<ParentEntry[]>([]);
+  const [parentAccountOpen, setParentAccountOpen] = useState(false);
+
+  const loadParents = useCallback(() => {
+    fetch("/api/students/parents")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { parents?: Record<string, ParentEntry[]> } | null) => {
+        setStudentParents(data?.parents?.[params.id] ?? []);
+      })
+      .catch(() => {});
+  }, [params.id]);
+
+  useEffect(() => {
+    if (isSupervisor) loadParents();
+  }, [isSupervisor, loadParents]);
 
   useEffect(() => {
     let cancelled = false;
@@ -163,7 +183,9 @@ export default function TeacherStudentPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
         <div className="space-y-5 lg:space-y-6">
-          <JuzProgressCard progress={progress} />
+          <FeatureGate feature="juz_progress">
+            <JuzProgressCard progress={progress} />
+          </FeatureGate>
 
           {detail.reviewTrackConfig?.enabled !== false && (
             <ReviewTrackCountsCard
@@ -195,6 +217,28 @@ export default function TeacherStudentPage() {
               <p className="text-[13px] leading-relaxed text-muted-foreground">
                 أنشئ رابط دعوة وأرسله لولي أمر {student.name} عبر واتساب — يفتحه، ينشئ حسابه، ويدخل رمز الربط فيُربط بابنه تلقائياً.
               </p>
+              {isSupervisor && accountScoped && (
+                <div className="space-y-2 border-b border-border pb-3">
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    أو أنشئ أنت حساب ولي الأمر بنفسك: تضع اسم الدخول وكلمة المرور وتسلّمهما له مرة واحدة، أو تربط حساباً موجوداً، أو تعيد تعيين الكلمة.
+                  </p>
+                  {studentParents.length > 0 && (
+                    <ul className="text-sm">
+                      {studentParents.map((p) => (
+                        <li key={p.parentId} className="flex min-h-11 items-center justify-between gap-2">
+                          <span className="font-naskh">{p.name}</span>
+                          <span dir="ltr" className="truncate text-xs text-muted-foreground">
+                            {p.login}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Button variant="ghost" onClick={() => setParentAccountOpen(true)} className="min-h-11 px-4">
+                    حساب ولي أمر (إنشاء / ربط / إعادة تعيين)
+                  </Button>
+                </div>
+              )}
               <ParentInviteLink
                 endpoint="/api/students/parent-link"
                 studentId={student.id}
@@ -202,6 +246,15 @@ export default function TeacherStudentPage() {
               />
             </SurfaceCard>
           </section>
+
+          {parentAccountOpen && (
+            <ParentAccountDialog
+              student={{ id: student.id, name: student.name }}
+              parents={studentParents}
+              onClose={() => setParentAccountOpen(false)}
+              onChanged={loadParents}
+            />
+          )}
 
           {isSupervisor && <DangerZone studentId={student.id} name={student.name} />}
         </div>

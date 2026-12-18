@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { sendPushToParentsOfRecitation, sendPushToStudent } from "@/lib/push";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { normalizeTeacherNote, validateScore } from "@/lib/recitations";
@@ -15,6 +16,8 @@ const bad = (error: string, status = 400) => Response.json({ error }, { status }
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "wards.review");
+  if (denied) return denied;
   if (!(await checkRateLimit(`recitation-review:${teacher.id}`, 300, 3600))) return rateLimited();
 
   const { id } = await params;

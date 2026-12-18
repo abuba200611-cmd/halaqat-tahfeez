@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { findMosqueByTeacherJoinCode, joinHalaqahToMosqueByCode } from "@/lib/mosque/db";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/dev-error-log";
@@ -32,7 +33,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") return Response.json(SUPERVISOR_ONLY, { status: 403 });
+  const denied = await requireSupervisorAction(teacher, "halaqah.join_mosque", SUPERVISOR_ONLY.error);
+  if (denied) return denied;
 
   if (!(await checkRateLimit(`mosque-join:${teacher.id}`, MAX_PER_HOUR, WINDOW_SECONDS))) return rateLimited();
 

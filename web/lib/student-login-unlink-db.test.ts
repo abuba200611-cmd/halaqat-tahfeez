@@ -40,6 +40,7 @@ type Opts = {
   attendanceTarget?: Record<string, unknown>[];
   wardUpdateCount?: number;
   failOn?: string;
+  grantsTableMissing?: boolean;
 };
 
 function makeClient(o: Opts) {
@@ -48,6 +49,9 @@ function makeClient(o: Opts) {
     const t = norm(text);
     calls.push({ text: t, params });
     if (o.failOn && t.includes(o.failOn)) throw new Error("boom");
+    if (o.grantsTableMissing && t.startsWith("DELETE FROM halaqah_permission_grants")) {
+      throw Object.assign(new Error('relation "halaqah_permission_grants" does not exist'), { code: "42P01" });
+    }
     const rows = (r: Record<string, unknown>[], rowCount?: number) => ({ rows: r, rowCount: rowCount ?? r.length });
     if (t.startsWith("SELECT 1 FROM halaqahs")) return rows(o.halaqahOwned === false ? [] : [{ "?column?": 1 }]);
     if (t.includes("FOR UPDATE")) {
@@ -111,6 +115,7 @@ describe("unlinkStudentLogin — فكّ فقط", () => {
       idx(t, "UPDATE students SET username = NULL"),
       idx(t, "UPDATE student_google_link_tokens SET expires_at"),
       idx(t, "DELETE FROM student_push_subscriptions"),
+      idx(t, "DELETE FROM halaqah_permission_grants"),
       idx(t, "DELETE FROM student_accounts"),
       idx(t, "DELETE FROM student_links"),
       t.indexOf("COMMIT"),
@@ -185,6 +190,40 @@ describe("unlinkStudentLogin — فكّ فقط", () => {
     expect(c.texts()).not.toContain("COMMIT");
     expect(c.release).toHaveBeenCalledTimes(1);
     expect(sqlMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("unlinkStudentLogin — صلاحيات العريف (FR-064)", () => {
+  it("يمسح صلاحيات الطالب المفكوك داخل الترانزاكشن نفسها قبل COMMIT، بحلقته وطالبه فقط", async () => {
+    const c = makeClient({ students: PASSWORD_STUDENT });
+    await unlinkStudentLogin({ halaqahId: 7, studentId: "s1" });
+    const del = c.calls.find((x) => x.text.startsWith("DELETE FROM halaqah_permission_grants"))!;
+    expect(del.text).toContain("subject_kind = 'student'");
+    expect(del.params).toEqual([7, "s1"]);
+    const t = c.texts();
+    expect(idx(t, "DELETE FROM halaqah_permission_grants")).toBeLessThan(t.indexOf("COMMIT"));
+  });
+
+  it("وضع النقل: صلاحيات المصدر تُمسح ولا تنتقل للهدف", async () => {
+    const c = makeClient({ students: PASSWORD_STUDENT });
+    await unlinkStudentLogin({ halaqahId: 7, studentId: "s1", target: { studentId: "s2", moveActivity: false } });
+    const dels = c.calls.filter((x) => x.text.startsWith("DELETE FROM halaqah_permission_grants"));
+    expect(dels.map((d) => d.params)).toEqual([[7, "s1"]]);
+  });
+
+  it("الجدول غير موجود (قبل المايقريشن): SAVEPOINT يحمي والفكّ يكتمل", async () => {
+    const c = makeClient({ students: PASSWORD_STUDENT, grantsTableMissing: true });
+    const res = await unlinkStudentLogin({ halaqahId: 7, studentId: "s1" });
+    expect(res).toMatchObject({ ok: true, mode: "unlink" });
+    expect(c.texts()).toContain("ROLLBACK TO SAVEPOINT clear_student_grants");
+    expect(c.texts()).toContain("COMMIT");
+  });
+
+  it("خطأ غير مخطط في المسح ⇒ ROLLBACK ويُرمى (لا فكّ بلا مسح)", async () => {
+    const c = makeClient({ students: PASSWORD_STUDENT, failOn: "DELETE FROM halaqah_permission_grants" });
+    await expect(unlinkStudentLogin({ halaqahId: 7, studentId: "s1" })).rejects.toThrow("boom");
+    expect(c.texts()).not.toContain("COMMIT");
+    expect(c.texts().filter((x) => x === "ROLLBACK").length).toBeGreaterThan(0);
   });
 });
 

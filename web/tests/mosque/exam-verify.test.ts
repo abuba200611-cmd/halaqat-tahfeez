@@ -19,6 +19,9 @@ const examsDb = vi.hoisted(() => ({
   getExamConfig: vi.fn(async () => ({} as never)),
 }));
 vi.mock("@/lib/mosque/exams-db", () => examsDb);
+// شهادات الحلقة المستقلة (009): رمز جامع مجهول يُبحث عنه فيها ثم يُرفض 404؛ لا اتصال قاعدة بيانات
+const halaqahCerts = vi.hoisted(() => ({ findHalaqahCertificateForVerification: vi.fn(async () => null) }));
+vi.mock("@/lib/halaqah-certificates", () => halaqahCerts);
 
 import { GET as verifyGet } from "@/app/api/verify/[code]/route";
 
@@ -77,6 +80,27 @@ describe("GET /api/verify/[code]", () => {
     expect((await verifyGet(new Request("http://x"), ctx("ATHAR-nope"))).status).toBe(404);
     expect((await verifyGet(new Request("http://x"), ctx("bad code!"))).status).toBe(404);
     expect(examsDb.findCertificateForVerification).toHaveBeenCalledTimes(1); // الصيغة التالفة لا تصل القاعدة
+  });
+
+  it("رمز مخزَّن يحتوي شرطة سفلية يمرّ للبحث؛ رمز برمز غير مسموح = 404 بلا استعلام", async () => {
+    const underscoreCode = "ATHAR_abc12XYZ";
+    examsDb.findCertificateForVerification.mockResolvedValue(null);
+    halaqahCerts.findHalaqahCertificateForVerification.mockResolvedValue({
+      valid: true,
+      halaqahId: 7,
+      issuerLine: "حلقة أ — معلّم أ",
+      holderName: "طالب أ",
+      title: "حفظ الجزء 30",
+      issuedAt: "2026-12-15",
+    } as never);
+    expect((await verifyGet(new Request("http://x"), ctx(underscoreCode))).status).toBe(200);
+    expect(halaqahCerts.findHalaqahCertificateForVerification).toHaveBeenCalledWith(underscoreCode);
+
+    vi.clearAllMocks();
+    examsDb.findCertificateForVerification.mockResolvedValue(null);
+    expect((await verifyGet(new Request("http://x"), ctx("AB$12"))).status).toBe(404);
+    expect(examsDb.findCertificateForVerification).not.toHaveBeenCalled();
+    expect(halaqahCerts.findHalaqahCertificateForVerification).not.toHaveBeenCalled();
   });
 
   it("تجاوز حدّ المعدل = 429", async () => {

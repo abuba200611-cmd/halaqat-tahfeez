@@ -97,7 +97,14 @@ export function StudentGate({ children }: { children: React.ReactNode }) {
       .then((res) => (res.ok ? res.json() : DEFAULT_NAV_CTX))
       .then((data: Partial<StudentNavCtx>) => {
         if (!cancelled) {
-          setLoadedNav({ forId: studentId, ctx: { stage: data.stage ?? null, classmatesEnabled: data.classmatesEnabled === true } });
+          setLoadedNav({
+            forId: studentId,
+            ctx: {
+              stage: data.stage ?? null,
+              classmatesEnabled: data.classmatesEnabled === true,
+              arifAttendance: data.arifAttendance === true,
+            },
+          });
         }
       })
       .catch(() => {

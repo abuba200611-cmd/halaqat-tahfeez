@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { rotateHalaqahInviteCode } from "@/lib/db";
 
 /**
@@ -8,9 +9,8 @@ import { rotateHalaqahInviteCode } from "@/lib/db";
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "تجديد رابط الدعوة متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "halaqah.invites", "تجديد رابط الدعوة متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
 
   const code = await rotateHalaqahInviteCode(teacher.halaqahId);
   const origin = new URL(request.url).origin;

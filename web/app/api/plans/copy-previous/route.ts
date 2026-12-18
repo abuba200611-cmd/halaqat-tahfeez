@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { hijriMonthOfISO, isValidMonthKey, shiftMonthKey } from "@/lib/hijri";
 import { copyPreviousPlans } from "@/lib/plan-db";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
@@ -11,6 +12,8 @@ import { riyadhTodayISO } from "@/lib/riyadh-date";
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
   if (!(await checkRateLimit(`plans:${teacher.id}`, 300, 3600))) return rateLimited();
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HelpIcon, SettingsIcon } from "./icons";
 import { TeacherAvatar } from "./teacher-avatar";
+import { useTeacherNav } from "./teacher-nav-context";
+import { roleLabelAr } from "@/lib/halaqah-scope";
 
 /*
   دائرة الحساب في الشريط العلوي للمعلّم: تُضغط فتفتح قائمة منسدلة صغيرة
@@ -29,7 +31,9 @@ export function AccountMenu({ teacherName, halaqahName, role, avatarUrl }: Props
   const menuId = useId();
   const pathname = usePathname();
   const name = (teacherName || halaqahName || "").trim();
-  const roleLabel = role === "assistant" ? "معلّم مساعد" : "معلّم";
+  // 009 (FR-081): الحلقة المستقلة «مشرف/معلّم»؛ حلقة الجامع الأصلية تبقى كما هي («معلّم/معلّم مساعد»)
+  const scoped = useTeacherNav().access?.permissionScoped === true;
+  const roleLabel = role ? roleLabelAr(role, scoped) : "معلّم";
 
   // الانتقال لصفحة أخرى يغلق القائمة
   const [lastPath, setLastPath] = useState(pathname);

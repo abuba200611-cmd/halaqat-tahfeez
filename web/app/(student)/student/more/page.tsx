@@ -9,7 +9,7 @@ import { isChildStudent, moreItems, type MoreItem } from "@/lib/student-nav";
 
 /** مجموعات «المزيد»: ترتيب العرض وعناوينها؛ العناصر نفسها من سجل lib/student-nav.ts */
 const GROUPS: readonly { id: string; title: string; hrefs: readonly string[] }[] = [
-  { id: "halaqah", title: "حلقتي", hrefs: ["/student/recitations", "/student/checkin", "/student/classmates"] },
+  { id: "halaqah", title: "حلقتي", hrefs: ["/student/recitations", "/student/checkin", "/student/arif", "/student/classmates"] },
   { id: "talk", title: "التواصل", hrefs: ["/student/messages", "/student/suggest"] },
   { id: "account", title: "المساعدة والحساب", hrefs: ["/student/help", "/student/settings"] },
 ];

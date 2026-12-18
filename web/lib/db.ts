@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { ensureStudentIdentity, ensureTeacherIdentity } from "./identity";
 import type { ProcessedImage } from "./image-processing";
 import { juzesOfRange } from "./quran";
+import { getPostgresErrorCode } from "./db-missing";
 import { UserError } from "./user-error";
 import type {
   AyahRange,
@@ -690,12 +691,22 @@ export async function listStudents(teacherId: number): Promise<Student[]> {
   return rows.map(rowToStudent);
 }
 
+/** عميل ترانزاكشن يمرّره المستدعي ليشارك الدالة معاملته بدل فتح معاملة مستقلة (009 T095) */
+export type TxQueryClient = {
+  query: (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
+};
+
 /** إدخال/تحديث طالب (يرجع true إن كان إدخالاً جديداً) — الإدخال ينشئ معه هويته الموحّدة (M5) بنفس الترانزاكشن،
  * بنفس قاعدة backfill الترحيل: طالب بلا اسم مستخدم يُنشأ له مقبض اصطناعي. */
-export async function upsertStudent(teacherId: number, student: Student, sortOrder = 0): Promise<boolean> {
-  const client = await db().pool.connect();
+export async function upsertStudent(
+  teacherId: number,
+  student: Student,
+  sortOrder = 0,
+  outer?: TxQueryClient,
+): Promise<boolean> {
+  const client = outer ?? (await db().pool.connect());
   try {
-    await client.query("BEGIN");
+    if (!outer) await client.query("BEGIN");
     // معرّف يخص طالباً محذوفاً ناعماً: لا نحدّث الصف بصمت (يبقى مخفياً)؛ الاسترجاع له مساره
     const prior = await client.query(
       "SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NOT NULL FOR UPDATE",
@@ -734,13 +745,13 @@ export async function upsertStudent(teacherId: number, student: Student, sortOrd
       username: null,
       active: !!student.active,
     });
-    await client.query("COMMIT");
+    if (!outer) await client.query("COMMIT");
     return upserted?.rows?.[0]?.inserted === true;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    if (!outer) await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
-    client.release();
+    if (!outer) (client as { release: () => void }).release();
   }
 }
 
@@ -947,16 +958,17 @@ export async function setStudentCredentials(
   studentId: string,
   username: string,
   passwordHash: string,
+  outer?: TxQueryClient,
 ): Promise<void> {
-  const client = await db().pool.connect();
+  const client = outer ?? (await db().pool.connect());
   try {
-    await client.query("BEGIN");
+    if (!outer) await client.query("BEGIN");
     const exists = await client.query(`SELECT 1 FROM students WHERE teacher_id = $1 AND id = $2 AND deleted_at IS NULL`, [
       teacherId,
       studentId,
     ]);
     if (exists.rowCount === 0) {
-      await client.query("ROLLBACK");
+      if (!outer) await client.query("ROLLBACK");
       throw new UserError("الطالب غير موجود");
     }
 
@@ -966,7 +978,7 @@ export async function setStudentCredentials(
       [username, teacherId, studentId],
     );
     if ((taken.rowCount ?? 0) > 0) {
-      await client.query("ROLLBACK");
+      if (!outer) await client.query("ROLLBACK");
       throw new UserError("اسم المستخدم مستخدم من قبل");
     }
 
@@ -983,12 +995,12 @@ export async function setStudentCredentials(
       username,
       active: updated.rows[0].active === true,
     });
-    await client.query("COMMIT");
+    if (!outer) await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    if (!outer) await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
-    client.release();
+    if (!outer) (client as { release: () => void }).release();
   }
 }
 
@@ -2528,11 +2540,7 @@ export async function createStudentGoogleLinkToken(
       )
     `;
   } catch (error) {
-    // db().sql (خلافاً لعميل pg الخام) يغلّف خطأ Postgres الحقيقي بـ.cause
-    // بدل وضع code مباشرة على الخطأ نفسه — نتحقق من الموضعين.
-    const err = error as { code?: string; cause?: { code?: string } } | null;
-    const code = err?.code ?? err?.cause?.code;
-    if (code === "23503") return null; // الطالب لا ينتمي لهذي الحلقة، أو غير موجود
+    if (getPostgresErrorCode(error) === "23503") return null; // الطالب لا ينتمي لهذي الحلقة، أو غير موجود
     throw error;
   }
 
@@ -2600,9 +2608,8 @@ export async function consumeStudentGoogleLinkToken(
         [halaqahId, studentId, providerSubject, providerEmail],
       );
     } catch (error) {
-      const code = (error as { code?: string } | null)?.code;
       await client.query("ROLLBACK");
-      if (code === "23505") return { ok: false, reason: "sub_already_linked" };
+      if (getPostgresErrorCode(error) === "23505") return { ok: false, reason: "sub_already_linked" };
       throw error;
     }
 

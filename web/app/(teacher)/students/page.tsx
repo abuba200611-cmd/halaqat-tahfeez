@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Badge, Button } from "@/components/ui";
 import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
@@ -10,6 +10,8 @@ import { LinkPanel } from "@/components/link-button";
 import { StudentUnlinkDialog } from "@/components/student-unlink-dialog";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
+import { ParentAccountDialog, type ParentEntry } from "@/components/accounts/parent-account-dialog";
+import { StudentWithLoginDialog } from "@/components/accounts/student-with-login-dialog";
 import { pageCount, studentJuzes } from "@/lib/pairing";
 import { juzLabel, juzToPages } from "@/lib/quran";
 import { avgMastery } from "@/lib/students-stats";
@@ -21,9 +23,9 @@ import { loginSourceLabel, parseLoginSource, type LoginSourceValue } from "@/lib
 import type { AttendanceSummary } from "@/lib/attendance";
 import { STATUS_LABELS, type FeeStatus } from "@/lib/fees";
 import type { Student } from "@/lib/types";
+import { useTeacherNav } from "@/components/teacher-nav-context";
 
 type DeletedStudent = { id: string; name: string; deletedAt: string };
-type ParentEntry = { parentId: number; name: string; email: string };
 
 /** زر ثانوي لأفعال الصف — منطقة ضغط ≥44px */
 const rowActionClass =
@@ -43,6 +45,7 @@ const closeClass =
 
 export default function StudentsPage() {
   const { students, loading, upsert } = useStudents();
+  const accountScoped = useTeacherNav().access?.permissionScoped === true;
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [usernames, setUsernames] = useState<Record<string, string>>({});
@@ -61,6 +64,10 @@ export default function StudentsPage() {
   // زر حساب الطالب للمشرف فقط — الدور من الخادم (/api/teacher/settings)
   const [isSupervisor, setIsSupervisor] = useState(false);
   const [parentsFor, setParentsFor] = useState<Student | null>(null);
+  // 009: نوافذ حسابات المشرف (طالب بدخول، حساب ولي)
+  const [withLoginOpen, setWithLoginOpen] = useState(false);
+  const withLoginCreated = useRef(false);
+  const [parentAccountFor, setParentAccountFor] = useState<Student | null>(null);
   const [attendance, setAttendance] = useState<Record<string, AttendanceSummary>>({});
   // أوراد الحلقة اليومية (مواصفة 003) — سلسلة الرسم المساحي أعلى اللوحات
   const [wardsDaily, setWardsDaily] = useState<DailyPoint[]>([]);
@@ -277,20 +284,48 @@ export default function StudentsPage() {
             {students.length.toLocaleString("en")} طالب في حلقتك
           </p>
         </div>
-        <Button
-          onClick={() => setShowForm((v) => !v)}
-          aria-expanded={showForm}
-          className="no-print flex min-h-11 shrink-0 items-center gap-1.5 px-4"
-        >
-          {showForm ? (
-            "إغلاق"
-          ) : (
-            <>
-              <PlusIcon size={14} /> إضافة طالب
-            </>
+        <div className="no-print flex shrink-0 flex-wrap justify-end gap-2">
+          {isSupervisor && accountScoped && (
+            <Button variant="ghost" onClick={() => setWithLoginOpen(true)} className="flex min-h-11 items-center gap-1.5 px-4">
+              <PlusIcon size={14} /> طالب بحساب دخول
+            </Button>
           )}
-        </Button>
+          <Button
+            onClick={() => setShowForm((v) => !v)}
+            aria-expanded={showForm}
+            className="flex min-h-11 items-center gap-1.5 px-4"
+          >
+            {showForm ? (
+              "إغلاق"
+            ) : (
+              <>
+                <PlusIcon size={14} /> إضافة طالب
+              </>
+            )}
+          </Button>
+        </div>
       </header>
+
+      {withLoginOpen && (
+        <StudentWithLoginDialog
+          onCreated={() => {
+            withLoginCreated.current = true;
+          }}
+          onClose={() => {
+            setWithLoginOpen(false);
+            // القائمة تأتي من مخزن الطلاب: نحدّث الصفحة بعد تسليم بطاقة البيانات ليظهر الطالب الجديد
+            if (withLoginCreated.current) window.location.reload();
+          }}
+        />
+      )}
+      {parentAccountFor && (
+        <ParentAccountDialog
+          student={parentAccountFor}
+          parents={parents[parentAccountFor.id] ?? []}
+          onClose={() => setParentAccountFor(null)}
+          onChanged={loadParents}
+        />
+      )}
 
       {showForm && (
         <AddStudentForm
@@ -362,6 +397,11 @@ export default function StudentsPage() {
               إغلاق
             </button>
           </div>
+          {isSupervisor && accountScoped && (
+            <Button variant="ghost" onClick={() => setParentAccountFor(parentsFor)} className="min-h-11 px-4">
+              حساب ولي أمر (إنشاء / ربط / إعادة تعيين)
+            </Button>
+          )}
           <ParentInviteLink
             endpoint="/api/students/parent-link"
             studentId={parentsFor.id}
@@ -374,7 +414,7 @@ export default function StudentsPage() {
               {parents[parentsFor.id].map((p) => (
                 <li key={p.parentId} className="flex min-h-12 items-center justify-between gap-2 text-sm">
                   <span className="min-w-0">
-                    {p.name} <span dir="ltr" className="text-xs text-muted-foreground">{p.email}</span>
+                    {p.name} <span dir="ltr" className="text-xs text-muted-foreground">{p.login}</span>
                   </span>
                   {canUnlinkParents && (
                     <button

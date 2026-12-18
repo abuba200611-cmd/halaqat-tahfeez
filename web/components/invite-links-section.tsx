@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button } from "@/components/ui";
+import Link from "next/link";
 import { SectionTitle, SurfaceCard, Switch } from "@/components/ds";
+import { useTeacherNav } from "@/components/teacher-nav-context";
+import { roleLabelAr } from "@/lib/halaqah-scope";
+import { teamErrorMessage } from "@/lib/team/ui-messages";
 
 /**
  * رابط دعوة ثابت لهذه الحلقة — يشاركه المعلّم مع طلابه (قروب واتساب
@@ -48,20 +52,33 @@ function CopyLinkField({ link }: { link: string }) {
   );
 }
 
-/** زر تجديد رابط دعوة الطلاب — مع تأكيد لأنه يُبطل الرابط الحالي فوراً */
-function RotateInviteButton({ onRotated }: { onRotated: (link: string) => void }) {
+/**
+ * زر تجديد رابط دعوة (الطلاب أو المعلّمين) — مع تأكيد لأنه يُبطل الرابط الحالي فوراً (FR-101).
+ * رابط الطلاب يعود جاهزاً من الخادم؛ رابط المعلّمين يعود رمزاً فنبني منه الرابط بنفس صيغة GET.
+ */
+function RotateInviteButton({
+  endpoint,
+  label,
+  confirmText,
+  buildLink,
+  onRotated,
+}: {
+  endpoint: string;
+  label: string;
+  confirmText: string;
+  buildLink: (data: { link?: string; inviteCode?: string }) => string | null;
+  onRotated: (link: string) => void;
+}) {
   const [busy, setBusy] = useState(false);
 
   async function rotate() {
-    if (!confirm("تجديد الرابط يُبطل الرابط الحالي — الطلاب الذين لم يسجّلوا بعد سيحتاجون الرابط الجديد. المتابعة؟")) {
-      return;
-    }
+    if (!confirm(confirmText)) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/teacher/invite/rotate", { method: "POST" });
+      const res = await fetch(endpoint, { method: "POST" });
       if (res.ok) {
-        const data = (await res.json()) as { link?: string };
-        if (data.link) onRotated(data.link);
+        const link = buildLink((await res.json()) as { link?: string; inviteCode?: string });
+        if (link) onRotated(link);
       }
     } catch {
       // فشل التجديد لا يغيّر الرابط المعروض — الرابط القديم ما زال صالحاً
@@ -72,7 +89,7 @@ function RotateInviteButton({ onRotated }: { onRotated: (link: string) => void }
 
   return (
     <Button variant="ghost" onClick={rotate} disabled={busy} className="min-h-11 shrink-0 px-4">
-      {busy ? "…" : "تجديد رابط الدعوة"}
+      {busy ? "…" : label}
     </Button>
   );
 }
@@ -91,6 +108,9 @@ export function InviteLinksSection() {
   // لا من أي افتراض بالواجهة
   const [isSupervisor, setIsSupervisor] = useState(false);
   const [busyAssistantId, setBusyAssistantId] = useState<number | null>(null);
+  // 009 (FR-081): حلقة بصلاحيات فردية تسمّي الأدوار «مشرف/معلّم» وتعرض الترقية والتخفيض؛ حلقة الجامع الأصلية كما هي
+  const scoped = useTeacherNav().access?.permissionScoped === true;
+  const [roleMessage, setRoleMessage] = useState<string | null>(null);
 
   const loadTeam = useCallback(() => {
     fetch("/api/teacher/invite-colleague")
@@ -142,6 +162,37 @@ export function InviteLinksSection() {
     }
   }
 
+  async function changeRole(member: TeamMember, action: "promote" | "demote") {
+    const name = member.teacherName || member.username;
+    const ask =
+      action === "promote"
+        ? `ترقية ${name} إلى مشرف؟ يصير يدير الحلقة كلها: الطلاب والفريق والإعدادات.`
+        : `تخفيض ${name} إلى معلّم؟ يبقى معه التدريس الأساسي فقط، وتُنهى جلساته فيدخل من جديد.`;
+    if (!confirm(ask)) return;
+    setBusyAssistantId(member.id);
+    setRoleMessage(null);
+    try {
+      const res =
+        action === "promote"
+          ? await fetch("/api/team/supervisors", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ teacherId: member.id }),
+            })
+          : await fetch(`/api/team/supervisors/${member.id}`, { method: "DELETE" });
+      if (res.ok) {
+        loadTeam();
+      } else {
+        const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+        setRoleMessage(teamErrorMessage(data));
+      }
+    } catch {
+      setRoleMessage("تعذّر الاتصال بالخادم");
+    } finally {
+      setBusyAssistantId(null);
+    }
+  }
+
   if (!studentLink && !teacherLink && team.length === 0) return null;
 
   return (
@@ -153,14 +204,22 @@ export function InviteLinksSection() {
           </SectionTitle>
           <SurfaceCard padding="md" className="space-y-3">
             <p className="text-[13px] leading-relaxed text-muted-foreground">
-              شاركه مع طلابك (بقروب واتساب مثلاً) — كل من يفتحه ويسجّل بحساب جوجل ويكتب اسمه
+              هذا رابط الطلاب الوحيد لحلقتك. شاركه مع طلابك (بقروب واتساب مثلاً) — كل من يفتحه ويسجّل بحساب جوجل ويكتب اسمه
               ينضم لحلقتك تلقائياً، بلا ما تحتاج تضيفه أو تربطه يدوياً.
             </p>
             <div className="flex flex-wrap gap-2">
               <div className="min-w-0 flex-1 basis-60">
                 <CopyLinkField link={studentLink} />
               </div>
-              <RotateInviteButton onRotated={setStudentLink} />
+              {isSupervisor && (
+                <RotateInviteButton
+                  endpoint="/api/teacher/invite/rotate"
+                  label="تجديد رابط الطلاب"
+                  confirmText="تجديد الرابط يُبطل الرابط الحالي — الطلاب الذين لم يسجّلوا بعد سيحتاجون الرابط الجديد. المتابعة؟"
+                  buildLink={(d) => d.link ?? null}
+                  onRotated={setStudentLink}
+                />
+              )}
             </div>
           </SurfaceCard>
         </section>
@@ -169,17 +228,36 @@ export function InviteLinksSection() {
       {(teacherLink || team.length > 0) && (
         <section aria-labelledby="invite-team-title">
           <SectionTitle id="invite-team-title">
-            <span aria-hidden>👥</span> {teacherLink ? "لمعلّم مساعد" : "فريق الحلقة"}
+            <span aria-hidden>👥</span> {teacherLink ? (scoped ? "لمعلّم" : "لمعلّم مساعد") : "فريق الحلقة"}
           </SectionTitle>
           <SurfaceCard padding="md" className="space-y-3">
             {teacherLink && (
               <>
                 <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم مساعد
-                  لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة.
+                  {scoped
+                    ? "رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم معلّماً لنفس حلقتك بصلاحيات التدريس الأساسية، وتزيد صلاحياته أو تنقصها من «فريق الحلقة»."
+                    : "رابط مختلف تماماً عن رابط الطلاب أعلاه — من يفتحه وينشئ حسابه ينضم كمعلّم مساعد لنفس حلقتك (يشوف طلابك ويدير كل شيء بصلاحيات مطابقة لك)، بدل ما ينشئ حلقة جديدة."}
                 </p>
-                <CopyLinkField link={teacherLink} />
+                <div className="flex flex-wrap gap-2">
+                  <div className="min-w-0 flex-1 basis-60">
+                    <CopyLinkField link={teacherLink} />
+                  </div>
+                  {isSupervisor && (
+                    <RotateInviteButton
+                      endpoint="/api/teacher/invite-colleague/rotate"
+                      label={scoped ? "تجديد رابط المعلّمين" : "تجديد رابط المعلّم المساعد"}
+                      confirmText="تجديد الرابط يُبطل الرابط الحالي فوراً — من لم ينضم بعد يحتاج الرابط الجديد، ومن انضم سابقاً يبقى في الفريق. المتابعة؟"
+                      buildLink={(d) => (d.inviteCode ? `${window.location.origin}/?join=${d.inviteCode}` : null)}
+                      onRotated={setTeacherLink}
+                    />
+                  )}
+                </div>
               </>
+            )}
+            {roleMessage && (
+              <p role="alert" className="text-[13px] text-destructive">
+                {roleMessage}
+              </p>
             )}
             {team.length > 0 && (
               <ul className="divide-y divide-border">
@@ -191,11 +269,22 @@ export function InviteLinksSection() {
                         <span className="block truncate text-sm font-semibold">{name}</span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                           <Badge tone={t.role === "supervisor" ? "good" : "neutral"}>
-                            {t.role === "supervisor" ? "معلّم" : "معلّم مساعد"}
+                            {roleLabelAr(t.role, scoped)}
                           </Badge>
                           {t.deactivatedAt && <Badge tone="warn">موقوف</Badge>}
                         </span>
                       </span>
+                      {scoped && isSupervisor && (
+                        <Button
+                          variant="ghost"
+                          disabled={busyAssistantId === t.id || (t.role === "assistant" && t.deactivatedAt !== null)}
+                          onClick={() => changeRole(t, t.role === "assistant" ? "promote" : "demote")}
+                          className="min-h-11 shrink-0 px-3"
+                          aria-label={`${t.role === "assistant" ? "ترقية" : "تخفيض"} ${name}`}
+                        >
+                          {t.role === "assistant" ? "ترقية لمشرف" : "تخفيض لمعلّم"}
+                        </Button>
+                      )}
                       {isSupervisor && t.role === "assistant" && (
                         <Switch
                           checked={t.deactivatedAt === null}
@@ -208,6 +297,11 @@ export function InviteLinksSection() {
                   );
                 })}
               </ul>
+            )}
+            {scoped && isSupervisor && (
+              <Link href="/team" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline-offset-4 hover:underline">
+                إدارة الفريق وصلاحياته
+              </Link>
             )}
           </SurfaceCard>
         </section>

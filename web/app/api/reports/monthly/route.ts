@@ -2,6 +2,7 @@ import { currentTeacher, unauthorized } from "@/lib/auth";
 import { listApprovedWardLogs, listStudentLinks } from "@/lib/db";
 import { listWardsForUsernames } from "@/lib/tasjeel-db";
 import { averageScore } from "@/lib/error-grading";
+import { requireFeature } from "@/lib/team/authz";
 
 type MonthlyReport = {
   key: string;
@@ -27,6 +28,9 @@ function monthKey(date: string): string {
 export async function GET() {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  // 009 (R18): للمستقلة فقط — «التقارير» المعطّلة ترفض الاستدعاء المباشر أيضاً؛ حلقة الجامع تمرّ كما كانت
+  const featureDenied = await requireFeature(teacher.halaqahId, "reports");
+  if (featureDenied) return featureDenied;
 
   const links = await listStudentLinks(teacher.halaqahId);
   const usernames = Object.values(links);

@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { getAttendanceSummaries } from "@/lib/attendance-db";
 import { getLastWardDates, listCases, openCase } from "@/lib/case-db";
 import { parseOpenBody, suggestCandidates, type SuggestionInput } from "@/lib/case-study";
@@ -47,6 +48,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
   if (!(await checkRateLimit(`cases:${teacher.id}`, 300, 3600))) return rateLimited();
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

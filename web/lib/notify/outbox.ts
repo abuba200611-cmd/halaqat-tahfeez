@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "../db";
+import { getPostgresErrorCode } from "../db-missing";
 import { getMosqueSetting } from "../mosque-settings-db";
 import { isFeatureEnabled } from "../mosque/db";
 import { isPhoneWhatsappOptedIn, listWhatsappParentsForStudent } from "../parent-db";
@@ -134,8 +135,7 @@ export async function enqueueWhatsapp(input: {
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
-    const err = error as { code?: string; cause?: { code?: string } };
-    if ((err.code ?? err.cause?.code) === "23505") return { deduped: true };
+    if (getPostgresErrorCode(error) === "23505") return { deduped: true };
     throw error;
   } finally {
     client.release();

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARIF_BADGE_LABEL,
   countAttendance,
+  isArifRecorded,
   isAttendanceStatus,
   isValidAttendanceDate,
   mergeDayAttendance,
@@ -97,5 +99,37 @@ describe("mergeDayAttendance — تسجيل الرمز (qr_attendance)", () => {
     expect(mergeDayAttendance(students, [{ studentId: "a", status: "present", note: null }], [])[0]).not.toHaveProperty(
       "viaQr",
     );
+  });
+});
+
+describe("mergeDayAttendance — تسجيل العريف (009 US8، FR-067)", () => {
+  const students = [{ id: "a", name: "أ" }];
+  it("الوسم نصّه «سجّله العريف»", () => {
+    expect(ARIF_BADGE_LABEL).toBe("سجّله العريف");
+  });
+  it("صفّ مصدره arif ومعه معرّف العريف يحمل viaArif لكل الحالات الأربع", () => {
+    for (const status of ["present", "late", "excused", "absent"] as const) {
+      const rows = mergeDayAttendance(
+        students,
+        [{ studentId: "a", status, note: null, source: "arif", recordedByStudent: "arif1" }],
+        [],
+      );
+      expect(rows[0]).toMatchObject({ status, viaArif: true });
+    }
+  });
+  it("بلا معرّف عريف، أو مصدر آخر (تعديل المعلّم/QR/يدوي) ⇒ لا وسم", () => {
+    expect(isArifRecorded({ source: "arif", recordedByStudent: null })).toBe(false);
+    expect(isArifRecorded({ source: "arif" })).toBe(false);
+    expect(isArifRecorded({ source: null, recordedByStudent: "arif1" })).toBe(false);
+    expect(isArifRecorded({ source: "qr", recordedByStudent: "arif1" })).toBe(false);
+    for (const source of ["qr", null, undefined]) {
+      expect(
+        mergeDayAttendance(students, [{ studentId: "a", status: "late", note: null, source, recordedByStudent: null }], [])[0],
+      ).not.toHaveProperty("viaArif");
+    }
+  });
+  it("الوسم لا يظهر لحضور ضمني من ورد ولا يكسر الحقول القائمة", () => {
+    const rows = mergeDayAttendance(students, [], ["a"]);
+    expect(rows[0]).toEqual({ studentId: "a", name: "أ", status: "present", implicit: true, note: "" });
   });
 });

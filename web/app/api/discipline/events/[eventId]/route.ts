@@ -1,5 +1,6 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
-import { acknowledgeHalaqahEvent, disciplineContextForHalaqah } from "@/lib/discipline-db";
+import { requireFeature, requirePermission } from "@/lib/team/authz";
+import { acknowledgeHalaqahEvent, disciplineContextForHalaqah, disciplineFeatureDisabledResponse } from "@/lib/discipline-db";
 import { parsePositiveIntParam, paramNotFound } from "@/lib/mosque/api-gate";
 
 /*
@@ -12,12 +13,16 @@ type RouteContext = { params: Promise<{ eventId: string }> };
 export async function PATCH(_request: Request, { params }: RouteContext) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
+  const featureOff = await requireFeature(teacher.halaqahId, "discipline");
+  if (featureOff) return featureOff;
 
   const eventId = parsePositiveIntParam((await params).eventId);
   if (eventId === null) return paramNotFound();
 
   const ctx = await disciplineContextForHalaqah(teacher.halaqahId);
-  if (!ctx) return Response.json({ error: "الانضباط والمتابعة غير مفعّل لهذا الجامع" }, { status: 404 });
+  if (!ctx) return disciplineFeatureDisabledResponse(teacher.halaqahId);
 
   const ok = await acknowledgeHalaqahEvent(teacher.halaqahId, eventId);
   if (!ok) return Response.json({ error: "غير موجود" }, { status: 404 });

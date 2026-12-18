@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import {
   applyLinkSummary,
   getStudentById,
@@ -73,6 +74,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  // تحديث ورد الطالب من رابطه المحفوظ مهمّة تعليمية (قرار المراجع): «إدارة الطلاب» (حلقة الجامع الأصلية: تمرير)
+  const denied = await requirePermission(teacher, "students.manage");
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => ({}))) as {
     studentId?: unknown;

@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { listRecentlyDeletedStudents, restoreStudent } from "@/lib/db";
 
 /** الطلاب المحذوفون خلال آخر ٢٤ ساعة — لعرض شريط "تراجع" */
@@ -13,6 +14,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "students.manage");
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => ({}))) as { id?: unknown };
   const id = String(body.id ?? "").trim();

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { roleLabelAr } from "./halaqah-scope";
 
 /**
  * 003 US4 (FR-016): المصطلحات الممنوعة لا تظهر في نصوص واجهة المعلّم الأساسية.
@@ -69,9 +70,12 @@ describe("المصطلحات الممنوعة في نصوص واجهة المع�
     });
   }
 
-  it("بطاقة المستخدم تستعمل «معلّم/معلّم مساعد» لا «مشرف»", () => {
+  it("بطاقة المستخدم تسمّي الدور عبر roleLabelAr: جامع أصلية «معلّم/معلّم مساعد»، ومستقلة «مشرف/معلّم»", () => {
     const text = visibleText("components/auth-gate.tsx");
-    expect(text).toContain("معلّم مساعد");
+    expect(text).toContain("roleLabelAr(teacher.role, scoped)");
     expect(text).not.toContain("مساعد مشرف");
+    expect(roleLabelAr("supervisor", false)).toBe("معلّم");
+    expect(roleLabelAr("assistant", false)).toBe("معلّم مساعد");
+    expect(roleLabelAr("assistant", true)).toBe("معلّم");
   });
 });

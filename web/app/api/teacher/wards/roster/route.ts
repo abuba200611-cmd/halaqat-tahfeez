@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { listStudentsWithTodayWard } from "@/lib/db";
 import { getHalaqahStage } from "@/lib/halaqah-stage-db";
 import { profileFor } from "@/lib/halaqah-stage";
@@ -15,6 +16,8 @@ import { riyadhTodayISO } from "@/lib/riyadh-date";
 export async function GET() {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "wards.record");
+  if (denied) return denied;
 
   const stage = await getHalaqahStage(teacher.halaqahId);
   const profile = profileFor(stage);

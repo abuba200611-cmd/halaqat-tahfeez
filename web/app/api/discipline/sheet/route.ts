@@ -1,5 +1,12 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
-import { disciplineContextForHalaqah, getMonthlySheetData, reopenSheet, submitSheet } from "@/lib/discipline-db";
+import { requireFeature, requirePermission } from "@/lib/team/authz";
+import {
+  disciplineContextForHalaqah,
+  disciplineFeatureDisabledResponse,
+  getMonthlySheetData,
+  reopenSheet,
+  submitSheet,
+} from "@/lib/discipline-db";
 import { isValidMonthKey } from "@/lib/hijri";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/dev-error-log";
@@ -10,15 +17,13 @@ import { logServerError } from "@/lib/dev-error-log";
   يسلّم الكشف للإدارة ويمكنه فتحه للتعديل ما دام مُسلَّماً (لا بعد المراجعة).
 */
 
-const FEATURE_OFF = () => Response.json({ error: "الانضباط والمتابعة غير مفعّل لهذا الجامع" }, { status: 404 });
-
 /** كشف الشهر: ?month=YYYY-MM (هجري) — الشهر الجاري افتراضياً */
 export async function GET(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
 
   const ctx = await disciplineContextForHalaqah(teacher.halaqahId);
-  if (!ctx) return FEATURE_OFF();
+  if (!ctx) return disciplineFeatureDisabledResponse(teacher.halaqahId);
 
   const month = new URL(request.url).searchParams.get("month") ?? "";
   if (!isValidMonthKey(month)) return Response.json({ error: "شهر غير صحيح" }, { status: 400 });
@@ -36,11 +41,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "followup.manage");
+  if (denied) return denied;
+  const featureOff = await requireFeature(teacher.halaqahId, "discipline");
+  if (featureOff) return featureOff;
 
   if (!(await checkRateLimit(`discipline-sheet:${teacher.id}`, 30, 3600))) return rateLimited();
 
   const ctx = await disciplineContextForHalaqah(teacher.halaqahId);
-  if (!ctx) return FEATURE_OFF();
+  if (!ctx) return disciplineFeatureDisabledResponse(teacher.halaqahId);
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const month = typeof body.month === "string" ? body.month : "";

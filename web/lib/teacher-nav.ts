@@ -15,11 +15,38 @@ import { longestMatch, normalizePath } from "./nav-path";
  */
 export const QUEUE_ROUTE_READY = false;
 
+/** شرط ظهور عنصر تنقّل (009، research R20): الغياب = يظهر دائماً */
+export type NavRequires = { feature?: string; permission?: string; supervisorOnly?: boolean };
+
+/**
+ * وصول المعلّم للتصفية. null = حلقة جامع أصلية ⇒ لا تصفية (السلوك الحالي بالحرف).
+ * يحمله السياق من /api/halaqah/access نفسه (نفس الحمولة).
+ */
+export type NavAccess = {
+  permissionScoped: boolean;
+  role: "supervisor" | "assistant";
+  features: Record<string, boolean>;
+  permissions: Record<string, boolean>;
+} | null;
+
 export type TeacherNavCtx = {
   stage: HalaqahStage | null;
   hasMosque: boolean;
   queueReady: boolean;
+  /** اختياري: الغياب كـnull (لا تصفية) */
+  access?: NavAccess;
 };
+
+/** هل يظهر العنصر لهذا الوصول؟ دالة نقية واحدة لكل القوائم (FR-024) */
+export function visibleFor(item: { requires?: NavRequires }, access: NavAccess | undefined): boolean {
+  const requires = item.requires;
+  if (!requires || !access || !access.permissionScoped) return true;
+  const isSupervisor = access.role === "supervisor";
+  if (requires.supervisorOnly && !isSupervisor) return false;
+  if (requires.feature && access.features[requires.feature] !== true) return false;
+  if (requires.permission && !isSupervisor && access.permissions[requires.permission] !== true) return false;
+  return true;
+}
 
 /** مفاتيح الأيقونات — تربطها الواجهة بـcomponents/icons */
 export type TeacherIconKey =
@@ -54,6 +81,7 @@ export type PrimaryItem = {
   desc: string;
   icon: TeacherIconKey;
   badge?: TeacherBadgeKey;
+  requires?: NavRequires;
 };
 
 /** مدخل «الأوراد»: تسجيل الورد لحلقات الابتدائي، وأوراد الطلاب لغيرهم */
@@ -86,6 +114,7 @@ export type WardsTab = {
   href: string;
   label: string;
   badge?: TeacherBadgeKey;
+  requires?: NavRequires;
 };
 
 /**
@@ -110,6 +139,7 @@ export type MoreItem = {
   desc: string;
   icon: TeacherIconKey;
   badge?: TeacherBadgeKey;
+  requires?: NavRequires;
 };
 
 export type MoreGroup = {
@@ -138,8 +168,20 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
       title: "المتابعة",
       items: [
         { href: "/cases", label: "طلاب يحتاجون متابعة", desc: "متابعة الطلاب المتعثّرين", icon: "search" },
-        { href: "/discipline", label: "الانضباط", desc: "سُلّم الغياب والمخالفات وكشف المتابعة الشهري", icon: "clipboard" },
-        { href: "/reports", label: "تقرير الحلقة", desc: "أداء الحلقة الشهري", icon: "chart" },
+        {
+          href: "/discipline",
+          label: "الانضباط",
+          desc: "سُلّم الغياب والمخالفات وكشف المتابعة الشهري",
+          icon: "clipboard",
+          requires: { feature: "discipline" },
+        },
+        {
+          href: "/reports",
+          label: "تقرير الحلقة",
+          desc: "أداء الحلقة الشهري",
+          icon: "chart",
+          requires: { feature: "reports" },
+        },
       ],
     },
     {
@@ -155,6 +197,78 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
       ],
     },
   ];
+
+  // 009: «مميزات حلقتي» للمشرف في حلقة بلا جامع تمرّ على الصلاحيات الفردية (FR-012). الجامع يتولّى إعداداتها عنده.
+  if (!ctx.hasMosque && ctx.access?.permissionScoped) {
+    const halaqahGroup = groups.find((group) => group.id === "halaqah");
+    halaqahGroup?.items.push({
+      href: "/features",
+      label: "مميزات حلقتي",
+      desc: "فعّل ما تحتاجه حلقتك وأطفئ ما لا تحتاجه",
+      icon: "settings",
+      requires: { supervisorOnly: true },
+    });
+  }
+
+  // 009: «فريق الحلقة» للمشرف في كل حلقة بصلاحيات فردية (مستقلة أو بدأت مستقلة)؛ حلقة الجامع الأصلية بلا تغيير
+  if (ctx.access?.permissionScoped) {
+    groups
+      .find((group) => group.id === "halaqah")
+      ?.items.push({
+        href: "/team",
+        label: "فريق الحلقة",
+        desc: "المشرفون والمعلّمون وما يقدرون عليه",
+        icon: "users",
+        requires: { supervisorOnly: true },
+      });
+  }
+
+  // 009 (T116): «لوحة المتميزين» ميزة الحلقة بصلاحيات فردية فقط (FR-119/FR-125): تختفي بإطفاء `knights`، وحلقة الجامع الأصلية لا تراها
+  if (ctx.access?.permissionScoped) {
+    groups
+      .find((group) => group.id === "followup")
+      ?.items.push({
+        href: "/knights",
+        label: "لوحة المتميزين",
+        desc: "فارس الأسبوع والشهر وترتيب الطلاب",
+        icon: "star",
+        requires: { feature: "knights" },
+      });
+  }
+
+  // 009 (T142): «إحصائيات الحلقة» و«لوحة الشرف» ميزتان مكيَّفتان لحلقة بصلاحيات فردية فقط؛ تختفيان بإطفاء ميزتيهما، وحلقة الجامع الأصلية لا تراهما
+  if (ctx.access?.permissionScoped) {
+    const followup = groups.find((group) => group.id === "followup");
+    followup?.items.push(
+      {
+        href: "/stats",
+        label: "إحصائيات الحلقة",
+        desc: "طلابك وصفحاتهم ومتوسط الإتقان",
+        icon: "chart",
+        requires: { feature: "stats" },
+      },
+      {
+        href: "/honor",
+        label: "لوحة الشرف",
+        desc: "ترتيب طلاب حلقتك بالتفاعل والحضور",
+        icon: "star",
+        requires: { feature: "honor_board" },
+      },
+    );
+  }
+
+  // 009 (T126): «وردي» — حفظ المعلّم ومراجعته الشخصيان، للمعلّم فقط في حلقة بصلاحيات فردية بلا صلاحية ممنوحة (FR-042)،
+  // ويبقى بعد انضمام الحلقة لجامع. المشرف ماله ورد (قرار المالك 2026-12-15). حلقة الجامع الأصلية لا تراه.
+  if (ctx.access?.permissionScoped && ctx.access.role !== "supervisor") {
+    groups
+      .find((group) => group.id === "tasmee")
+      ?.items.push({
+        href: "/my-ward",
+        label: "وردي",
+        desc: "سجّل حفظك ومراجعتك ويتابعها المشرف",
+        icon: "book",
+      });
+  }
 
   if (ctx.hasMosque) {
     // المراسلة مرتبطة بالجامع على الخادم (actorFeatureGate يعيد 404 للحلقة بلا جامع)
@@ -190,10 +304,13 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
     ],
   });
 
-  return groups;
+  // FR-024: العنصر المعطّل أو الممنوع يختفي من «المزيد» (access=null ⇒ لا تصفية)، والمجموعة الفارغة تختفي
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => visibleFor(item, ctx.access)) }))
+    .filter((group) => group.items.length > 0);
 }
 
-/** كل مسارات المعلّم القديمة (الثمانية عشر) + /record — لاختبار «لا مسار يضيع» */
+/** كل مسارات المعلّم القديمة (الثمانية عشر) + /record + /features + /team + /knights + /my-ward + /stats + /honor (009) — لاختبار «لا مسار يضيع» */
 export const ALL_TEACHER_HREFS: readonly string[] = [
   "/",
   "/inbox",
@@ -213,6 +330,12 @@ export const ALL_TEACHER_HREFS: readonly string[] = [
   "/help",
   "/suggest",
   "/record",
+  "/features",
+  "/team",
+  "/knights",
+  "/my-ward",
+  "/stats",
+  "/honor",
 ];
 
 /* ————— مطابقة المسار ————— */
@@ -254,6 +377,12 @@ const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
   { prefix: "/cases", title: "طلاب يحتاجون متابعة", desc: "متابعة الطلاب المتعثّرين" },
   { prefix: "/visits", title: "زيارات المشرف", desc: "تقارير زيارات المشرف التربوي لحلقتك" },
   { prefix: "/reports", title: "تقرير الحلقة", desc: "أداء الحلقة الشهري" },
+  { prefix: "/team", title: "فريق الحلقة", desc: "المشرفون والمعلّمون وما يقدرون عليه" },
+  { prefix: "/knights", title: "لوحة المتميزين", desc: "فارس الأسبوع والشهر وترتيب الطلاب" },
+  { prefix: "/stats", title: "إحصائيات الحلقة", desc: "طلابك وصفحاتهم ومتوسط الإتقان" },
+  { prefix: "/honor", title: "لوحة الشرف", desc: "ترتيب طلاب حلقتك بالتفاعل والحضور" },
+  { prefix: "/my-ward", title: "وردي", desc: "سجّل حفظك ومراجعتك ويتابعها المشرف" },
+  { prefix: "/features", title: "مميزات حلقتي", desc: "فعّل ما تحتاجه حلقتك وأطفئ ما لا تحتاجه" },
   { prefix: "/settings", title: "الإعدادات", desc: "إعدادات الحلقة والحساب والإشعارات" },
   { prefix: "/help", title: "كيف أستخدم المنصة؟", desc: "دليل مهامك الرئيسية خطوة بخطوة" },
   { prefix: "/suggest", title: "اقتراح / بلاغ", desc: "شاركنا رأيك أو بلاغك" },

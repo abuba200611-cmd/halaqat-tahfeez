@@ -22,7 +22,17 @@ export type SecurityEvent =
   | "invite_match.linked"
   | "invite_match.ambiguous"
   | "invite_match.failed"
-  | "student_login.unlink";
+  | "student_login.unlink"
+  // 009 — الحلقة المستقلة (research R22): تفاصيلها معرّفات ومفاتيح فقط
+  | "team.permission_change"
+  | "team.supervisor_promote"
+  | "team.supervisor_demote"
+  | "halaqah.feature_change"
+  | "account.parent_create"
+  | "account.parent_reset"
+  | "account.parent_link"
+  | "account.student_create"
+  | "registration.decision";
 
 export type SecurityActorKind =
   | "teacher"

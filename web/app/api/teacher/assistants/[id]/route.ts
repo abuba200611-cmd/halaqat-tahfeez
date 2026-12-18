@@ -1,4 +1,5 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requireSupervisorAction } from "@/lib/team/authz";
 import { setAssistantActive } from "@/lib/db";
 import { guardImpersonation } from "@/lib/dev-impersonation";
 import { logDevAction } from "@/lib/dev-audit";
@@ -12,9 +13,8 @@ import { logDevAction } from "@/lib/dev-audit";
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  if (teacher.role !== "supervisor") {
-    return Response.json({ error: "إيقاف المساعدين وتفعيلهم متاح لمشرف الحلقة فقط" }, { status: 403 });
-  }
+  const denied = await requireSupervisorAction(teacher, "team.manage", "إيقاف المساعدين وتفعيلهم متاح لمشرف الحلقة فقط");
+  if (denied) return denied;
   // إيقاف حساب هدّام — ممنوع أثناء «عرض كـ»
   const impBlocked = await guardImpersonation();
   if (impBlocked) return impBlocked;

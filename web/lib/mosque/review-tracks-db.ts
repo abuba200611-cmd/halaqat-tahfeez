@@ -2,8 +2,8 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { getMosqueIdForHalaqah } from "@/lib/discipline-db";
+import { getHalaqahFeatureConfig, resolveHalaqahFeature } from "@/lib/halaqah-access-db";
 import {
-  DEFAULT_REVIEW_TRACK_CONFIG,
   REVIEW_TRACK_FEATURE_KEY,
   parseReviewTrackConfig,
   type ReviewTrackConfig,
@@ -51,11 +51,18 @@ export async function updateReviewTrackConfig(mosqueId: number, settings: Review
 
 /**
  * الإعدادات كما تراها حلقة: جامعها المربوط إن فُعلت له الميزة، وإلا
- * الافتراضيات. حلقة مستقلة بلا جامع = الافتراضيات دائماً. التعطيل يُرجع
+ * الافتراضيات. حلقة مستقلة بلا جامع = ضبطها من halaqah_features (الافتراضيات إن لم يُحفظ شيء). التعطيل يُرجع
  * enabled=false مع إبقاء بقية الضبط — القيم المخزَّنة للأوراد لا تُمس.
  */
 export async function reviewTrackConfigForHalaqah(halaqahId: number): Promise<ReviewTrackConfig> {
   const mosqueId = await getMosqueIdForHalaqah(halaqahId);
-  if (mosqueId === null) return DEFAULT_REVIEW_TRACK_CONFIG;
+  if (mosqueId === null) {
+    // 009: حلقة مستقلة — الضبط من halaqah_features.config والتفعيل من الحلّال
+    const [stored, enabled] = await Promise.all([
+      getHalaqahFeatureConfig(halaqahId, REVIEW_TRACK_FEATURE_KEY),
+      resolveHalaqahFeature(halaqahId, REVIEW_TRACK_FEATURE_KEY),
+    ]);
+    return { ...parseReviewTrackConfig(stored), enabled };
+  }
   return getReviewTrackConfig(mosqueId);
 }

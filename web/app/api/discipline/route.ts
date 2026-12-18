@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import {
   disciplineContextForHalaqah,
+  disciplineFeatureDisabledResponse,
   listActiveSuspensions,
   listHalaqahEvents,
   listHalaqahStudentsBasic,
@@ -18,15 +19,13 @@ import { logServerError } from "@/lib/dev-error-log";
   استرجاع الإيقافات المنتهية ثم حساب سُلّم الغياب — لا cron إطلاقاً.
 */
 
-const FEATURE_OFF = () => Response.json({ error: "الانضباط والمتابعة غير مفعّل لهذا الجامع" }, { status: 404 });
-
 /** صفحة الانضباط: فحص كسول (استرجاع + سُلّم) ثم الأحداث والطلاب والإيقافات */
 export async function GET() {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
 
   const ctx = await disciplineContextForHalaqah(teacher.halaqahId);
-  if (!ctx) return FEATURE_OFF();
+  if (!ctx) return disciplineFeatureDisabledResponse(teacher.halaqahId);
 
   try {
     await restoreExpiredSuspensions({ halaqahId: teacher.halaqahId });

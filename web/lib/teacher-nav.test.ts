@@ -8,6 +8,7 @@ import {
   primaryItems,
   primaryKeyForPath,
   titleForPath,
+  visibleFor,
   wardsEntryHref,
   wardsTabsFor,
   type TeacherNavCtx,
@@ -128,8 +129,14 @@ describe("teacher-nav — primaryKeyForPath", () => {
 
 describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
   it("المسارات القديمة + /record في السجل، بلا الاختبارات (قاعدة المالك 2026-12-08)", () => {
-    expect(ALL_TEACHER_HREFS).toHaveLength(18);
-    expect(new Set(ALL_TEACHER_HREFS).size).toBe(18);
+    expect(ALL_TEACHER_HREFS).toHaveLength(24);
+    expect(new Set(ALL_TEACHER_HREFS).size).toBe(24);
+    expect(ALL_TEACHER_HREFS).toContain("/my-ward");
+    expect(ALL_TEACHER_HREFS).toContain("/team");
+    expect(ALL_TEACHER_HREFS).toContain("/knights");
+    expect(ALL_TEACHER_HREFS).toContain("/stats");
+    expect(ALL_TEACHER_HREFS).toContain("/honor");
+    expect(ALL_TEACHER_HREFS).toContain("/features");
     expect(ALL_TEACHER_HREFS).toContain("/record");
     expect(ALL_TEACHER_HREFS).not.toContain("/exams");
   });
@@ -148,6 +155,8 @@ describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
             // /visits و/messages للمستقل مخفيان عمداً (قرار 2؛ المراسلة مرتبطة بالجامع)، و/record لا يخصّ إلا حلقات الابتدائي (الدستور VII)
             if ((href === "/visits" || href === "/messages") && !hasMosque) continue;
             if (href === "/record" && stage !== "primary") continue;
+            // /features للمشرف في حلقة مستقلة فقط (009): يُختبر في «مميزات حلقتي» أدناه
+            if (href === "/features" || href === "/team" || href === "/knights" || href === "/my-ward" || href === "/stats" || href === "/honor") continue;
             expect(reachable.has(href), `${href} ضائع`).toBe(true);
           }
         });
@@ -268,5 +277,239 @@ describe("teacher-nav — titleForPath", () => {
         expect(desc.includes(word), `${path}: ${desc}`).toBe(false);
       }
     }
+  });
+});
+
+describe("teacher-nav — visibleFor (009، T028)", () => {
+  const scoped = (role: "supervisor" | "assistant", features: Record<string, boolean> = {}, permissions: Record<string, boolean> = {}) =>
+    ({ permissionScoped: true, role, features, permissions }) as const;
+
+  it("حلقة جامع أصلية (access=null/غائب) أو غير مصنّفة ⇒ كل شيء ظاهر", () => {
+    const item = { requires: { feature: "discipline", permission: "followup.manage", supervisorOnly: true } };
+    expect(visibleFor(item, null)).toBe(true);
+    expect(visibleFor(item, undefined)).toBe(true);
+    expect(visibleFor(item, { ...scoped("assistant"), permissionScoped: false })).toBe(true);
+  });
+
+  it("بلا requires ⇒ ظاهر دائماً", () => {
+    expect(visibleFor({}, scoped("assistant"))).toBe(true);
+  });
+
+  it("supervisorOnly يخفي المعلّم ويُظهر المشرف", () => {
+    expect(visibleFor({ requires: { supervisorOnly: true } }, scoped("assistant"))).toBe(false);
+    expect(visibleFor({ requires: { supervisorOnly: true } }, scoped("supervisor"))).toBe(true);
+  });
+
+  it("الميزة المعطّلة تخفي العنصر حتى عن المشرف", () => {
+    expect(visibleFor({ requires: { feature: "discipline" } }, scoped("supervisor", { discipline: false }))).toBe(false);
+    expect(visibleFor({ requires: { feature: "discipline" } }, scoped("assistant", { discipline: true }))).toBe(true);
+    expect(visibleFor({ requires: { feature: "discipline" } }, scoped("assistant"))).toBe(false);
+  });
+
+  it("الصلاحية: المعلّم بحسب منحه، والمشرف دائماً", () => {
+    const item = { requires: { permission: "wards.review" } };
+    expect(visibleFor(item, scoped("assistant", {}, { "wards.review": true }))).toBe(true);
+    expect(visibleFor(item, scoped("assistant", {}, { "wards.review": false }))).toBe(false);
+    expect(visibleFor(item, scoped("supervisor"))).toBe(true);
+  });
+
+  it("القائمة الأساسية والتبويبات لا تحمل requires (لا تغيّر سلوك)", () => {
+    const c = ctx(null, true);
+    const all = [...primaryItems(c), ...wardsTabsFor(c)] as { requires?: unknown }[];
+    expect(all.every((i) => i.requires === undefined)).toBe(true);
+  });
+});
+
+describe("teacher-nav — مميزات حلقتي والتصفية في المزيد (009، T039)", () => {
+  const hrefsOf = (c: TeacherNavCtx) => MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href));
+  const withAccess = (
+    role: "supervisor" | "assistant",
+    features: Record<string, boolean> = {},
+    over: Partial<TeacherNavCtx> = {},
+  ): TeacherNavCtx => ({
+    ...ctx(null),
+    access: { permissionScoped: true, role, features, permissions: {} },
+    ...over,
+  });
+
+  it("المشرف في حلقة مستقلة يرى «مميزات حلقتي» في مجموعة «الحلقة»", () => {
+    const groups = MORE_GROUPS(withAccess("supervisor", { discipline: true, reports: true }));
+    const group = groups.find((g) => g.id === "halaqah");
+    expect(group?.items.map((i) => i.href)).toContain("/features");
+    expect(group?.items.find((i) => i.href === "/features")?.label).toBe("مميزات حلقتي");
+  });
+
+  it("المعلّم لا يراها", () => {
+    expect(hrefsOf(withAccess("assistant", { discipline: true, reports: true }))).not.toContain("/features");
+  });
+
+  it("حلقة جامع أصلية (access=null) أو حلقة بجامع: لا تظهر", () => {
+    expect(hrefsOf(ctx(null))).not.toContain("/features");
+    expect(hrefsOf(ctx(null, true))).not.toContain("/features");
+    expect(hrefsOf(withAccess("supervisor", {}, { hasMosque: true }))).not.toContain("/features");
+  });
+
+  it("تعطيل الانضباط أو التقرير يخفي مدخليهما، وتفعيلهما يعيدهما (FR-024)", () => {
+    const off = hrefsOf(withAccess("supervisor", { discipline: false, reports: false }));
+    expect(off).not.toContain("/discipline");
+    expect(off).not.toContain("/reports");
+    const on = hrefsOf(withAccess("supervisor", { discipline: true, reports: true }));
+    expect(on).toContain("/discipline");
+    expect(on).toContain("/reports");
+  });
+
+  it("حلقة الجامع الأصلية تحتفظ بالانضباط والتقرير دائماً", () => {
+    expect(hrefsOf(ctx(null, true))).toEqual(expect.arrayContaining(["/discipline", "/reports"]));
+  });
+
+  it("المسار /features له عنوان", () => {
+    expect(titleForPath("/features").title).toBe("مميزات حلقتي");
+  });
+});
+
+describe("teacher-nav — فريق الحلقة (009، T073)", () => {
+  const hrefsOf = (c: TeacherNavCtx) => MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href));
+  const withAccess = (role: "supervisor" | "assistant", over: Partial<TeacherNavCtx> = {}): TeacherNavCtx => ({
+    ...ctx(null),
+    access: { permissionScoped: true, role, features: {}, permissions: {} },
+    ...over,
+  });
+
+  it("المشرف في حلقة بصلاحيات فردية يرى «فريق الحلقة» في مجموعة «الحلقة»", () => {
+    const group = MORE_GROUPS(withAccess("supervisor")).find((g) => g.id === "halaqah");
+    const item = group?.items.find((i) => i.href === "/team");
+    expect(item?.label).toBe("فريق الحلقة");
+  });
+
+  it("تظهر أيضاً لحلقة بدأت مستقلة ثم انضمّت لجامع", () => {
+    expect(hrefsOf(withAccess("supervisor", { hasMosque: true }))).toContain("/team");
+  });
+
+  it("المعلّم لا يراها", () => {
+    expect(hrefsOf(withAccess("assistant"))).not.toContain("/team");
+  });
+
+  it("حلقة الجامع الأصلية (access=null): لا تظهر", () => {
+    expect(hrefsOf(ctx(null))).not.toContain("/team");
+    expect(hrefsOf(ctx(null, true))).not.toContain("/team");
+  });
+
+  it("المسار /team له عنوان", () => {
+    expect(titleForPath("/team").title).toBe("فريق الحلقة");
+  });
+});
+
+describe("teacher-nav — لوحة المتميزين (009، T116)", () => {
+  const hrefsOf = (c: TeacherNavCtx) => MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href));
+  const withAccess = (
+    role: "supervisor" | "assistant",
+    features: Record<string, boolean> = { knights: true },
+    over: Partial<TeacherNavCtx> = {},
+  ): TeacherNavCtx => ({
+    ...ctx(null),
+    access: { permissionScoped: true, role, features, permissions: {} },
+    ...over,
+  });
+
+  it("المشرف والمعلّم يريانها في «المتابعة» حين الميزة مفعّلة", () => {
+    for (const role of ["supervisor", "assistant"] as const) {
+      const item = MORE_GROUPS(withAccess(role))
+        .find((g) => g.id === "followup")
+        ?.items.find((i) => i.href === "/knights");
+      expect(item?.label).toBe("لوحة المتميزين");
+    }
+  });
+
+  it("إطفاء الميزة يخفيها (FR-125)", () => {
+    expect(hrefsOf(withAccess("supervisor", { knights: false }))).not.toContain("/knights");
+    expect(hrefsOf(withAccess("assistant", {}))).not.toContain("/knights");
+  });
+
+  it("حلقة الجامع الأصلية (access=null): لا تظهر", () => {
+    expect(hrefsOf(ctx(null))).not.toContain("/knights");
+    expect(hrefsOf(ctx(null, true))).not.toContain("/knights");
+  });
+
+  it("المسار /knights له عنوان", () => {
+    expect(titleForPath("/knights").title).toBe("لوحة المتميزين");
+  });
+});
+
+describe("teacher-nav — الإحصائيات ولوحة الشرف (009، T142)", () => {
+  const hrefsOf = (c: TeacherNavCtx) => MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href));
+  const withAccess = (
+    role: "supervisor" | "assistant",
+    features: Record<string, boolean> = { stats: true, honor_board: true },
+    over: Partial<TeacherNavCtx> = {},
+  ): TeacherNavCtx => ({
+    ...ctx(null),
+    access: { permissionScoped: true, role, features, permissions: {} },
+    ...over,
+  });
+
+  it("المشرف والمعلّم يريانهما في «المتابعة» حين الميزتان مفعّلتان", () => {
+    for (const role of ["supervisor", "assistant"] as const) {
+      const items = MORE_GROUPS(withAccess(role)).find((g) => g.id === "followup")?.items ?? [];
+      expect(items.find((i) => i.href === "/stats")?.label).toBe("إحصائيات الحلقة");
+      expect(items.find((i) => i.href === "/honor")?.label).toBe("لوحة الشرف");
+    }
+  });
+
+  it("إطفاء كل ميزة يخفي عنصرها وحده", () => {
+    const noStats = hrefsOf(withAccess("supervisor", { stats: false, honor_board: true }));
+    expect(noStats).not.toContain("/stats");
+    expect(noStats).toContain("/honor");
+    const noHonor = hrefsOf(withAccess("assistant", { stats: true, honor_board: false }));
+    expect(noHonor).toContain("/stats");
+    expect(noHonor).not.toContain("/honor");
+    expect(hrefsOf(withAccess("assistant", {}))).not.toContain("/stats");
+  });
+
+  it("حلقة الجامع الأصلية (access=null): لا تظهر", () => {
+    expect(hrefsOf(ctx(null))).not.toContain("/stats");
+    expect(hrefsOf(ctx(null, true))).not.toContain("/honor");
+  });
+
+  it("للمسارين عنوان", () => {
+    expect(titleForPath("/stats").title).toBe("إحصائيات الحلقة");
+    expect(titleForPath("/honor").title).toBe("لوحة الشرف");
+  });
+});
+
+describe("teacher-nav — «وردي» (009، T126، FR-035/042)", () => {
+  const hrefsOf = (c: TeacherNavCtx) => MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href));
+  const withAccess = (role: "supervisor" | "assistant", over: Partial<TeacherNavCtx> = {}): TeacherNavCtx => ({
+    ...ctx(null),
+    access: { permissionScoped: true, role, features: {}, permissions: {} },
+    ...over,
+  });
+
+  it("المعلّم يراه في «التسميع والخطة» بلا أي صلاحية ولا ميزة", () => {
+    const item = MORE_GROUPS(withAccess("assistant"))
+      .find((g) => g.id === "tasmee")
+      ?.items.find((i) => i.href === "/my-ward");
+    expect(item?.label).toBe("وردي");
+    expect(item?.requires).toBeUndefined();
+  });
+
+  it("المشرف لا يراه: «المشرف ماله ورد» (قرار المالك 2026-12-15)", () => {
+    expect(hrefsOf(withAccess("supervisor"))).not.toContain("/my-ward");
+    expect(hrefsOf(withAccess("supervisor", { hasMosque: true }))).not.toContain("/my-ward");
+  });
+
+  it("يبقى بعد انضمام الحلقة لجامع (FR-042)", () => {
+    expect(hrefsOf(withAccess("assistant", { hasMosque: true }))).toContain("/my-ward");
+  });
+
+  it("حلقة الجامع الأصلية (access=null أو غير permissionScoped): لا يظهر", () => {
+    expect(hrefsOf(ctx(null))).not.toContain("/my-ward");
+    expect(hrefsOf(ctx(null, true))).not.toContain("/my-ward");
+    const notScoped: TeacherNavCtx = { ...ctx(null, true), access: { permissionScoped: false, role: "assistant", features: {}, permissions: {} } };
+    expect(hrefsOf(notScoped)).not.toContain("/my-ward");
+  });
+
+  it("المسار /my-ward له عنوان ولا يخطف عنصراً أساسياً", () => {
+    expect(titleForPath("/my-ward").title).toBe("وردي");
+    expect(primaryKeyForPath("/my-ward")).toBe("more");
   });
 });

@@ -1,6 +1,7 @@
 import { errorResponse } from "@/lib/error-response";
 import { UserError } from "@/lib/user-error";
 import { currentTeacher, unauthorized } from "@/lib/auth";
+import { requirePermission } from "@/lib/team/authz";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import {
   createApprovedWardLog,
@@ -27,6 +28,8 @@ import { riyadhTodayISO } from "@/lib/riyadh-date";
 export async function POST(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
+  const denied = await requirePermission(teacher, "wards.record");
+  if (denied) return denied;
 
   const stage = await getHalaqahStage(teacher.halaqahId);
   const profile = profileFor(stage);
