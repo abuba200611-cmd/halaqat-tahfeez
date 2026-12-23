@@ -70,6 +70,35 @@ describe("GET /api/auth/google/callback", () => {
     expect(jar.store.has("google_handoff")).toBe(false);
   });
 
+  it("رابط دعوة معلّم: بريد بلا حساب يرجع للتسجيل بالرمز نفسه، والكوكي يُمسح", async () => {
+    jar.store.set("google_oauth_join", "deadbeef01");
+    dbMocks.findTeacherIdByGoogleEmail.mockResolvedValue(null);
+
+    const loc = new URL((await GET(req())).headers.get("location")!);
+
+    expect(loc.pathname).toBe("/signup");
+    expect(Object.fromEntries(loc.searchParams)).toEqual({ google: "1", join: "deadbeef01" });
+    expect(jar.store.has("google_oauth_join")).toBe(false);
+  });
+
+  it("رابط دعوة معلّم: حساب قائم يذهب لصفحة الانضمام، والفشل يُبقي الرمز", async () => {
+    jar.store.set("google_oauth_join", "deadbeef01");
+    dbMocks.findTeacherIdByGoogleEmail.mockResolvedValue(5);
+    expect((await GET(req())).headers.get("location")).toBe("http://localhost/join-halaqah?join=deadbeef01");
+
+    jar.store.set("google_oauth_join", "deadbeef01");
+    const failed = new URL((await GET(req("tampered"))).headers.get("location")!);
+    expect(failed.pathname).toBe("/signup");
+    expect(failed.searchParams.get("join")).toBe("deadbeef01");
+    expect(failed.searchParams.get("googleError")).toBeTruthy();
+  });
+
+  it("كوكي رمز مشوّه يُهمَل ولا يدخل رابط التحويل", async () => {
+    jar.store.set("google_oauth_join", "x&next=//evil");
+    dbMocks.findTeacherIdByGoogleEmail.mockResolvedValue(5);
+    expect(new URL((await GET(req())).headers.get("location")!).pathname).toBe("/");
+  });
+
   it("state لا يطابق: رفض (CSRF) بلا أي تبادل مع جوجل", async () => {
     const res = await GET(req("tampered"));
 

@@ -103,6 +103,7 @@ describe("teacher-nav — primaryKeyForPath", () => {
     ["/help", "more"],
     ["/suggest", "more"],
     ["/join-mosque", "more"],
+    ["/join-halaqah", "more"],
   ];
 
   for (const [path, key] of cases) {
@@ -251,6 +252,7 @@ describe("teacher-nav — titleForPath", () => {
     ["/suggest", "اقتراح / بلاغ"],
     ["/more", "المزيد"],
     ["/join-mosque", "الانضمام لجامع"],
+    ["/join-halaqah", "الانضمام لحلقة"],
   ];
 
   for (const [path, title] of titles) {

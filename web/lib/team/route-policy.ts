@@ -141,6 +141,9 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "GET /api/teacher/classmates-setting": open,
   "GET /api/teacher/settings": open,
   "GET /api/teacher/join-mosque": open,
+  // انتقال صاحب الجلسة نفسه برمز دعوة (الشروط داخل lib/teacher-move-db.ts)
+  "GET /api/teacher/join-halaqah": open,
+  "POST /api/teacher/join-halaqah": open,
   "GET /api/teacher/students/[id]": open,
   "GET /api/wards": open,
   // مبوّبة بميزة جامعها (تعيد «معطّل» لحلقة مستقلة)

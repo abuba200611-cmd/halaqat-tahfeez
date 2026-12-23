@@ -388,6 +388,7 @@ const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
   { prefix: "/suggest", title: "اقتراح / بلاغ", desc: "شاركنا رأيك أو بلاغك" },
   { prefix: "/more", title: "المزيد", desc: "بقية أقسام الحلقة" },
   { prefix: "/join-mosque", title: "الانضمام لجامع", desc: "اربط حلقتك بجامعك" },
+  { prefix: "/join-halaqah", title: "الانضمام لحلقة", desc: "رابط دعوة من مشرف حلقة" },
 ];
 
 const HOME_TITLE: RouteTitle = { title: "اليوم", desc: "ما تحتاجه من حلقتك اليوم" };
