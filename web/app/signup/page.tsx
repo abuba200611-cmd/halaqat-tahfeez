@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { joinCodeFromParam } from "@/lib/teacher-invite";
 import { SignupForm } from "@/components/signup-form";
 
 export const metadata: Metadata = {
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ join?: string }>;
+  searchParams: Promise<{ join?: string | string[] }>;
 }) {
-  const join = (await searchParams).join?.trim() ?? "";
+  const join = joinCodeFromParam((await searchParams).join);
   return <SignupForm initialJoinCode={join} />;
 }

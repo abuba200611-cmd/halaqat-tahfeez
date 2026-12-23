@@ -207,8 +207,20 @@ describe('"/" بلا جلسة → إعادة كتابة للترحيب، ومع 
     expect(res.headers.get("location")).toBe(`https://${PUBLIC_HOST}/signup?googleError=denied`);
   });
 
-  it('"/" بمعاملات ومع جلسة → يبقى على لوحته (الرابط الحالي يعرض الخطأ كما قبل)', async () => {
-    expect(await decide("/?join=abc", PUBLIC_HOST, { halaqa_session: "5.0.1.sig" })).toBe("allow");
+  it('"/?join=" مع جلسة قائمة → صفحة الانضمام بالرمز (لا لوحة تتجاهل الدعوة)', () => {
+    for (const cookie of ["halaqa_session", "halaqa_parent"]) {
+      const res = proxy(req("/?join=abc", PUBLIC_HOST, { [cookie]: "5.0.1.sig" }));
+      expect(res.headers.get("location")).toBe(`https://${PUBLIC_HOST}/join-halaqah?join=abc`);
+    }
+  });
+
+  it('"/?googleError=" مع جلسة → يبقى على لوحته', async () => {
+    expect(await decide("/?googleError=x", PUBLIC_HOST, { halaqa_session: "5.0.1.sig" })).toBe("allow");
+  });
+
+  it("/signup?join= بلا كوكي الترحيب → يُفتح مباشرة، و/signup وحدها تمر بالترحيب", async () => {
+    expect(await decide("/signup?join=abc", PUBLIC_HOST)).toBe("allow");
+    expect(proxy(req("/signup", PUBLIC_HOST)).headers.get("location")).toContain("/welcome?next=");
   });
 
   it("الإعادة الكتابة تحمل الرابط الظاهر \"/\" كما هو (لا تحويل)", async () => {

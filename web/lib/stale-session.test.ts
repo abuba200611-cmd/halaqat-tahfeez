@@ -58,6 +58,7 @@ describe("staleSessionDestination — وجهة بوابة المعلّم", () =>
 
   it("روابط الدعوة القديمة تذهب لـ/signup بمعاملاتها", () => {
     expect(staleSessionDestination(null, "?join=abc")).toBe("/signup?join=abc");
+    expect(staleSessionDestination("/parent", "?join=abc")).toBe("/signup?join=abc"); // الدعوة تسبق الدور الآخر
     expect(staleSessionDestination(null, "?googleError=denied")).toBe("/signup?googleError=denied");
   });
 });

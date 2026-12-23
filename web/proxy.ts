@@ -23,6 +23,7 @@ import { csrfBlocked } from "@/lib/csrf";
   2. مسارات التسجيل العامة بلا كوكي athar_intro → تحويل إلى
      /welcome?next=<المسار الأصلي بمعاملاته>؛ الصفحة الترحيبية تضبط
      الكوكي وتعرض «متابعة التسجيل» عائدة بالمسار نفسه.
+     يُستثنى رابط دعوة المعلّم (/signup?join=) فيُفتح مباشرة.
 */
 
 /** مسار غير موجود بأي مجموعة routes — إعادة الكتابة إليه تنتج 404 عادي */
@@ -83,12 +84,21 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL(WELCOME_PATH, request.url));
   }
 
+  // رابط دعوة معلّم مع جلسة قائمة: صفحة الانضمام تتولاه (وبلا جلسة معلّم صالحة
+  // تعيده AuthGate إلى /signup بالرمز) بدل لوحة تتجاهل الدعوة بصمت
+  if (pathname === "/" && request.nextUrl.searchParams.has("join")) {
+    return NextResponse.redirect(new URL(`/join-halaqah${search}`, request.url));
+  }
+
   // من معه جلسة مستخدم قائم لا مسجِّل جديد — لا نرجعه للترحيب
   // تسليم جوجل (كوكي موقّع ١٠ دقائق) يُعدّ مروراً بالترحيب: فحص وجود متفائل
   // هنا، والتحقق من التوقيع والصلاحية خادمي عند /api/auth/register
   const introPassed =
     request.cookies.get(INTRO_COOKIE) !== undefined || request.cookies.get(GOOGLE_HANDOFF_COOKIE) !== undefined;
-  if (!loggedIn && isRegistrationPath(pathname) && !introPassed) {
+  // المدعو برابط معلّم (?join=) يذهب للتسجيل مباشرة: من صفحة الترحيب قد يسلك «الدخول»
+  // فيضيع الرمز وتُنشأ له حلقة جديدة بدل الانضمام
+  const teacherInvite = pathname === "/signup" && request.nextUrl.searchParams.has("join");
+  if (!loggedIn && isRegistrationPath(pathname) && !introPassed && !teacherInvite) {
     const welcome = new URL(WELCOME_PATH, request.url);
     welcome.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(welcome);

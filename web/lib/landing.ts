@@ -62,14 +62,16 @@ export function isRegistrationPath(pathname: string): boolean {
 }
 
 /**
- * وجهة بوابة المعلّم حين لا جلسة معلّم صالحة: صفحة دور آخر مسجَّل صالح إن
- * رجعها الخادم (ليست "/" كي لا ندور)، وروابط الدعوة/خطأ جوجل القديمة
- * (?join= / ?googleError=) إلى /signup بمعاملاتها، وإلا الصفحة الترحيبية.
+ * وجهة بوابة المعلّم حين لا جلسة معلّم صالحة: رابط دعوة معلّم (?join=) إلى
+ * /signup دائماً ولو كان الجهاز مسجَّلاً بدور آخر (وليّ أمر مثلاً)، ثم صفحة
+ * دور آخر مسجَّل صالح إن رجعها الخادم (ليست "/" كي لا ندور)، وخطأ جوجل
+ * القديم (?googleError=) إلى /signup بمعاملاته، وإلا الصفحة الترحيبية.
  */
 export function staleSessionDestination(home: string | null | undefined, search: string): string {
-  if (home && home !== "/" && home.startsWith("/") && !home.startsWith("//")) return home;
   const params = new URLSearchParams(search);
-  if (params.has("join") || params.has("googleError")) return `/signup${search}`;
+  if (params.has("join")) return `/signup${search}`;
+  if (home && home !== "/" && home.startsWith("/") && !home.startsWith("//")) return home;
+  if (params.has("googleError")) return `/signup${search}`;
   return WELCOME_PATH;
 }
 

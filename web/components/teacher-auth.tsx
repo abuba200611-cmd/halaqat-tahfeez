@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
+import { googleStartHref, signupPath } from "@/lib/teacher-invite";
 import Link from "next/link";
 import {
   AuthCard,
@@ -73,13 +74,14 @@ export function TeacherAuthScreen({
   initialMode?: "login" | "register";
   /** من صفحة السيرفر (/signup) ليتطابق أول رسم SSR مع المتصفّح */
   initialJoinCode?: string;
-  onAuthenticated: (teacher: TeacherAuthUser) => void;
+  onAuthenticated: (teacher: TeacherAuthUser, mode: "login" | "register") => void;
 }) {
   // رابط دعوة معلّم زميل (?join=رمز) — يفرض وضع "حساب جديد" وينضم كمساعد
   // مشرف لحلقة قائمة بدل إنشاء حلقة جديدة.
   const joinCode = initialJoinCode;
   const [joinHalaqah, setJoinHalaqah] = useState<string | null>(null);
   const [joinScoped, setJoinScoped] = useState(false);
+  const [joinStatus, setJoinStatus] = useState<"checking" | "invalid" | "failed">("checking");
   const [mode, setMode] = useState<"login" | "register">(() => {
     if (initialMode) return initialMode;
     if (typeof window === "undefined") return "register";
@@ -109,8 +111,9 @@ export function TeacherAuthScreen({
   const [googleHandoff, setGoogleHandoff] = useState(false);
 
   useEffect(() => {
-    if (error) window.history.replaceState(null, "", window.location.pathname);
-  }, [error]);
+    // الرمز يبقى في الرابط: تحديث الصفحة بعد خطأ لا يحوّل الانضمام إلى إنشاء حلقة
+    if (error) window.history.replaceState(null, "", joinCode ? signupPath(joinCode) : window.location.pathname);
+  }, [error, joinCode]);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("google") !== "1") return;
@@ -132,12 +135,16 @@ export function TeacherAuthScreen({
   useEffect(() => {
     if (!joinCode) return;
     fetch(`/api/teacher/join-info?code=${encodeURIComponent(joinCode)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { halaqahName?: string; scoped?: boolean } | null) => {
-        if (data?.halaqahName) setJoinHalaqah(data.halaqahName);
-        if (data?.scoped === true) setJoinScoped(true);
+      .then(async (res) => {
+        if (!res.ok) {
+          setJoinStatus(res.status === 404 ? "invalid" : "failed");
+          return;
+        }
+        const data = (await res.json()) as { halaqahName?: string; scoped?: boolean };
+        setJoinHalaqah(data.halaqahName || "حلقتي");
+        if (data.scoped === true) setJoinScoped(true);
       })
-      .catch(() => {});
+      .catch(() => setJoinStatus("failed"));
   }, [joinCode]);
 
   async function submit(event: React.FormEvent) {
@@ -176,7 +183,7 @@ export function TeacherAuthScreen({
         return;
       }
       markAccountKnown();
-      onAuthenticated(data.teacher);
+      onAuthenticated(data.teacher, mode);
     } catch {
       setError("تعذّر الاتصال بالخادم");
     } finally {
@@ -195,7 +202,7 @@ export function TeacherAuthScreen({
         {mode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
       </h1>
       <p className={`mb-6 text-center ${authMuted}`}>
-        {mode === "login" ? "أهلًا بعودتك، سجّل دخولك لمتابعة حلقتك" : "أنشئ حسابك وابدأ إدارة حلقتك الآن"}
+        {mode === "login" ? "أهلًا بعودتك، سجّل دخولك لمتابعة حلقتك" : joinCode ? "أنشئ حسابك لتنضم إلى الحلقة" : "أنشئ حسابك وابدأ إدارة حلقتك الآن"}
       </p>
 
       <AuthCard>
@@ -206,6 +213,15 @@ export function TeacherAuthScreen({
                 ستنضم ك{teacherJoinRoleLabel(joinScoped)} لحلقة{" "}
                 <span className="font-semibold text-foreground">{joinHalaqah}</span>
               </>
+            ) : joinStatus === "invalid" ? (
+              <>
+                رابط الدعوة غير صحيح أو تغيّر. اطلب من المشرف رابطاً جديداً.{" "}
+                <a href="/signup" className="font-semibold text-foreground underline">
+                  أو أنشئ حلقة جديدة
+                </a>
+              </>
+            ) : joinStatus === "failed" ? (
+              "تعذّر التحقق من رابط الدعوة. حدّث الصفحة بعد قليل."
             ) : (
               "التحقق من رابط الدعوة…"
             )}
@@ -331,7 +347,7 @@ export function TeacherAuthScreen({
                 تسجيل الدخول
               </button>
               <a
-                href="/api/auth/google/start"
+                href={googleStartHref(joinCode)}
                 className={`${authSecondaryBtn} flex-1`}
               >
                 الدخول بجوجل
@@ -339,7 +355,7 @@ export function TeacherAuthScreen({
             </div>
           )}
 
-          <Button type="submit" disabled={busy} className={authPrimary}>
+          <Button type="submit" disabled={busy || (mode === "register" && joinStatus === "invalid")} className={authPrimary}>
             {busy ? "لحظة…" : mode === "login" ? "دخول" : "إنشاء الحساب"}
           </Button>
         </form>
@@ -351,7 +367,7 @@ export function TeacherAuthScreen({
         </div>
 
         <a
-          href="/api/auth/google/start"
+          href={googleStartHref(joinCode)}
           className={authSecondaryBtn}
         >
           <GoogleIcon />
