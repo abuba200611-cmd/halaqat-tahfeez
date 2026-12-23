@@ -11,7 +11,7 @@ import { BackButton } from "./back-button";
 import { AccountMenu } from "./account-menu";
 import { TeacherAvatar } from "./teacher-avatar";
 import { markAccountKnown, type TeacherAuthUser } from "./teacher-auth";
-import { BellIcon, CloseIcon, LogoutIcon, MailIcon, MenuIcon, SearchIcon } from "./icons";
+import { BellIcon, LogoutIcon, MailIcon, SearchIcon } from "./icons";
 import { resetStore } from "@/lib/store";
 import { staleSessionDestination } from "@/lib/landing";
 import { TeacherBottomNav, type TeacherNavItem } from "./teacher-bottom-nav";
@@ -48,7 +48,6 @@ export function AuthGate({
   const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [checking, setChecking] = useState(true);
   const [offline, setOffline] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,11 +109,11 @@ export function AuthGate({
 
   return (
     <div className="flex min-h-full flex-1">
-      <Sidebar items={items} teacher={teacher} drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} onLogout={logout} />
+      <Sidebar items={items} teacher={teacher} onLogout={logout} />
 
       {/* group/shell: يتيح للشريط العلوي معرفة أن الصفحة تعرض H1 بنفسها (CSS فقط، بلا حالة) */}
       <div className="group/shell min-w-0 flex-1 pb-28 lg:mr-64 lg:pb-0">
-        <TopBar bell={bell} teacher={teacher} onOpenDrawer={() => setDrawerOpen(true)} />
+        <TopBar bell={bell} teacher={teacher} onLogout={logout} />
         {!teacher.emailVerified && <VerifyEmailBanner />}
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:py-6 lg:px-8">
           <InstallBanner />
@@ -129,22 +128,17 @@ export function AuthGate({
 }
 
 /**
- * القائمة الجانبية — كاملة الطول، يمين (RTL). ديسكتوب: ثابتة دائماً
- * (lg+). جوال: Drawer ينزلق من زر ☰ بـTopBar، مع طبقة تعتيم خلفية
- * تُغلقه عند الضغط عليها (STEP 42 — يطابق مرجع القائمة الجانبية الكاملة
- * بدل تبويبات أفقية).
+ * القائمة الجانبية — كاملة الطول، يمين (RTL)، من lg وفوق فقط. تحت lg
+ * الشريط السفلي (TeacherBottomNav) هو التنقّل الوحيد، والخروج وتبديل الدور
+ * في قائمة الحساب (AccountMenu) — تنقّل واحد بالضبط لكل مقاس شاشة.
  */
 function Sidebar({
   items,
   teacher,
-  drawerOpen,
-  onCloseDrawer,
   onLogout,
 }: {
   items: TeacherNavItem[];
   teacher: Teacher;
-  drawerOpen: boolean;
-  onCloseDrawer: () => void;
   onLogout: () => void;
 }) {
   const pathname = usePathname();
@@ -157,7 +151,6 @@ function Sidebar({
       <Link
         key={item.key}
         href={item.href}
-        onClick={onCloseDrawer}
         aria-current={active ? "page" : undefined}
         // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
         className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -169,13 +162,10 @@ function Sidebar({
     );
   };
 
-  const body = (
-    <>
-      <div className="flex items-center justify-between px-5 py-5">
+  return (
+    <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border lg:flex" style={{ backgroundColor: B.sidebar }}>
+      <div className="px-5 py-5">
         <BrandLockup tone="onLight" context="المعلم" />
-        <button onClick={onCloseDrawer} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground lg:hidden" aria-label="إغلاق القائمة">
-          <CloseIcon size={20} />
-        </button>
       </div>
 
       <nav aria-label="القائمة الرئيسية" className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
@@ -203,51 +193,22 @@ function Sidebar({
         </div>
         <RoleSwitcher tone="light" />
       </div>
-    </>
-  );
-
-  return (
-    <>
-      {/* ديسكتوب — ثابتة دائماً */}
-      <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border lg:flex" style={{ backgroundColor: B.sidebar }}>
-        {body}
-      </aside>
-
-      {/* جوال — Drawer */}
-      {/* مغلق ⇒ inert: لا يستقبل تركيز لوحة المفاتيح ولا قارئ الشاشة وهو خارج الشاشة (003 T053) */}
-      <div className={`no-print fixed inset-0 z-40 lg:hidden ${drawerOpen ? "" : "pointer-events-none"}`} inert={!drawerOpen}>
-        <div
-          className="absolute inset-0 bg-black/40 transition-opacity duration-200"
-          style={{ opacity: drawerOpen ? 1 : 0 }}
-          onClick={onCloseDrawer}
-        />
-        <aside
-          className="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col transition-transform duration-200"
-          style={{ backgroundColor: B.sidebar, transform: drawerOpen ? "translateX(0)" : "translateX(100%)" }}
-        >
-          {body}
-        </aside>
-      </div>
-    </>
+    </aside>
   );
 }
 
 /**
- * الشريط العلوي الأبيض: زر ☰ (جوال فقط) + عنوان الصفحة النشطة ووصفها +
+ * الشريط العلوي الأبيض: عنوان الصفحة النشطة ووصفها +
  * بحث (بصري حالياً — بلا نتائج فعلية، لا نضيف منطق بحث جديد فوق طلاب
  * الحلقة بهذي الخطوة) + جرس التنبيهات (newCount حقيقي) + صورة المعلّم.
  */
-function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teacher: Teacher; onOpenDrawer: () => void }) {
+function TopBar({ bell, teacher, onLogout }: { bell?: React.ReactNode; teacher: Teacher; onLogout: () => void }) {
   const pathname = usePathname();
   const active = titleForPath(pathname);
 
   return (
     <header className="no-print border-b border-border bg-surface">
       <div className="flex items-center gap-3 px-4 py-2 sm:py-3 lg:px-8">
-        <button onClick={onOpenDrawer} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-foreground lg:hidden" aria-label="فتح القائمة">
-          <MenuIcon size={22} />
-        </button>
-
         <BackButton />
         <div className="min-w-0">
           {/* جوال: العنوان يلتفّ سطرين بدل القصّ («من يسمّع مع…»)، ويُخفى إن عرضت الصفحة H1 نفسه فلا يتكرّر ثلاث مرات */}
@@ -275,7 +236,7 @@ function TopBar({ bell, teacher, onOpenDrawer }: { bell?: React.ReactNode; teach
             <BellIcon size={19} />
             {bell && <span className="absolute -left-0.5 -top-0.5">{bell}</span>}
           </Link>
-          <AccountMenu teacherName={teacher.teacherName} halaqahName={teacher.halaqahName} role={teacher.role} avatarUrl={teacher.avatarUrl} />
+          <AccountMenu teacherName={teacher.teacherName} halaqahName={teacher.halaqahName} role={teacher.role} avatarUrl={teacher.avatarUrl} onLogout={onLogout} />
         </div>
       </div>
     </header>
