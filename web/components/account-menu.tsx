@@ -3,14 +3,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HelpIcon, SettingsIcon } from "./icons";
+import { HelpIcon, LogoutIcon, SettingsIcon } from "./icons";
+import { RoleSwitcherList } from "./role-switcher";
 import { TeacherAvatar } from "./teacher-avatar";
 import { useTeacherNav } from "./teacher-nav-context";
 import { roleLabelAr } from "@/lib/halaqah-scope";
 
 /*
   دائرة الحساب في الشريط العلوي للمعلّم: تُضغط فتفتح قائمة منسدلة صغيرة
-  (الاسم والدور والحلقة + الإعدادات + كيف أستخدم المنصة؟). تُغلق بالنقر خارجها
+  (الاسم والدور والحلقة + الإعدادات + كيف أستخدم المنصة؟ + تبديل الدور + تسجيل خروج).
+  هي منفذ الجوال الوحيد للخروج وتبديل الدور: القائمة الجانبية من lg فقط. تُغلق بالنقر خارجها
   وبـ Escape وعند الانتقال لصفحة أخرى. الدائرة تعرض صورة المعلّم أو الصورة الرمادية الافتراضية.
 */
 
@@ -19,12 +21,46 @@ type Props = {
   halaqahName?: string | null;
   role?: "supervisor" | "assistant" | null;
   avatarUrl?: string | null;
+  onLogout: () => void;
 };
 
 const ITEM =
   "flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring";
 
-export function AccountMenu({ teacherName, halaqahName, role, avatarUrl }: Props) {
+/** عناصر القائمة المفتوحة — مفصولة عن حالة الفتح لتُختبر وحدها */
+export function AccountMenuItems({ onClose, onLogout }: { onClose: () => void; onLogout: () => void }) {
+  return (
+    <>
+      <div className="pt-1.5">
+        <Link href="/settings" role="menuitem" className={ITEM} onClick={onClose}>
+          <SettingsIcon size={17} />
+          الإعدادات
+        </Link>
+        <Link href="/help" role="menuitem" className={ITEM} onClick={onClose}>
+          <HelpIcon size={17} />
+          كيف أستخدم المنصة؟
+        </Link>
+        <RoleSwitcherList />
+      </div>
+      <div className="mt-1.5 border-t border-border pt-1.5">
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            onClose();
+            onLogout();
+          }}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm text-destructive transition-colors duration-200 hover:bg-destructive-soft focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+        >
+          <LogoutIcon size={17} />
+          تسجيل خروج
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function AccountMenu({ teacherName, halaqahName, role, avatarUrl, onLogout }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -93,16 +129,7 @@ export function AccountMenu({ teacherName, halaqahName, role, avatarUrl }: Props
               </div>
             </div>
           </div>
-          <div className="pt-1.5">
-            <Link href="/settings" role="menuitem" className={ITEM} onClick={() => setOpen(false)}>
-              <SettingsIcon size={17} />
-              الإعدادات
-            </Link>
-            <Link href="/help" role="menuitem" className={ITEM} onClick={() => setOpen(false)}>
-              <HelpIcon size={17} />
-              كيف أستخدم المنصة؟
-            </Link>
-          </div>
+          <AccountMenuItems onClose={() => setOpen(false)} onLogout={onLogout} />
         </div>
       )}
     </div>
