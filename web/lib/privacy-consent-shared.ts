@@ -5,7 +5,7 @@
 */
 
 /** نسخة السياسة التي وافق عليها المستخدم — تُرفع عند أي تعديل جوهري في /privacy */
-export const PRIVACY_POLICY_VERSION = "2026-11";
+export const PRIVACY_POLICY_VERSION = "2026-12";
 
 export const PRIVACY_CONSENT_LABEL = "أوافق على سياسة الخصوصية";
 export const PRIVACY_CONSENT_REQUIRED_MESSAGE = "الموافقة على سياسة الخصوصية مطلوبة لإكمال التسجيل";

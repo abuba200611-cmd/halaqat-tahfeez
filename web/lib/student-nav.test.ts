@@ -110,13 +110,13 @@ describe("تغطية المسارات الحقيقية (الطالب)", () => {
 
   it("كل صفحة لها بيت في الخريطة أو في قائمة الاستثناء", () => {
     // /student/arif تظهر بالخريطة فقط لعريف ممنوح (الدستور VII): نحسبها بسياق عريف
-    const reachable = new Set(navRoutePatterns({ ...adult, arifAttendance: true }));
+    const reachable = new Set(navRoutePatterns({ ...adult, arifAttendance: true, arifWards: true }));
     const orphans = pages.filter((p) => !reachable.has(p) && !ALLOW_LIST.includes(p));
     expect(orphans).toEqual([]);
   });
 
   it("للطفل: كل الصفحات الممكنة تصل (و/student/log تتبع أورادي)", () => {
-    const reachable = new Set(navRoutePatterns({ ...child, arifAttendance: true }));
+    const reachable = new Set(navRoutePatterns({ ...child, arifAttendance: true, arifWards: true }));
     const orphans = pages.filter((p) => !reachable.has(p) && !ALLOW_LIST.includes(p) && p !== "/student/log");
     expect(orphans).toEqual([]);
     expect(primaryKeyForPath("/student/log", child)).toBe("wards");
@@ -153,6 +153,17 @@ describe("حضور العريف (009 US8، FR-068، الدستور VII)", () => 
       expect(items.find((m) => m.href === "/student/arif")).toMatchObject({ label: "حضور الحلقة", icon: "check" });
       expect(navRoutePatterns({ ...base, arifAttendance: true })).toContain("/student/arif");
     }
+  });
+
+  it("مسؤول الأوراد: «أوراد الحلقة» مستقلة عن الحضور، كل مهمة تُظهر قسمها فقط", () => {
+    for (const base of [adult, child]) {
+      const hrefs = (ctx: object) => moreItems({ ...base, ...ctx }).map((m) => m.href);
+      expect(hrefs({ arifWards: true })).toContain("/student/arif/wards");
+      expect(hrefs({ arifWards: true })).not.toContain("/student/arif");
+      expect(hrefs({ arifAttendance: true })).not.toContain("/student/arif/wards");
+      expect(hrefs({})).not.toContain("/student/arif/wards");
+    }
+    expect(titleForPath("/student/arif/wards").title).toBe("أوراد الحلقة");
   });
 
   it("القائمة الأساسية لا تتغير (خمسة كحد أقصى) وعنوان الصفحة ومفتاحها النشط", () => {

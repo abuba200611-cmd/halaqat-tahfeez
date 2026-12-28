@@ -43,7 +43,7 @@ describe("سجل الصلاحيات", () => {
   });
 
   it("صلاحية واحدة للطالب عند الإطلاق: تسجيل الحضور والغياب (قرار 18)", () => {
-    expect(permissionsFor("student").map((permission) => permission.key)).toEqual(["attendance.record"]);
+    expect(permissionsFor("student").map((permission) => permission.key)).toEqual(["wards.record", "attendance.record"]);
   });
 
   it("المعلّم ينطبق عليه كل مدخل ما عدا ما يخص الطالب وحده", () => {

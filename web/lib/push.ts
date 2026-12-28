@@ -163,6 +163,12 @@ export async function sendPushToStudent(teacherId: number, studentId: string, pa
   );
 }
 
+const PARENT_WARD_TEXT = {
+  approved: (name: string) => ({ title: `تم اعتماد ورد ${name} ✅`, body: "اعتمد المعلّم ورده الأخير." }),
+  needs_revision: (name: string) => ({ title: `ورد ${name} يحتاج مراجعة`, body: "طلب المعلّم إعادة ورده الأخير." }),
+  recorded: (name: string) => ({ title: `سُجّل ورد ${name} ✅`, body: "سجّله مسؤول الأوراد في الحلقة." }),
+};
+
 /**
  * يرسل إشعاراً لكل أجهزة كل أولياء أمر طالب بعينه (STEP 61) عند قرار المعلّم
  * على ورده. النص يحمل اسم الابن (يُقرأ من الجدول مع الاشتراكات) ولا يحمل
@@ -171,7 +177,7 @@ export async function sendPushToStudent(teacherId: number, studentId: string, pa
 export async function sendPushToParentsOfStudent(
   halaqahId: number,
   studentId: string,
-  decision: "approved" | "needs_revision",
+  decision: "approved" | "needs_revision" | "recorded",
 ): Promise<void> {
   const publicKey = await ensureConfigured();
   if (!publicKey) return;
@@ -186,8 +192,7 @@ export async function sendPushToParentsOfStudent(
   await Promise.all(
     targets.map(async (target) => {
       const payload: PushPayload = {
-        title: decision === "approved" ? `تم اعتماد ورد ${target.studentName} ✅` : `ورد ${target.studentName} يحتاج مراجعة`,
-        body: decision === "approved" ? "اعتمد المعلّم ورده الأخير." : "طلب المعلّم إعادة ورده الأخير.",
+        ...PARENT_WARD_TEXT[decision](target.studentName),
         url: "/parent",
         tag: `parent-ward-${studentId}`,
       };

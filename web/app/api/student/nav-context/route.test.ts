@@ -29,7 +29,7 @@ const { GET } = await import("./route");
 describe("GET /api/student/nav-context", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuthz({ deny: ["attendance.record"] });
+    mockAuthz({ deny: ["attendance.record", "wards.record"] });
     authMocks.currentStudent.mockResolvedValue({ teacherId: 3, id: "s1", name: "طالب", halaqahName: "ح" });
     featureMocks.resolveHalaqahFeature.mockResolvedValue(true);
   });
@@ -55,6 +55,7 @@ describe("GET /api/student/nav-context", () => {
       classmatesEnabled: true,
       features: { juz_progress: true },
       arifAttendance: false,
+      arifWards: false,
     });
   });
 
@@ -74,6 +75,7 @@ describe("GET /api/student/nav-context", () => {
     mockAuthz({ allow: ["attendance.record"] });
     const body = await (await GET()).json();
     expect(body.arifAttendance).toBe(true);
+    expect(body.arifWards).toBe(false); // الحضور لا يفتح الأوراد
     expect(authz.requireStudentPermission).toHaveBeenCalledWith(expect.objectContaining({ id: "s1", teacherId: 3 }), "attendance.record");
     // سُحبت الصلاحية: الطلب التالي يعيد false فوراً
     mockAuthz({ deny: ["attendance.record"] });

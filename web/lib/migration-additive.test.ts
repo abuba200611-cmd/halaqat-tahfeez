@@ -12,6 +12,7 @@ const MIGRATIONS_DIR = fileURLToPath(new URL("../netlify/database/migrations/", 
 
 const CORE = "20261214000000_standalone_halaqah_core";
 const EXTRAS = "20261214010000_standalone_halaqah_extras";
+const OFFICER = "20261228000000_ward_officer";
 const PREVIOUS_LATEST = "20261213000000";
 
 function load(name: string): string {
@@ -41,7 +42,7 @@ const FORBIDDEN: readonly [string, RegExp][] = [
   ["INSERT", /\bINSERT\b/i],
 ];
 
-describe.each([CORE, EXTRAS])("مايقريشن 009: %s", (name) => {
+describe.each([CORE, EXTRAS, OFFICER])("مايقريشن 009: %s", (name) => {
   const sql = load(name);
 
   it("الملف موجود وغير فارغ", () => {

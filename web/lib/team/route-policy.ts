@@ -154,6 +154,8 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   // يحدّث ورد الطالب من ربط خارجي محفوظ: مهمّة تعليمية ⇒ «إدارة الطلاب» (قرار المراجع، B7)
   "POST /api/students/link": perm("students.manage"),
   // مسارات الطالب على /api/wards (جلسة طالب)
+  // «راجعته» على ورد سجّله مسؤول الأوراد
+  "PATCH /api/wards/officer": perm("wards.review"),
   "POST /api/wards": { kind: "student" },
   "PUT /api/wards": { kind: "student" },
   "DELETE /api/wards": { kind: "student" },

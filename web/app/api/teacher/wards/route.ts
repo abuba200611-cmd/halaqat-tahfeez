@@ -12,10 +12,9 @@ import {
 import { getHalaqahStage } from "@/lib/halaqah-stage-db";
 import { profileFor } from "@/lib/halaqah-stage";
 import { canTeacherRecord, findSameDayDuplicate, wardDateError } from "@/lib/ward-policy";
-import { wholeSurahRange, formatWardByUnit } from "@/lib/ward-units";
-import { buildLog, parseRange, parseReviewBody } from "@/lib/ward-log-body";
+import { formatWardByUnit } from "@/lib/ward-units";
+import { buildLog, parseWardOnBehalf } from "@/lib/ward-log-body";
 import { emitApprovedWardEvents, notifyWardDecision } from "@/lib/ward-notify";
-import { pageRangeOfAyahRange, SURAH_COUNT } from "@/lib/quran-surahs";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 
 /**
@@ -56,20 +55,7 @@ export async function POST(request: Request) {
     if (dateError) throw new UserError(dateError);
 
     // الحفظ: نطاق سورة/آية أو «سورة كاملة» — لا يجتمعان
-    const hasHifz = body.hifz != null;
-    const hasWholeSurah = body.wholeSurah != null;
-    if (hasHifz && hasWholeSurah) throw new UserError("اختر نطاق آيات أو سورة كاملة، لا الاثنين معاً");
-    let hifz: ReturnType<typeof parseRange>;
-    if (hasWholeSurah) {
-      const surah = Number(body.wholeSurah);
-      if (!Number.isInteger(surah) || surah < 1 || surah > SURAH_COUNT) throw new UserError("سورة غير صحيحة");
-      const ayah = wholeSurahRange(surah);
-      hifz = { ayah, pages: pageRangeOfAyahRange(ayah.fromSurah, ayah.fromAyah, ayah.toSurah, ayah.toAyah) };
-    } else {
-      hifz = parseRange(body.hifz, "الحفظ");
-    }
-
-    const review = parseReviewBody(body.review);
+    const { hifz, review } = parseWardOnBehalf(body);
     const note = String(body.note ?? "").trim().slice(0, 500);
     if (!hifz && !review && !note) {
       throw new UserError("سجّل حفظاً أو مراجعة قبل الإرسال");

@@ -72,7 +72,8 @@ export function buildParentChildSummary(logs: WardLog[], today: string): ParentC
     .sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1))
     .map((l) => {
       // NULL بالعمود = ورد قديم سجّله الطالب — يُقرأ «student» دائماً
-      const via = l.recordedVia ?? "student";
+      // «teacher» بلا معلّم = سجّله مسؤول الأوراد (طالب، 009): بلا شارة «سجّله المعلّم» ولا ملاحظة منسوبة له
+      const via = l.recordedVia === "teacher" && l.recordedByTeacherId === null ? "student" : (l.recordedVia ?? "student");
       return {
         date: l.date,
         hifz: hifzRangeText(l.hifz, l.hifzAyah),

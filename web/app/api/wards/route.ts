@@ -29,6 +29,7 @@ import { parseHifzBody } from "@/lib/ward-log-body";
 import { parseReviewTracks } from "@/lib/review-tracks";
 import { notifyWardDecision } from "@/lib/ward-notify";
 import { logServerError } from "@/lib/dev-error-log";
+import { countUncheckedOfficerWards, listOfficerWards, markOfficerWardChecked } from "@/lib/ward-officer-db";
 import type { ReviewTrack, WardStatus } from "@/lib/types";
 
 /** يقرأ موضع سورة/آية من الجسم بأمان — null لأي قيمة غير رقمية */
@@ -285,6 +286,12 @@ export async function DELETE(request: Request) {
   return Response.json({ ok: true });
 }
 
+/** ما ينتظر المعلّم: أوراد جديدة + أوراد سجّلها مسؤول الأوراد ولم تُراجع */
+async function pendingCount(halaqahId: number): Promise<number> {
+  const [fresh, officer] = await Promise.all([countNewWards(halaqahId), countUncheckedOfficerWards(halaqahId)]);
+  return fresh + officer;
+}
+
 /** وارد المعلّم: قائمة الأوراد وعدد الجديد منها، مع إعدادات تصنيف المراجعة وفئة حلقتها (001 T035: unit لواجهة العرض) */
 export async function GET(request: Request) {
   const teacher = await currentTeacher();
@@ -294,7 +301,9 @@ export async function GET(request: Request) {
   const stage = await getHalaqahStage(teacher.halaqahId);
   return Response.json({
     wards: await listWardLogs(teacher.halaqahId, onlyNew),
-    newCount: await countNewWards(teacher.halaqahId),
+    newCount: await pendingCount(teacher.halaqahId),
+    // أوراد سجّلها مسؤول الأوراد (009): اسمه وهل راجعها المعلّم
+    officerWards: onlyNew ? [] : await listOfficerWards(teacher.halaqahId),
     reviewTrackConfig: await reviewTrackConfigForHalaqah(teacher.halaqahId),
     stage,
     unit: profileFor(stage).unit,
@@ -364,7 +373,9 @@ export async function PATCH(request: Request) {
   // أيضاً تسجيل المعلّم للابتدائي ونتيجة الطابور).
   if (status === "approved" || status === "needs_revision") {
     notifyWardDecision({ halaqahId: teacher.halaqahId, studentId: result.studentId, wardId: id, status, note });
+    // قرار المعلّم على ورد سجّله مسؤول الأوراد = مراجعته؛ فلا يعود «ينتظر المراجعة» بعد إعادة ثم اعتماد
+    await markOfficerWardChecked(teacher.halaqahId, id, teacher.id);
   }
 
-  return Response.json({ ok: true, newCount: await countNewWards(teacher.halaqahId) });
+  return Response.json({ ok: true, newCount: await pendingCount(teacher.halaqahId) });
 }

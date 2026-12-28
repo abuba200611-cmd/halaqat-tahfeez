@@ -25,6 +25,8 @@ export type PermissionDef = {
   defaultForStudent: boolean;
   legacy: boolean;
   requiresFeature?: string;
+  /** تسمية ووصف الصلاحية حين يحملها طالب (صفحة الفريق) */
+  student?: { labelAr: string; descAr: string };
 };
 
 export const PERMISSIONS = [
@@ -33,10 +35,15 @@ export const PERMISSIONS = [
     labelAr: "تسجيل أوراد الطلاب",
     descAr: "يسجّل حفظ الطالب ومراجعته نيابةً عنه.",
     group: "الأوراد",
-    appliesTo: ["teacher"],
+    // الطالب «مسؤول الأوراد» (قرار المالك 2026-12-28): يسجّل لزميله معتمداً ثم يراجعه المعلّم
+    appliesTo: ["teacher", "student"],
     defaultForTeacher: true,
     defaultForStudent: false,
     legacy: true,
+    student: {
+      labelAr: "مسؤول الأوراد",
+      descAr: "يسجّل ورد زميله إذا نسيه. يُعتمد فوراً، ثم تراجعه أنت أو المعلّم.",
+    },
   },
   {
     key: "wards.review",
@@ -57,6 +64,7 @@ export const PERMISSIONS = [
     defaultForTeacher: true,
     defaultForStudent: false,
     legacy: true,
+    student: { labelAr: "مسؤول الحضور", descAr: "يسجّل حضور زملائه وغيابهم اليوم." },
   },
   {
     key: "students.manage",

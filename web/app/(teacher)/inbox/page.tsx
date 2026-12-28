@@ -93,7 +93,11 @@ const REVISION_NOTE_MAX = 500;
 export default function InboxPage() {
   const [wards, setWards] = useState<WardLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [onlyNew, setOnlyNew] = useState(false);
+  const [filter, setFilter] = useState<"all" | "new" | "officer">("all");
+  const onlyNew = filter === "new";
+  // أوراد سجّلها مسؤول الأوراد (009): معرّف الورد ← اسمه وهل رُوجع
+  const [officerWards, setOfficerWards] = useState<Record<number, { name: string; checked: boolean }>>({});
+  const [checkError, setCheckError] = useState<string | null>(null);
 
   // B3: إعدادات تصنيف المراجعة من جامع الحلقة — التفعيل والصفحات والتسمية
   const [reviewTrackConfig, setReviewTrackConfig] = useState<ReviewTrackConfig>(DEFAULT_REVIEW_TRACK_CONFIG);
@@ -142,6 +146,7 @@ export default function InboxPage() {
         (
           data: {
             wards?: WardLog[];
+            officerWards?: { wardId: number; officerName: string; checked: boolean }[];
             reviewTrackConfig?: ReviewTrackConfig;
             stage?: string | null;
             unit?: WardUnit;
@@ -149,6 +154,9 @@ export default function InboxPage() {
         ) => {
           if (data) {
             setWards(data.wards ?? []);
+            setOfficerWards(
+              Object.fromEntries((data.officerWards ?? []).map((o) => [o.wardId, { name: o.officerName, checked: o.checked }])),
+            );
             if (data.reviewTrackConfig) setReviewTrackConfig(parseReviewTrackConfig(data.reviewTrackConfig));
             // بلا فئة (stage=null) لا وحدة عرض — نص الوارد كما هو (SC-005)
             setUnit(data.stage ? (data.unit ?? null) : null);
@@ -164,7 +172,9 @@ export default function InboxPage() {
   }, [load]);
 
   const newCount = useMemo(() => wards.filter((w) => w.status === "new").length, [wards]);
-  const shown = onlyNew ? wards.filter((w) => w.status === "new") : wards;
+  const awaitsCheck = (w: WardLog) => w.status === "approved" && officerWards[w.id]?.checked === false;
+  const uncheckedCount = wards.filter(awaitsCheck).length;
+  const shown = filter === "new" ? wards.filter((w) => w.status === "new") : filter === "officer" ? wards.filter(awaitsCheck) : wards;
   const trackLabels = useMemo(() => reviewTrackLabels(reviewTrackConfig.naming), [reviewTrackConfig.naming]);
 
   async function setStatus(id: number, status: WardStatus) {
@@ -179,6 +189,23 @@ export default function InboxPage() {
       refreshNewWardBadge();
     } catch {
       load();
+    }
+  }
+
+  /** «راجعته»: المعلّم اطّلع على ورد سجّله مسؤول الأوراد وأقرّه */
+  async function markChecked(id: number) {
+    setCheckError(null);
+    try {
+      const res = await fetch("/api/wards/officer", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) throw new Error();
+      setOfficerWards((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], checked: true } } : prev));
+      refreshNewWardBadge();
+    } catch {
+      setCheckError("تعذّر حفظ المراجعة، حاول مرة أخرى.");
     }
   }
 
@@ -272,6 +299,7 @@ export default function InboxPage() {
       setWards((prev) =>
         prev.map((w) => (w.id === id ? { ...w, status: "needs_revision", reviewNote: note } : w)),
       );
+      setOfficerWards((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], checked: true } } : prev));
       closeRevisionForm();
       refreshNewWardBadge();
     } catch {
@@ -304,6 +332,9 @@ export default function InboxPage() {
             ) : (
               "كل الأوراد مطّلع عليها"
             )}
+            {uncheckedCount > 0 && (
+              <span className="tabular block font-semibold text-accent-ink">{uncheckedCount} سجّلها مسؤول الأوراد وتنتظر مراجعتك</span>
+            )}
           </p>
         </div>
         <PushToggle />
@@ -320,20 +351,21 @@ export default function InboxPage() {
         .
       </p>
 
-      <div className="flex gap-2" role="group" aria-label="تصفية الأوراد">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="تصفية الأوراد">
         {(
           [
             ["all", "الكل"],
             ["new", "الجديدة"],
+            ...(Object.keys(officerWards).length > 0 ? ([["officer", `سجّلها المسؤول${uncheckedCount > 0 ? ` (${uncheckedCount})` : ""}`]] as const) : []),
           ] as const
         ).map(([value, label]) => {
-          const on = (value === "new") === onlyNew;
+          const on = value === filter;
           return (
             <button
               key={value}
               type="button"
               aria-pressed={on}
-              onClick={() => setOnlyNew(value === "new")}
+              onClick={() => setFilter(value)}
               className={`${INK_PRESS} min-h-11 cursor-pointer rounded-full border px-5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 on
                   ? "border-accent bg-accent-soft text-accent-ink"
@@ -346,15 +378,23 @@ export default function InboxPage() {
         })}
       </div>
 
+      {checkError && (
+        <p role="alert" className="text-sm text-destructive">
+          {checkError}
+        </p>
+      )}
+
       {shown.length === 0 ? (
         <EmptyState
           title={
-            onlyNew
+            filter === "officer"
+              ? "راجعت كل ما سجّله مسؤول الأوراد."
+              : onlyNew
               ? "لا توجد أوراد تنتظرك — كل شيء مطّلع عليه."
               : "لا توجد أوراد تنتظرك. يصل الورد هنا حين يسجّله الطالب من حسابه."
           }
           action={
-            onlyNew ? undefined : (
+            filter !== "all" ? undefined : (
               <Link href="/students/invites">
                 <Button className={ACTION_BTN}>روابط الدعوة</Button>
               </Link>
@@ -363,7 +403,7 @@ export default function InboxPage() {
         />
       ) : (
         <section aria-labelledby="inbox-list-title">
-          <SectionTitle id="inbox-list-title">{onlyNew ? "الأوراد الجديدة" : "كل الأوراد"}</SectionTitle>
+          <SectionTitle id="inbox-list-title">{filter === "officer" ? "سجّلها مسؤول الأوراد" : onlyNew ? "الأوراد الجديدة" : "كل الأوراد"}</SectionTitle>
           <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
             {shown.map((ward) => (
               <li key={ward.id}>
@@ -391,7 +431,11 @@ export default function InboxPage() {
                         <p className="text-muted-foreground">↩ محاولة معادة بعد طلب إعادة سابق</p>
                       )}
                       {(ward.recordedVia === "teacher" || ward.recordedVia === "queue") && (
-                        <p className="text-accent-ink">{RECORDED_VIA_LABEL[ward.recordedVia]}</p>
+                        <p className="text-accent-ink">
+                          {officerWards[ward.id]
+                            ? `سجّله مسؤول الأوراد: ${officerWards[ward.id].name}${officerWards[ward.id].checked ? " · راجعه المعلّم ✓" : ""}`
+                            : RECORDED_VIA_LABEL[ward.recordedVia]}
+                        </p>
                       )}
                       {ward.buddy && (
                         <p className="text-muted-foreground">
@@ -500,6 +544,11 @@ export default function InboxPage() {
                       (FR-009، قرار المالك Q1 ب) — أيّاً كان مسجِّله */}
                   {ward.status === "approved" && (
                     <div className="flex flex-wrap gap-2">
+                      {awaitsCheck(ward) && (
+                        <Button onClick={() => void markChecked(ward.id)} className={ACTION_BTN}>
+                          راجعته
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         onClick={() =>

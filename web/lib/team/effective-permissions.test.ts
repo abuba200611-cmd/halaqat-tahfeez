@@ -62,16 +62,16 @@ describe("الصلاحيات الفعّالة", () => {
     expect(rows).toEqual([{ key: "students.import", granted: true }]);
   });
 
-  it("الطالب بلا صفوف: لا شيء، ومعه منح الحضور: يسجّل الحضور فقط (قرار 18)", () => {
+  it("الطالب بلا صفوف: لا شيء، ومعه منح الحضور: يسجّل الحضور فقط بلا الأوراد (كل مهمة بمنحها)", () => {
     const none = effectivePermissions({ subject: "student", role: "student", rows: [], features: {} });
-    expect(none).toEqual({ "attendance.record": false });
+    expect(none).toEqual({ "wards.record": false, "attendance.record": false });
     const arif = effectivePermissions({
       subject: "student",
       role: "student",
       rows: [{ key: "attendance.record", granted: true }],
       features: {},
     });
-    expect(arif).toEqual({ "attendance.record": true });
+    expect(arif).toEqual({ "wards.record": false, "attendance.record": true });
   });
 
   it("صف طالب لمفتاح لا ينطبق على الطلاب لا يمنحه شيئاً", () => {
@@ -84,8 +84,7 @@ describe("الصلاحيات الفعّالة", () => {
       ],
       features: {},
     });
-    expect(Object.keys(eff)).toEqual(["attendance.record"]);
-    expect(eff["attendance.record"]).toBe(false);
+    expect(eff).toEqual({ "wards.record": false, "attendance.record": false });
   });
 
   it("صلاحيات الطالب وصلاحيات المعلّم كلٌّ في نطاقه", () => {

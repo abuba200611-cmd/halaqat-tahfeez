@@ -1271,6 +1271,8 @@ export type CreateApprovedWardOptions = {
   recordedVia: "teacher" | "queue";
   /** المعلّم/المسمِّع الذي سجّله — يُخزَّن أيضاً reviewed_by (صاحب قرار الاعتماد) */
   recordedByTeacherId: number | null;
+  /** false = لا يُغلق محاولة «يحتاج إعادة» مفتوحة (تسجيل مسؤول الأوراد لا يحلّ محلّ إعادة طلبها المعلّم) */
+  linkOpenRevision?: boolean;
   /**
    * ورد الطالب المعلّق الذي تُستبدَل به نتيجة الطابور بدل تكراره (002/T014)
    * — يُعرَّف بالتوقيع الآن ويُفعَّل بتنفيذ 002 بعد مايقريشن M3.
@@ -1299,7 +1301,7 @@ export async function createApprovedWardLog(
   client?: { query: (text: string, params?: unknown[]) => Promise<unknown> },
 ): Promise<{ id: number; previousAttemptId: number | null }> {
   if (log.buddyStudentId) await assertValidBuddy(halaqahId, studentId, log.buddyStudentId);
-  const previousAttemptId = await findOpenRevisionAttempt(halaqahId, studentId);
+  const previousAttemptId = options.linkOpenRevision === false ? null : await findOpenRevisionAttempt(halaqahId, studentId);
   const now = new Date().toISOString();
   const insert = async (q: { query: (text: string, params?: unknown[]) => Promise<unknown> }): Promise<number> => {
     const inserted = (await q.query(
