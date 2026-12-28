@@ -63,6 +63,12 @@ vi.mock("@/lib/push", () => pushMocks);
 
 const whMocks = vi.hoisted(() => ({ emitHalaqahEvent: vi.fn(async () => undefined), emitMosqueEvent: vi.fn(async () => undefined) }));
 vi.mock("@/lib/webhooks-db", () => whMocks);
+const officerMocks = vi.hoisted(() => ({
+  countUncheckedOfficerWards: vi.fn(async () => 0),
+  listOfficerWards: vi.fn(async () => []),
+  markOfficerWardChecked: vi.fn(async () => false),
+}));
+vi.mock("@/lib/ward-officer-db", () => officerMocks);
 const { POST, PUT, PATCH } = await import("./route");
 
 function patchReq(body: unknown): Request {
@@ -199,6 +205,18 @@ describe("PATCH /api/wards — الإشعار الفوري عبر after() لا �
   setWardLogStatus كما هو منذ STEP 52 — بملاحظة إلزامية وإخطار الطالب
   وولي الأمر كأي قرار إعادة.
 */
+describe("PATCH /api/wards — ورد سجّله مسؤول الأوراد", () => {
+  it("قرار المعلّم يُعلّمه «رُوجع»، والعدّاد يجمع الجديد وما ينتظر المراجعة", async () => {
+    authMocks.currentTeacher.mockResolvedValue({ id: 5, halaqahId: 7, role: "supervisor" });
+    dbMocks.setWardLogStatus.mockResolvedValue({ studentId: "s1" });
+    dbMocks.countNewWards.mockResolvedValue(2);
+    officerMocks.countUncheckedOfficerWards.mockResolvedValueOnce(3);
+    const res = await PATCH(patchReq({ id: 9, status: "needs_revision", note: "أعد" }));
+    expect((await res.json()).newCount).toBe(5);
+    expect(officerMocks.markOfficerWardChecked).toHaveBeenCalledWith(7, 9, 5);
+  });
+});
+
 describe("PATCH /api/wards — إعادة فتح المعتمد (001 T037)", () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -103,6 +103,7 @@ export function StudentGate({ children }: { children: React.ReactNode }) {
               stage: data.stage ?? null,
               classmatesEnabled: data.classmatesEnabled === true,
               arifAttendance: data.arifAttendance === true,
+              arifWards: data.arifWards === true,
             },
           });
         }

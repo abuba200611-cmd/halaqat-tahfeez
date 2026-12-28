@@ -193,7 +193,7 @@ describe("منح وسحب العريف", () => {
   });
 
   it("مفتاح لا ينطبق على الطالب (اعتماد الأوراد/رؤيتها) أو مجهول ⇒ 400 INVALID_PERMISSION (FR-061/062)", async () => {
-    for (const key of ["wards.review", "wards.record", "students.manage", "exams.manage", "team.manage", "no.such"]) {
+    for (const key of ["wards.review", "students.manage", "exams.manage", "team.manage", "no.such"]) {
       const res = await call("s1", { key, granted: true });
       expect(res.status).toBe(400);
       expect(await res.json()).toMatchObject({ code: "INVALID_PERMISSION" });

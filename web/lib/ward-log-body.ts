@@ -6,8 +6,8 @@
 */
 import { UserError } from "./user-error";
 import { parseAyahRange, parseReviewSegments, type AyahRangeInput } from "./ward-ayah";
-import { ayahRangeOfPageRange } from "./quran-surahs";
-import { parseHifzPagesInput } from "./ward-units";
+import { ayahRangeOfPageRange, pageRangeOfAyahRange, SURAH_COUNT } from "./quran-surahs";
+import { parseHifzPagesInput, wholeSurahRange } from "./ward-units";
 import type { NewReviewSegment, NewWardLog } from "./db";
 import type { ReviewTrack } from "./types";
 
@@ -66,6 +66,22 @@ export function parseReviewBody(input: unknown): ReturnType<typeof parseReviewSe
   if (input === null || input === undefined) return null;
   if (!Array.isArray(input)) throw new UserError("صيغة المراجعة غير صحيحة");
   return parseReviewSegments(input.map(readRangeInput));
+}
+
+/** حفظ ومراجعة ورد يُسجَّل نيابةً عن طالب (المعلّم أو مسؤول الأوراد): نطاق آيات أو «سورة كاملة»، لا الاثنين */
+export function parseWardOnBehalf(body: Record<string, unknown>) {
+  const hasWholeSurah = body.wholeSurah != null;
+  if (body.hifz != null && hasWholeSurah) throw new UserError("اختر نطاق آيات أو سورة كاملة، لا الاثنين معاً");
+  let hifz: ReturnType<typeof parseRange>;
+  if (hasWholeSurah) {
+    const surah = Number(body.wholeSurah);
+    if (!Number.isInteger(surah) || surah < 1 || surah > SURAH_COUNT) throw new UserError("سورة غير صحيحة");
+    const ayah = wholeSurahRange(surah);
+    hifz = { ayah, pages: pageRangeOfAyahRange(ayah.fromSurah, ayah.fromAyah, ayah.toSurah, ayah.toAyah) };
+  } else {
+    hifz = parseRange(body.hifz, "الحفظ");
+  }
+  return { hifz, review: parseReviewBody(body.review) };
 }
 
 /** يقرأ معرّف زميل المراجعة الاختياري من الجسم — نص غير فارغ فقط، وإلا null (STEP 56) */

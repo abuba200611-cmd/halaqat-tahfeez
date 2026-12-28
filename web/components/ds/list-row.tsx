@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronLeftIcon } from "@/components/icons";
 
 export type ListRowProps = {
-  /** يوجد href = رابط كامل الصف، وإلا زر (مع onClick) */
+  /** يوجد href = رابط كامل الصف، أو onClick = زر، وبلا الاثنين = صف عرض بلا سهم ولا ضغط */
   href?: string;
   onClick?: () => void;
   /** أيقونة المؤشّر في الأول */
@@ -36,11 +36,17 @@ export function ListRow({ href, onClick, icon, title, sub, trailing, done = fals
         {sub !== undefined && <span className="mt-0.5 block text-[13px] text-muted-foreground">{sub}</span>}
       </span>
       {trailing}
-      <span className="shrink-0 text-muted-foreground">
-        <ChevronLeftIcon size={18} />
-      </span>
+      {(href !== undefined || onClick !== undefined) && (
+        <span className="shrink-0 text-muted-foreground">
+          <ChevronLeftIcon size={18} />
+        </span>
+      )}
     </>
   );
+
+  if (href === undefined && onClick === undefined) {
+    return <div className="flex min-h-16 items-center gap-3.5 px-3 py-2.5 text-foreground">{content}</div>;
+  }
 
   if (href !== undefined) {
     return (

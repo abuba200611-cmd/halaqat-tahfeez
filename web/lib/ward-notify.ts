@@ -22,11 +22,15 @@ export type WardDecision = {
   status: Extract<WardStatus, "approved" | "needs_revision">;
   /** ملاحظة المعلّم — نص الإخطار عند طلب الإعادة */
   note?: string;
+  /** سجّله مسؤول الأوراد (طالب): النص لا ينسب الاعتماد للمعلّم، ولا واتساب */
+  byOfficer?: boolean;
 };
 
 export function notifyWardDecision(decision: WardDecision): void {
-  const { halaqahId, studentId, wardId, status, note } = decision;
-  const notifyPayload = {
+  const { halaqahId, studentId, wardId, status, note, byOfficer } = decision;
+  const notifyPayload = byOfficer
+    ? { title: "سُجّل وردك ✅", body: "سجّله مسؤول الأوراد في حلقتك.", url: "/student", tag: "ward-status" }
+    : {
     title: status === "approved" ? "تم اعتماد وردك ✅" : "وردك يحتاج مراجعة",
     body: status === "approved" ? "أحسنت! معلّمك اعتمد وردك." : note ?? "",
     url: "/student",
@@ -47,12 +51,13 @@ export function notifyWardDecision(decision: WardDecision): void {
     // عن إشعار الطالب أعلاه، فلا يؤخّر أحدهما الآخر ولا يُفشله
     try {
       await Promise.race([
-        sendPushToParentsOfStudent(halaqahId, studentId, status),
+        sendPushToParentsOfStudent(halaqahId, studentId, byOfficer ? "recorded" : status),
         new Promise((resolve) => setTimeout(resolve, 3000)),
       ]);
     } catch {
       // نفس مبدأ الطالب: فشل إشعار الولي لا يؤثر على شيء
     }
+    if (byOfficer) return;
     // B1: واتساب لأولياء الأمور — بوابة الميزة والموافقة والسقف داخل المُرسِل،
     // فلا شيء يحدث البتة لجامع لم يفعّل «إشعارات واتساب»
     try {

@@ -2,19 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Badge, Button } from "@/components/ui";
-import { EmptyState, SectionTitle, SurfaceCard } from "@/components/ds";
-import { getPermission, permissionsFor } from "@/lib/team/permissions";
+import { EmptyState, SectionTitle, SurfaceCard, Switch } from "@/components/ds";
+import { getPermission, permissionsFor, type PermissionDef } from "@/lib/team/permissions";
 import { teamErrorMessage } from "@/lib/team/ui-messages";
 
 /*
-  عرفاء الحلقة (009 US8، FR-057، SC-016): طلاب يمنحهم المشرف صلاحية تسجيل الحضور من تطبيق الطالب.
-  المنح: «إضافة عريف» ← اختيار الطالب ← «منح الصلاحية» = ثلاث ضغطات (≤ أربع). غير المؤهَّل (بلا حساب دخول)
+  عرفاء الحلقة (009 US8، FR-057، SC-016): طلاب يختارهم المشرف ويختار لكل واحد مهمته: الحضور، الأوراد، أو كلاهما.
+  المنح: «إضافة عريف» ← اختيار الطالب ← المهمة ← «منح الصلاحية» = أربع ضغطات. غير المؤهَّل (بلا حساب دخول)
   يظهر بسببه «يحتاج حساب دخول». السقف والأهلية يفرضهما الخادم (409) ونعرض رسالته.
   الواجهة لا تقرّر: الصلاحيات المعروضة من سجل صلاحيات الطالب، والخادم هو الحكم.
 */
 
 export type ArifItem = { studentId: string; name: string; active: boolean; permissions: string[] };
 export type ArifCandidate = { studentId: string; name: string; eligible: boolean; reason: string | null };
+
+const taskLabel = (p: PermissionDef | undefined, key: string) => p?.student?.labelAr ?? p?.labelAr ?? key;
+const taskDesc = (p: PermissionDef) => p.student?.descAr ?? p.descAr;
 
 type Message = { tone: "ok" | "error"; text: string } | null;
 
@@ -48,6 +51,8 @@ export function ArifSection({
   const studentPermissions = permissionsFor("student");
   const [picking, setPicking] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
+  /** المهام المختارة للطالب الجديد — لا شيء مُفعّل مسبقاً، المشرف يختار */
+  const [tasks, setTasks] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -64,18 +69,36 @@ export function ArifSection({
   async function grant(candidate: ArifCandidate) {
     setBusy(candidate.studentId);
     setMessage(null);
-    for (const permission of studentPermissions) {
-      const result = await patchGrant(candidate.studentId, permission.key, true);
+    let granted = 0;
+    for (const key of tasks) {
+      const result = await patchGrant(candidate.studentId, key, true);
       if (!result.ok) {
         setMessage({ tone: "error", text: result.text });
         setBusy(null);
+        // مُنحت مهمة وفشلت الثانية: القائمة تعرض ما حُفظ فعلاً
+        if (granted > 0) onChanged();
         return;
       }
+      granted += 1;
     }
     setBusy(null);
     setPicking(false);
     setChosenId(null);
     setMessage({ tone: "ok", text: `أصبح ${candidate.name} عريفاً` });
+    onChanged();
+  }
+
+  /** تشغيل/إيقاف مهمة واحدة لعريف قائم؛ إيقاف آخر مهمة يخرجه من القائمة */
+  async function toggle(arif: ArifItem, permission: PermissionDef, granted: boolean) {
+    setBusy(arif.studentId);
+    setMessage(null);
+    const result = await patchGrant(arif.studentId, permission.key, granted);
+    setBusy(null);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: result.text });
+      return;
+    }
+    setMessage({ tone: "ok", text: `${taskLabel(permission, permission.key)}: ${granted ? "مُنحت لـ" : "سُحبت من "}${arif.name}` });
     onChanged();
   }
 
@@ -100,9 +123,8 @@ export function ArifSection({
       <SectionTitle id="team-arifs">العرفاء</SectionTitle>
       <SurfaceCard padding="md">
         <p className="text-[13px] leading-relaxed text-muted-foreground">
-          العريف طالب تمنحه صلاحية{" "}
-          <span className="font-semibold text-foreground">{getPermission("attendance.record")?.labelAr ?? "تسجيل الحضور"}</span>{" "}
-          من تطبيقه فقط، ولا يرى أوراد زملائه ولا يعتمد شيئاً. الحد الأقصى <span className="tabular">{maxArifs}</span> عرفاء.
+          العريف طالب تختاره وتختار مهمته: الحضور، أو الأوراد، أو كلاهما. لا يرى محتوى أوراد زملائه، وما يسجّله من أوراد
+          يُعتمد فوراً ثم تراجعه من صفحة الأوراد. الحد الأقصى <span className="tabular">{maxArifs}</span> عرفاء.
         </p>
 
         <p
@@ -124,7 +146,7 @@ export function ArifSection({
                     <Badge tone="good">عريف</Badge>
                     {!a.active && <Badge tone="warn">موقوف</Badge>}
                     {a.permissions.map((key) => (
-                      <Badge key={key}>{getPermission(key)?.labelAr ?? key}</Badge>
+                      <Badge key={key}>{taskLabel(getPermission(key), key)}</Badge>
                     ))}
                   </span>
                 </span>
@@ -135,8 +157,27 @@ export function ArifSection({
                   onClick={() => void revoke(a)}
                   aria-label={`سحب صلاحيات العريف ${a.name}`}
                 >
-                  {busy === a.studentId ? "…" : "سحب الصلاحية"}
+                  {busy === a.studentId ? "…" : "سحب الكل"}
                 </Button>
+                <ul className="w-full space-y-1 pb-1.5">
+                  {studentPermissions.map((p) => {
+                    const labelId = `arif-${a.studentId}-${p.key}`;
+                    const on = a.permissions.includes(p.key);
+                    return (
+                      <li key={p.key} className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-muted px-3">
+                        <span id={labelId} className="min-w-0 text-sm">
+                          {taskLabel(p, p.key)}
+                        </span>
+                        <Switch
+                          checked={on}
+                          disabled={busy !== null || (!on && !a.active)}
+                          aria-labelledby={labelId}
+                          onCheckedChange={(next) => void toggle(a, p, next)}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
               </li>
             ))}
           </ul>
@@ -163,10 +204,28 @@ export function ArifSection({
               {chosen ? (
                 <div className="space-y-3">
                   <p className="text-sm leading-relaxed">
-                    تمنح <span className="font-semibold">{chosen.name}</span> صلاحية تسجيل حضور الحلقة. تقدر تسحبها في أي وقت.
+                    اختر مهمة <span className="font-semibold">{chosen.name}</span>. تقدر تسحبها في أي وقت.
                   </p>
+                  <ul className="space-y-2">
+                    {studentPermissions.map((p) => (
+                      <li key={p.key} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+                        <span className="min-w-0">
+                          <span id={`arif-new-${p.key}`} className="block text-sm font-semibold">
+                            {taskLabel(p, p.key)}
+                          </span>
+                          <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{taskDesc(p)}</span>
+                        </span>
+                        <Switch
+                          checked={tasks.includes(p.key)}
+                          disabled={busy !== null}
+                          aria-labelledby={`arif-new-${p.key}`}
+                          onCheckedChange={(next) => setTasks((prev) => (next ? [...prev, p.key] : prev.filter((k) => k !== p.key)))}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                   <div className="flex flex-wrap gap-2">
-                    <Button className="min-h-11 px-4" disabled={busy !== null} onClick={() => void grant(chosen)}>
+                    <Button className="min-h-11 px-4" disabled={busy !== null || tasks.length === 0} onClick={() => void grant(chosen)}>
                       {busy === chosen.studentId ? "…" : "منح الصلاحية"}
                     </Button>
                     <Button variant="ghost" className="min-h-11 px-4" disabled={busy !== null} onClick={() => setChosenId(null)}>
@@ -185,7 +244,10 @@ export function ArifSection({
                         <button
                           type="button"
                           disabled={!c.eligible}
-                          onClick={() => setChosenId(c.studentId)}
+                          onClick={() => {
+                            setChosenId(c.studentId);
+                            setTasks([]);
+                          }}
                           className="ink-press flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 py-2 text-start hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                         >
                           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>

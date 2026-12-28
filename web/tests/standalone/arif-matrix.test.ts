@@ -163,19 +163,19 @@ describe("بلا صلاحية سارية ⇒ 403 في الطلب التالي م
   });
 });
 
-describe("لا اعتماد ولا رؤية أوراد للطالب (SC-017، FR-061–062)", () => {
-  it("سجل صلاحيات الطالب مفتاح واحد فقط: attendance.record", () => {
-    expect(permissionsFor("student").map((p) => p.key)).toEqual([KEY]);
+describe("لا اعتماد لأوراد الغير ولا رؤية محتواها للطالب (SC-017، FR-061–062، قرار 33)", () => {
+  it("سجل صلاحيات الطالب مهمتان فقط: تسجيل الأوراد (قرار 33) والحضور", () => {
+    expect(permissionsFor("student").map((p) => p.key)).toEqual(["wards.record", KEY]);
   });
 
-  it("منح اعتماد الأوراد/تسجيلها/أي صلاحية معلّم لطالب ⇒ 400 INVALID_PERMISSION قبل أي اتصال", async () => {
-    for (const key of ["wards.review", "wards.record", "students.manage", "exams.manage", "team.permissions", "team.manage", "no.such"]) {
+  it("منح اعتماد الأوراد/أي صلاحية معلّم لطالب ⇒ 400 INVALID_PERMISSION قبل أي اتصال", async () => {
+    for (const key of ["wards.review", "students.manage", "exams.manage", "team.permissions", "team.manage", "no.such"]) {
       expect(await setGrant(7, 1, "student", "arif1", key, true)).toMatchObject({ ok: false, status: 400, code: "INVALID_PERMISSION" });
     }
   });
 
-  it("مسار العريف لا يمرّ بأي كود أوراد: لا وحدة ولا جدول ولا مسار أوراد في ملفاته", () => {
-    const dir = join(process.cwd(), "app", "api", "student", "arif");
+  it("مسار حضور العريف لا يمرّ بأي كود أوراد: لا وحدة ولا جدول ولا مسار أوراد في ملفاته", () => {
+    const dir = join(process.cwd(), "app", "api", "student", "arif", "attendance");
     const files: string[] = [];
     const walk = (d: string) =>
       readdirSync(d).forEach((n) => {
@@ -186,6 +186,20 @@ describe("لا اعتماد ولا رؤية أوراد للطالب (SC-017، FR
     walk(dir);
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) expect(readFileSync(file, "utf8").toLowerCase()).not.toMatch(/ward|recitation/);
+  });
+
+  it("مسار مسؤول الأوراد لا يقرأ محتوى أوراد الزملاء ولا يغيّر حالة ورد قائم", () => {
+    const source = readFileSync(join(process.cwd(), "app", "api", "student", "arif", "wards", "route.ts"), "utf8");
+    expect(source).not.toMatch(/listWardLogs|listAllWardLogs|setWardLogStatus|reopenApprovedWard|listStudentsWithTodayWard|markOfficerWardChecked/);
+    const duty = readFileSync(join(process.cwd(), "lib", "ward-officer-db.ts"), "utf8").split("export type OfficerRecordResult")[0];
+    expect(duty).not.toMatch(/hifz|review_from|w\.note/);
+    expect(policyFor("POST", "/api/student/arif/wards")?.kind).toBe("student");
+  });
+
+  it("منح الحضور لا يفتح مسار الأوراد، والعكس", async () => {
+    world.grants.set(`7:arif1:${KEY}`, true);
+    const { requireStudentPermission } = await import("@/lib/team/authz");
+    expect((await requireStudentPermission(arifSession() as never, "wards.record"))?.status).toBe(403);
   });
 
   it("مسارات الاعتماد والتقييم (wards.review) للمعلّم فقط ولا مسار للطالب العريف يشاركها", () => {

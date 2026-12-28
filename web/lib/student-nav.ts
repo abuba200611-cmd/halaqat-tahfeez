@@ -17,6 +17,8 @@ export type StudentNavCtx = {
   classmatesEnabled: boolean;
   /** 009 US8: الطالب «عريف» ممنوح attendance.record الآن — يظهر قسم «حضور الحلقة» له فقط (الدستور VII) */
   arifAttendance?: boolean;
+  /** 009: الطالب «مسؤول الأوراد» ممنوح wards.record الآن — يظهر قسم «أوراد الحلقة» له فقط */
+  arifWards?: boolean;
 };
 
 /** مفاتيح الأيقونات — تربطها الواجهة بـcomponents/icons */
@@ -63,6 +65,8 @@ export const STUDENT_MORE_HREF = "/student/more";
 
 /** صفحة تسجيل العريف للحضور (009 US8): تظهر لمن مُنح الصلاحية فقط */
 export const STUDENT_ARIF_HREF = "/student/arif";
+/** صفحة مسؤول الأوراد: يسجّل ورد زميل نسيه */
+export const STUDENT_ARIF_WARDS_HREF = "/student/arif/wards";
 
 /**
  * العناصر بترتيبها الثابت.
@@ -124,7 +128,7 @@ export type MoreItem = {
 
 /**
  * عناصر «المزيد» بالترتيب: الرسائل · (تلاواتي للطفل) · زملائي (إن فُعّل) · التحضير ·
- * (حضور الحلقة للعريف) · المساعدة · اقتراح/بلاغ · الإعدادات (آخراً دائماً).
+ * (حضور الحلقة وأوراد الحلقة لمن مُنحهما) · المساعدة · اقتراح/بلاغ · الإعدادات (آخراً دائماً).
  */
 export function moreItems(ctx: StudentNavCtx): MoreItem[] {
   const items: MoreItem[] = [
@@ -139,6 +143,9 @@ export function moreItems(ctx: StudentNavCtx): MoreItem[] {
   items.push({ href: "/student/checkin", label: "التحضير", desc: "سجّل حضورك في الحلقة", icon: "check" });
   if (ctx.arifAttendance === true) {
     items.push({ href: STUDENT_ARIF_HREF, label: "حضور الحلقة", desc: "سجّل حضور زملائك اليوم", icon: "check" });
+  }
+  if (ctx.arifWards === true) {
+    items.push({ href: STUDENT_ARIF_WARDS_HREF, label: "أوراد الحلقة", desc: "سجّل ورد زميلك إذا نسيه", icon: "clipboard" });
   }
   items.push(
     { href: "/student/help", label: "كيف أستخدم المنصة؟", desc: "دليل مهامك خطوة بخطوة", icon: "help" },
@@ -194,6 +201,7 @@ const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
   { prefix: "/student/classmates", title: "زملائي في الحلقة", desc: "أسماء طلاب حلقتك" },
   { prefix: "/student/checkin", title: "التحضير", desc: "سجّل حضورك في الحلقة" },
   { prefix: "/student/arif", title: "حضور الحلقة", desc: "سجّل حضور زملائك اليوم" },
+  { prefix: "/student/arif/wards", title: "أوراد الحلقة", desc: "سجّل ورد زميلك إذا نسيه" },
   { prefix: "/student/help", title: "كيف أستخدم المنصة؟", desc: "دليل مهامك خطوة بخطوة" },
   { prefix: "/student/suggest", title: "اقتراح / بلاغ", desc: "شاركنا رأيك أو بلاغك" },
   { prefix: "/student/settings", title: "الإعدادات", desc: "التذكير اليومي وحسابك" },

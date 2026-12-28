@@ -36,15 +36,18 @@ export type TeacherWardFormProps = {
   /** مطلوب في وضع الطالب (الافتراضي)؛ غير مستعمل في وضع «وردي» */
   student?: { id: string; name: string };
   /** «student» (الافتراضي، السلوك القائم بلا تغيير) أو «personal» = ورد المعلّم الشخصي (009 US4): مسار my-wards بلا طالب ولا تحذير تكرار */
-  mode?: "student" | "personal";
+  mode?: "student" | "personal" | "officer";
+  /** وضع «officer» (طالب مسؤول الأوراد يسجّل لزميله): يوم الورد. بلا ملاحظة ولا تجاوز للتكرار */
+  officerDate?: string;
   /** وضع «وردي» فقط: تصحيح ورد مطلوب إعادته (PUT) بدل تسجيل جديد */
   editId?: number;
   /** يُستدعى بعد نجاح الحفظ — ينتقل المستدعي للتالي أو لإغلاق النموذج */
   onSaved: (nextStudentId: string | null) => void;
 };
 
-export function TeacherWardForm({ student, mode = "student", editId, onSaved }: TeacherWardFormProps) {
+export function TeacherWardForm({ student, mode = "student", officerDate, editId, onSaved }: TeacherWardFormProps) {
   const personal = mode === "personal";
+  const officer = mode === "officer";
   const [date, setDate] = useState("");
   const [surah, setSurah] = useState<number | null>(null);
   const wholeSurahLabelId = useId();
@@ -98,11 +101,11 @@ export function TeacherWardForm({ student, mode = "student", editId, onSaved }: 
     setError(null);
     setDuplicate(null);
     try {
-      const res = await fetch(personal ? "/api/teacher/my-wards" : "/api/teacher/wards", {
+      const res = await fetch(personal ? "/api/teacher/my-wards" : officer ? "/api/student/arif/wards" : "/api/teacher/wards", {
         method: personal && editId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...(personal ? { ...(editId ? { id: editId } : {}), ...(date ? { date } : {}) } : { studentId: student?.id }),
+          ...(personal ? { ...(editId ? { id: editId } : {}), ...(date ? { date } : {}) } : { studentId: student?.id, ...(officer ? { date: officerDate } : {}) }),
           // «سورة كاملة» تُحوَّل خادمياً إلى ١ → آخر آية؛ وإلا نطاق من/إلى
           ...(surah !== null && (wholeSurah || (fromAyah && toAyah))
             ? wholeSurah
@@ -115,8 +118,8 @@ export function TeacherWardForm({ student, mode = "student", editId, onSaved }: 
                 }
             : {}),
           review: reviewSegments.length > 0 ? reviewSegments : null,
-          note: note.trim(),
-          ...(personal ? {} : { confirmDuplicate }),
+          ...(officer ? {} : { note: note.trim() }),
+          ...(mode === "student" ? { confirmDuplicate } : {}),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -257,7 +260,7 @@ export function TeacherWardForm({ student, mode = "student", editId, onSaved }: 
         pagesTotal={null}
       />
 
-      <label className="block">
+      {!officer && <label className="block">
         <span className="text-xs text-muted-foreground">ملاحظة (اختياري)</span>
         <textarea
           value={note}
@@ -267,7 +270,7 @@ export function TeacherWardForm({ student, mode = "student", editId, onSaved }: 
           placeholder="مثال: ما شاء الله، أتقن كامل السورة"
           className={FIELD}
         />
-      </label>
+      </label>}
 
       {/* TODO 001/US5 (T026): زر «متقن» يُضاف هنا عند تفعيل النقاط (M2/T043) —
           يمنح بونس الإتقان (mastered) عند اعتماد الورد. */}
@@ -300,10 +303,10 @@ export function TeacherWardForm({ student, mode = "student", editId, onSaved }: 
         disabled={disabled}
         className={`${INK_PRESS} min-h-14 w-full cursor-pointer rounded-xl bg-primary px-3 py-4 text-base font-bold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60`}
       >
-        {busy ? "يُحفظ…" : personal ? (editId ? "حفظ التصحيح" : "حفظ وردي") : "اعتماد الورد"}
+        {busy ? "يُحفظ…" : personal ? (editId ? "حفظ التصحيح" : "حفظ وردي") : officer ? "سجّل الورد" : "اعتماد الورد"}
       </button>
       <p className="text-center text-xs text-muted-foreground">
-        {personal ? "يصل وردك لمشرف الحلقة ليتابعه ويعتمده." : "يُحفظ الورد معتمداً باسمك فوراً."}
+        {personal ? "يصل وردك لمشرف الحلقة ليتابعه ويعتمده." : officer ? "يُعتمد فوراً، ويراجعه المعلّم بعدك." : "يُحفظ الورد معتمداً باسمك فوراً."}
       </p>
     </form>
   );
