@@ -90,9 +90,10 @@ function PlanEditor({
 
   function changeRange(next: AyahRangeInput) {
     setRange(next);
-    // لو لم يُحدَّد مستهدف الحفظ بعد، نقترح عدد صفحات النطاق (يعدّله المعلّم بحرية)
+    // المستهدف يتبع عدد صفحات النطاق ما لم يكتب المعلّم رقماً غيره
+    const suggested = hifzTarget === "" || Number(hifzTarget) === 0 || Number(hifzTarget) === rangePages(range);
     const nextPages = rangePages(next);
-    if (nextPages !== null && (hifzTarget === "" || Number(hifzTarget) === 0)) setHifzTarget(String(nextPages));
+    if (nextPages !== null && suggested) setHifzTarget(String(nextPages));
   }
 
   async function save() {

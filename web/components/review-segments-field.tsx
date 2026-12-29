@@ -69,7 +69,8 @@ export function ReviewSegmentsField({
       onTracksChange?.([suggestFor?.(0, next) ?? null]);
       return;
     }
-    if (onTracksChange && tracks && tracks[index] == null) {
+    // الاقتراح يتجدد مع النطاق ما دام هو القائم؛ اختيار المستخدم المخالف له لا يُمس
+    if (onTracksChange && tracks && (tracks[index] == null || tracks[index] === suggestFor?.(index, segments[index]))) {
       // النطاق الجديد لا القديم: الحالة لم تُعد عرضها بعد، فلو قرأ الأب
       // segments[index] لاقترح على النطاق السابق للتعديل لا بعده
       const suggestion = suggestFor?.(index, next) ?? null;
