@@ -20,7 +20,7 @@ describe("formatWardByUnit — عرض الورد بوحدة الفئة", () => {
   it("ayah_page: الآيات مع عدد الصفحات المقابل (US3 سيناريو ٤)", () => {
     const pages: PageRange = { from: 603, to: 604 };
     expect(formatWardByUnit("ayah_page", pages, { fromSurah: 105, fromAyah: 1, toSurah: 114, toAyah: 6 })).toBe(
-      "الفيل 1 – الناس 6 · 2 صفحة",
+      "الفيل 1 – الناس 6 · صفحتان",
     );
   });
 

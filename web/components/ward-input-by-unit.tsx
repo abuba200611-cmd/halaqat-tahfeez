@@ -6,7 +6,7 @@ import { juzToPages, TOTAL_JUZ } from "@/lib/quran";
 import { TOTAL_MUSHAF_PAGES } from "@/lib/quran-surahs";
 import type { WardUnit } from "@/lib/halaqah-stage";
 import { formatWardByUnit, parseHifzPagesInput } from "@/lib/ward-units";
-import { parseAyahRange, type AyahRangeInput } from "@/lib/ward-ayah";
+import { EMPTY_AYAH_RANGE, isAyahRangeTouched, parseAyahRange, type AyahRangeInput } from "@/lib/ward-ayah";
 
 /*
   حقول إدخال الحفظ بوحدة فئة الحلقة (001 T032، FR-006): الآياتي
@@ -25,20 +25,22 @@ export function unitUsesPages(unit: WardUnit | null | undefined): unit is "page_
 export type WardHifzFormValue = {
   ayah: AyahRangeInput;
   pages: { from: string; to: string };
+  /** اختيار الطالب في حلقة الصفحات: يسجّل بالسور بدلها؛ غيابه = وحدة الفئة */
+  bySurah?: boolean;
 };
 
+function entersPages(value: WardHifzFormValue, unit: WardUnit | null): unit is "page_wajh" | "wajh_juz" {
+  return unitUsesPages(unit) && !value.bySurah;
+}
+
 export const EMPTY_WARD_HIFZ: WardHifzFormValue = {
-  ayah: { from: { surah: null, ayah: null }, to: { surah: null, ayah: null } },
+  ayah: EMPTY_AYAH_RANGE,
   pages: { from: "", to: "" },
 };
 
-function isAyahTouched(v: AyahRangeInput): boolean {
-  return v.from.surah != null || v.from.ayah != null || v.to.surah != null || v.to.ayah != null;
-}
-
 /** هل لُمس قسم الحفظ أصلاً؟ — بحسب الوحدة: الآيات أو حقلا الصفحة */
 export function isWardHifzTouched(value: WardHifzFormValue, unit: WardUnit | null): boolean {
-  return unitUsesPages(unit) ? value.pages.from !== "" || value.pages.to !== "" : isAyahTouched(value.ayah);
+  return entersPages(value, unit) ? value.pages.from !== "" || value.pages.to !== "" : isAyahRangeTouched(value.ayah);
 }
 
 /**
@@ -50,15 +52,11 @@ export function describeWardHifz(
   value: WardHifzFormValue,
   unit: WardUnit | null,
 ): { error: string | null; pageLabel: string | null } {
-  if (!unitUsesPages(unit)) {
-    const touched = isAyahTouched(value.ayah);
+  if (!entersPages(value, unit)) {
     try {
-      const parsed = parseAyahRange(value.ayah, "الحفظ");
-      if (!parsed) return { error: null, pageLabel: null };
-      const { from, to } = parsed.pages;
-      return { error: null, pageLabel: from === to ? `≈ صفحة ${from}` : `≈ صفحة ${from}–${to}` };
+      parseAyahRange(value.ayah, "الحفظ");
+      return { error: null, pageLabel: null }; // عدد الصفحات يعرضه حقل السور نفسه
     } catch (e) {
-      if (!touched) return { error: null, pageLabel: null };
       return { error: e instanceof Error ? e.message : "قيمة غير صحيحة", pageLabel: null };
     }
   }
@@ -83,7 +81,7 @@ export function wardHifzBody(
   value: WardHifzFormValue,
   unit: WardUnit | null,
 ): { hifz: AyahRangeInput | null; hifzPages: { from: number; to: number } | null } {
-  if (unitUsesPages(unit)) {
+  if (entersPages(value, unit)) {
     const { from, to } = value.pages;
     if (from === "" && to === "") return { hifz: null, hifzPages: null };
     // يرمي لو ناقصاً — زر الإرسال معطّل قبله بفضل describeWardHifz
@@ -112,19 +110,29 @@ export function WardInputByUnit({
   error: string | null;
 }) {
   const { pageLabel } = describeWardHifz(value, unit);
+  const modeSwitch = unitUsesPages(unit) && (
+    <button
+      type="button"
+      onClick={() => onChange({ ...value, bySurah: !value.bySurah })}
+      className="min-h-11 cursor-pointer text-[13px] text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {value.bySurah ? "التسجيل بالصفحات" : "التسجيل بالسور"}
+    </button>
+  );
 
-  if (!unitUsesPages(unit)) {
+  if (!entersPages(value, unit)) {
     return (
-      <AyahRangeField
-        idPrefix="hifz"
-        label="الحفظ الجديد"
-        icon={<BookIcon size={16} />}
-        colorClass="text-success"
-        value={value.ayah}
-        onChange={(ayah) => onChange({ ...value, ayah })}
-        error={error}
-        pageLabel={pageLabel}
-      />
+      <div>
+        <AyahRangeField
+          label="الحفظ الجديد"
+          icon={<BookIcon size={16} />}
+          colorClass="text-success"
+          value={value.ayah}
+          onChange={(ayah) => onChange({ ...value, ayah })}
+          error={error}
+        />
+        {modeSwitch}
+      </div>
     );
   }
 
@@ -180,6 +188,7 @@ export function WardInputByUnit({
       </div>
       {pageLabel && !error && <p className="tabular text-xs text-muted-foreground">{pageLabel}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
+      {modeSwitch}
     </fieldset>
   );
 }

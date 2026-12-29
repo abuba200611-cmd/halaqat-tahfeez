@@ -4,7 +4,7 @@ import { getDatabase } from "@netlify/database";
 import { createHash, randomBytes } from "node:crypto";
 import { ensureStudentIdentity, ensureTeacherIdentity } from "./identity";
 import type { ProcessedImage } from "./image-processing";
-import { juzesOfRange } from "./quran";
+import { countUniquePages, juzesOfRange } from "./quran";
 import { getPostgresErrorCode } from "./db-missing";
 import { UserError } from "./user-error";
 import { assertFreeSeat } from "./halaqah-capacity";
@@ -1130,7 +1130,7 @@ function rowToWard(row: Record<string, unknown>): WardLog {
     ? segmentsRaw.map(({ fromSurah, fromAyah, toSurah, toAyah }) => ({ fromSurah, fromAyah, toSurah, toAyah }))
     : null;
   const reviewPagesTotal = segmentsRaw
-    ? segmentsRaw.reduce((sum, s) => sum + (s.toPage - s.fromPage + 1), 0)
+    ? countUniquePages(segmentsRaw.map((s) => ({ from: s.fromPage, to: s.toPage })))
     : reviewFrom !== null && reviewTo !== null
       ? reviewTo - reviewFrom + 1
       : 0;

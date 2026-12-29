@@ -144,7 +144,7 @@ describe("hifzRangeText — وحدة العرض الاخيارية (001 T031)", 
 
   it("ayah_page: الآيات مع عدد الصفحات المقابل (متوسط — US3 سيناريو ٤)", () => {
     expect(hifzRangeText({ from: 603, to: 604 }, { fromSurah: 105, fromAyah: 1, toSurah: 114, toAyah: 6 }, "ayah_page")).toBe(
-      "الفيل 1 – الناس 6 · 2 صفحة",
+      "الفيل 1 – الناس 6 · صفحتان",
     );
   });
 

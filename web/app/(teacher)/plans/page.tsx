@@ -87,13 +87,13 @@ function PlanEditor({
 
   const rangeEmpty = range.from.surah == null && range.from.ayah == null && range.to.surah == null && range.to.ayah == null;
   const rangeProblem = rangeEmpty ? null : rangeError(range);
-  const pages = rangeEmpty ? null : rangePages(range);
 
   function changeRange(next: AyahRangeInput) {
     setRange(next);
-    // لو لم يُحدَّد مستهدف الحفظ بعد، نقترح عدد صفحات النطاق (يعدّله المعلّم بحرية)
+    // المستهدف يتبع عدد صفحات النطاق ما لم يكتب المعلّم رقماً غيره
+    const suggested = hifzTarget === "" || Number(hifzTarget) === 0 || Number(hifzTarget) === rangePages(range);
     const nextPages = rangePages(next);
-    if (nextPages !== null && (hifzTarget === "" || Number(hifzTarget) === 0)) setHifzTarget(String(nextPages));
+    if (nextPages !== null && suggested) setHifzTarget(String(nextPages));
   }
 
   async function save() {
@@ -153,17 +153,10 @@ function PlanEditor({
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold">نطاق الحفظ المقرّر (اختياري)</legend>
           <AyahRangeInputs
-            idPrefix={`plan-${row.studentId}`}
             value={range}
             onChange={changeRange}
             error={rangeProblem}
-            pageLabel={pages !== null ? `${pages} صفحة` : null}
           />
-          {!rangeEmpty && (
-            <button type="button" onClick={() => setRange(EMPTY_RANGE)} className="min-h-11 cursor-pointer text-[13px] text-muted-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              مسح النطاق
-            </button>
-          )}
         </fieldset>
 
         <label className="block">

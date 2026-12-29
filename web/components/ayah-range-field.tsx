@@ -1,173 +1,156 @@
 "use client";
 
 import { useState } from "react";
-import { allSurahs, surahAyahCount } from "@/lib/quran-surahs";
-import type { AyahPosInput, AyahRangeInput } from "@/lib/ward-ayah";
+import { SurahPicker } from "@/components/surah-picker";
+import { formatPages } from "@/lib/quran";
+import { surahAyahCount } from "@/lib/quran-surahs";
+import {
+  EMPTY_AYAH_RANGE,
+  isAyahRangeTouched,
+  isWholeSurahsRange,
+  parseAyahRange,
+  type AyahPosInput,
+  type AyahRangeInput,
+} from "@/lib/ward-ayah";
 
-const SURAHS = allSurahs();
-const FIELD =
-  "tabular mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const LINK =
+  "min-h-11 cursor-pointer text-[13px] text-muted-foreground underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-function surahOptionText(number: number): string {
-  return `${number}. ${SURAHS[number - 1].name}`;
-}
-
-/** يستخرج رقم السورة من نص الخيار المُدخَل ("٦٧. الملك") — أو null لو ما طابق خياراً فعلياً */
-function parseSurahText(text: string): number | null {
-  const match = text.trim().match(/^(\d{1,3})\s*\./);
-  if (!match) return null;
-  const n = Number(match[1]);
-  return n >= 1 && n <= SURAHS.length ? n : null;
-}
-
-function SurahCombobox({
-  id,
-  value,
-  onChange,
-}: {
-  id: string;
-  value: number | null;
-  onChange: (surah: number | null) => void;
-}) {
-  const [text, setText] = useState(() => (value ? surahOptionText(value) : ""));
-
-  // يبقي النص متزامناً لو تغيّرت القيمة من الخارج (مثل تتبّع "إلى" لـ"من" تلقائياً)
-  // — يُضبَط أثناء العرض نفسه لا بأثر جانبي (نمط React الموصى به لمزامنة
-  // حالة محلية مع prop متغيّر)، فلا تنشأ عنه إعادة عرض تعاقبية.
-  const [prevValue, setPrevValue] = useState(value);
-  if (value !== prevValue) {
-    setPrevValue(value);
-    setText(value ? surahOptionText(value) : "");
-  }
-
+function AyahInput({ label, pos, onChange }: { label: string; pos: AyahPosInput; onChange: (pos: AyahPosInput) => void }) {
   return (
-    <>
+    <label className="block">
+      <span className="text-[13px] text-muted-foreground">{label}</span>
       <input
-        list={id}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          onChange(parseSurahText(e.target.value));
-        }}
-        placeholder="ابحث باسم السورة"
-        autoComplete="off"
-        className={FIELD}
+        type="number"
+        min={1}
+        max={pos.surah ? surahAyahCount(pos.surah) : undefined}
+        inputMode="numeric"
+        disabled={!pos.surah}
+        value={pos.ayah ?? ""}
+        onChange={(e) => onChange({ surah: pos.surah, ayah: e.target.value ? Number(e.target.value) : null })}
+        className="tabular mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
       />
-      <datalist id={id}>
-        {SURAHS.map((s) => (
-          <option key={s.number} value={surahOptionText(s.number)} />
-        ))}
-      </datalist>
-    </>
+    </label>
   );
 }
 
-function AyahPosFields({
-  idPrefix,
-  legend,
-  pos,
-  onChange,
-}: {
-  idPrefix: string;
-  legend: string;
-  pos: AyahPosInput;
-  onChange: (pos: AyahPosInput) => void;
-}) {
-  const maxAyah = pos.surah ? surahAyahCount(pos.surah) : 286;
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <label className="block">
-        <span className="text-xs text-muted-foreground">{legend} سورة</span>
-        <SurahCombobox
-          id={`${idPrefix}-surah`}
-          value={pos.surah}
-          onChange={(surah) => onChange({ surah, ayah: pos.ayah })}
-        />
-      </label>
-      <label className="block">
-        <span className="text-xs text-muted-foreground">آية</span>
-        <input
-          type="number"
-          min={1}
-          max={maxAyah}
-          inputMode="numeric"
-          disabled={!pos.surah}
-          value={pos.ayah ?? ""}
-          onChange={(e) => onChange({ surah: pos.surah, ayah: e.target.value ? Number(e.target.value) : null })}
-          className={`${FIELD} disabled:cursor-not-allowed disabled:opacity-50`}
-        />
-      </label>
-    </div>
-  );
+/** صفحات النطاق المكتمل — أو null (لا يرمي) */
+function completePages(value: AyahRangeInput): { from: number; to: number } | null {
+  try {
+    return parseAyahRange(value, "")?.pages ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * زوج "من/إلى" لنطاق سورة/آية واحد، بلا أي عنوان قسم حولها — يُستخدم
- * مباشرة (بالحفظ) أو كصفّ واحد داخل قائمة مقاطع المراجعة (STEP 52).
+ * «من سورة ← إلى سورة» والعدد يُحسب وحده: السورة تُؤخذ كاملة، والآيات
+ * لا تظهر إلا لمن يطلبها أو لنطاق محفوظ بآيات محددة. الاختيار بأي ترتيب.
  */
 export function AyahRangeInputs({
-  idPrefix,
   value,
   onChange,
   error,
-  pageLabel,
+  singleSurah = false,
 }: {
-  idPrefix: string;
   value: AyahRangeInput;
   onChange: (next: AyahRangeInput) => void;
   error: string | null;
-  pageLabel: string | null;
+  /** سورة واحدة بآياتها (التلاوات) */
+  singleSurah?: boolean;
 }) {
-  // "إلى" يتبع "من" تلقائياً (نفس السورة + آخر آية فيها) حتى يعدّله الطالب بنفسه —
-  // عشان "سورة كاملة" تكون بضغطة وحدة كما طُلب.
-  const [toTouched, setToTouched] = useState(false);
+  const [ayahsOpen, setAyahsOpen] = useState(false);
+  const { from, to } = value;
+  const touched = isAyahRangeTouched(value);
+  const showAyahs = touched && (singleSurah || ayahsOpen || !isWholeSurahsRange(value));
+  const pages = completePages(value);
 
-  function setFrom(pos: AyahPosInput) {
-    const nextTo = !toTouched && pos.surah ? { surah: pos.surah, ayah: surahAyahCount(pos.surah) } : value.to;
-    onChange({ from: pos, to: nextTo });
+  function pickFrom(surah: number) {
+    // «إلى» تتبع «من» ما دامت لم تُختر سورة أخرى لها
+    const follow = singleSurah || to.surah === null || to.surah === from.surah;
+    onChange({ from: { surah, ayah: 1 }, to: follow ? { surah, ayah: surahAyahCount(surah) } : to });
   }
 
-  function setTo(pos: AyahPosInput) {
-    setToTouched(true);
-    onChange({ from: value.from, to: pos });
+  function pickTo(surah: number) {
+    onChange({
+      from: from.surah === null ? { surah, ayah: 1 } : from,
+      to: { surah, ayah: surahAyahCount(surah) },
+    });
   }
 
   return (
     <div className="space-y-2.5">
-      <AyahPosFields idPrefix={`${idPrefix}-from`} legend="من" pos={value.from} onChange={setFrom} />
-      <AyahPosFields idPrefix={`${idPrefix}-to`} legend="إلى" pos={value.to} onChange={setTo} />
-      {pageLabel && !error && <p className="tabular text-xs text-muted-foreground">{pageLabel}</p>}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <div className={singleSurah ? "" : "grid grid-cols-2 gap-3"}>
+        <SurahPicker label={singleSurah ? "السورة" : "من سورة"} value={from.surah} onChange={pickFrom} />
+        {!singleSurah && <SurahPicker label="إلى سورة" value={to.surah} startAt={from.surah} onChange={pickTo} />}
+      </div>
+
+      {showAyahs && (
+        <div className="grid grid-cols-2 gap-3">
+          <AyahInput label="من آية" pos={from} onChange={(pos) => onChange({ from: pos, to })} />
+          <AyahInput label="إلى آية" pos={to} onChange={(pos) => onChange({ from, to: pos })} />
+        </div>
+      )}
+
+      {pages && !error && (
+        <p role="status" className="tabular rounded-xl bg-success-soft px-3 py-2.5 text-success">
+          <span className="text-lg font-bold">{formatPages(pages.to - pages.from + 1)}</span>
+          <span className="ms-2 text-[13px]">
+            {pages.from === pages.to ? `(صفحة ${pages.from})` : `(من صفحة ${pages.from} إلى ${pages.to})`}
+          </span>
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-[13px] text-destructive">
+          {error}
+        </p>
+      )}
+
+      {touched && (
+        <div className="flex flex-wrap gap-x-5">
+          {!showAyahs && (
+            <button type="button" onClick={() => setAyahsOpen(true)} className={LINK}>
+              تحديد الآيات
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setAyahsOpen(false);
+              onChange(EMPTY_AYAH_RANGE);
+            }}
+            className={LINK}
+          >
+            مسح
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 export function AyahRangeField({
-  idPrefix,
   label,
   icon,
   colorClass,
   value,
   onChange,
   error,
-  pageLabel,
 }: {
-  idPrefix: string;
   label: string;
   icon: React.ReactNode;
   colorClass: string;
   value: AyahRangeInput;
   onChange: (next: AyahRangeInput) => void;
   error: string | null;
-  pageLabel: string | null;
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className={`flex items-center gap-1.5 text-sm font-semibold ${colorClass}`}>
+      <legend className={`flex items-center gap-1.5 text-base font-semibold ${colorClass}`}>
         {icon}
         {label}
       </legend>
-      <AyahRangeInputs idPrefix={idPrefix} value={value} onChange={onChange} error={error} pageLabel={pageLabel} />
+      <AyahRangeInputs value={value} onChange={onChange} error={error} />
     </fieldset>
   );
 }
