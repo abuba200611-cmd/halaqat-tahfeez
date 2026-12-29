@@ -110,6 +110,7 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "GET /api/teacher/profile": open,
   "GET /api/teacher/invite": open,
   "GET /api/reports/monthly": open,
+  "GET /api/halaqah/productivity": sup("halaqah.productivity"),
   "GET /api/halaqah/knights": { kind: "feature", key: "knights" },
   "GET /api/halaqah/knights/board": { kind: "feature", key: "knights" },
   "GET /api/teacher/stats": { kind: "feature", key: "stats" },

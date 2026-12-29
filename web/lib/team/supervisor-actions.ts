@@ -19,6 +19,7 @@ export const SUPERVISOR_ACTIONS = [
   { key: "team.manage", labelAr: "إدارة الفريق (ترقية، تخفيض، إيقاف، تفعيل)", legacySupervisorOnly: true },
   { key: "halaqah.features", labelAr: "تفعيل مميزات الحلقة", legacySupervisorOnly: false },
   { key: "halaqah.settings", labelAr: "إعدادات الحلقة", legacySupervisorOnly: true },
+  { key: "halaqah.productivity", labelAr: "إنتاجية الحلقة", legacySupervisorOnly: true },
   { key: "halaqah.invites", labelAr: "روابط الدعوة وتجديدها", legacySupervisorOnly: true },
   { key: "halaqah.join_mosque", labelAr: "الانضمام لجامع", legacySupervisorOnly: true },
   { key: "accounts.student_credentials", labelAr: "بيانات دخول الطالب وإعادة كلمة مروره", legacySupervisorOnly: true },

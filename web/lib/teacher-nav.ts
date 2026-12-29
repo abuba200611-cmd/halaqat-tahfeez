@@ -223,6 +223,19 @@ export function MORE_GROUPS(ctx: TeacherNavCtx): MoreGroup[] {
       });
   }
 
+  // «الإنتاجية» للمشرف في كل حلقة بصلاحيات فردية؛ حلقة الجامع الأصلية بلا تغيير
+  if (ctx.access?.permissionScoped) {
+    groups
+      .find((group) => group.id === "followup")
+      ?.items.unshift({
+        href: "/productivity",
+        label: "الإنتاجية",
+        desc: "صفحات الحفظ والمراجعة لكل طالب",
+        icon: "chart",
+        requires: { supervisorOnly: true },
+      });
+  }
+
   // 009 (T116): «لوحة المتميزين» ميزة الحلقة بصلاحيات فردية فقط (FR-119/FR-125): تختفي بإطفاء `knights`، وحلقة الجامع الأصلية لا تراها
   if (ctx.access?.permissionScoped) {
     groups
@@ -332,6 +345,7 @@ export const ALL_TEACHER_HREFS: readonly string[] = [
   "/record",
   "/features",
   "/team",
+  "/productivity",
   "/knights",
   "/my-ward",
   "/stats",
@@ -357,6 +371,12 @@ export function primaryKeyForPath(pathname: string): PrimaryKey {
   return longestMatch(path, PRIMARY_PREFIXES)?.key ?? "more";
 }
 
+/** عنصر «المزيد» المطابق للمسار (الأطول أولاً)؛ null = الصفحة تتبع عنصراً أساسياً. لقائمة اللابتوب التي تعرض الكل */
+export function activeMoreHref(pathname: string, groups: MoreGroup[]): string | null {
+  const items = groups.flatMap((group) => group.items.map((item) => ({ prefix: item.href })));
+  return longestMatch(normalizePath(pathname), items)?.prefix ?? null;
+}
+
 export type RouteTitle = { title: string; desc: string };
 
 const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
@@ -378,6 +398,7 @@ const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
   { prefix: "/visits", title: "زيارات المشرف", desc: "تقارير زيارات المشرف التربوي لحلقتك" },
   { prefix: "/reports", title: "تقرير الحلقة", desc: "أداء الحلقة الشهري" },
   { prefix: "/team", title: "فريق الحلقة", desc: "المشرفون والمعلّمون وما يقدرون عليه" },
+  { prefix: "/productivity", title: "الإنتاجية", desc: "صفحات الحفظ والمراجعة لكل طالب" },
   { prefix: "/knights", title: "لوحة المتميزين", desc: "فارس الأسبوع والشهر وترتيب الطلاب" },
   { prefix: "/stats", title: "إحصائيات الحلقة", desc: "طلابك وصفحاتهم ومتوسط الإتقان" },
   { prefix: "/honor", title: "لوحة الشرف", desc: "ترتيب طلاب حلقتك بالتفاعل والحضور" },

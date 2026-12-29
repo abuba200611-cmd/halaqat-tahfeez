@@ -53,7 +53,7 @@ describe("مسح ساكن: لا استيراد للفرسان خارج المع�
       } catch {
         continue;
       }
-      if (/lib\/knights|components\/knights|halaqah\/knights|halaqah_knights|KnightsBoard|KnightsCard/.test(text)) {
+      if (/lib\/knights|components\/knights|halaqah\/knights|halaqah_knights|KnightsBoard|KnightsCard|lib\/productivity|halaqah\/productivity|ProductivityTable/.test(text)) {
         offenders.push(relative(root, f));
       }
     }
@@ -63,6 +63,7 @@ describe("مسح ساكن: لا استيراد للفرسان خارج المع�
   it("كل مستورد لـlib/knights/* خارج المكتبة نفسها هو مسار/مكوّن المعلّم المعروف", () => {
     const allowed = [
       /^app[\\/]api[\\/]halaqah[\\/]knights[\\/]/,
+      /^app[\\/]api[\\/]halaqah[\\/]productivity[\\/]/, // للمشرف وحده
       /^components[\\/]knights[\\/]/,
       /^lib[\\/]knights[\\/]/,
       /^lib[\\/]teacher-nav\.ts$/,
