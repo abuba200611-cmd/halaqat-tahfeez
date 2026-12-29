@@ -1,0 +1,7 @@
+# الموقع الرسمي الوحيد لأثر هو Vercel. هذا الملف يقرؤه Netlify وحده (Vercel يتجاهله)
+# ويحوّل كل رابط قديم لنفس الصفحة هناك، مع معاملات الرابط مثل ?join=
+[[redirects]]
+  from = "/*"
+  to = "https://halaqat-tahfeez.vercel.app/:splat"
+  status = 302
+  force = true
