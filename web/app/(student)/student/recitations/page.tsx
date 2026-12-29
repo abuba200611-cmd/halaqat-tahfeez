@@ -267,7 +267,7 @@ export default function StudentRecitationsPage() {
       <section aria-labelledby="recitation-new-title">
         <SectionTitle id="recitation-new-title">تلاوة جديدة</SectionTitle>
         <SurfaceCard padding="md" className="space-y-4">
-          <AyahRangeInputs idPrefix="recitation" value={range} onChange={setRange} error={rangeError} pageLabel={null} />
+          <AyahRangeInputs singleSurah value={range} onChange={setRange} error={rangeError} />
 
           <div className="space-y-3">
             {recording ? (

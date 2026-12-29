@@ -6,6 +6,7 @@
 */
 import { UserError } from "./user-error";
 import { globalAyahOrder, isValidSurah, pageRangeOfAyahRange, surahAyahCount, surahName } from "./quran-surahs";
+import { countUniquePages } from "./quran";
 import type { AyahRange, PageRange, WardStatus } from "./types";
 
 /**
@@ -31,6 +32,18 @@ export type ParsedAyahRange = { ayah: AyahRange; pages: PageRange };
 
 function isEmptyPos(pos: AyahPosInput | null | undefined): boolean {
   return !pos || (pos.surah == null && pos.ayah == null);
+}
+
+export const EMPTY_AYAH_RANGE: AyahRangeInput = { from: { surah: null, ayah: null }, to: { surah: null, ayah: null } };
+
+/** هل لُمس النطاق أصلاً؟ */
+export function isAyahRangeTouched(range: AyahRangeInput): boolean {
+  return !isEmptyPos(range.from) || !isEmptyPos(range.to);
+}
+
+/** سور كاملة: من أول آية بالأولى إلى آخر آية بالثانية (بأي ترتيب) */
+export function isWholeSurahsRange({ from, to }: AyahRangeInput): boolean {
+  return from.surah != null && to.surah != null && from.ayah === 1 && to.ayah === surahAyahCount(to.surah);
 }
 
 /**
@@ -73,6 +86,13 @@ export function parseAyahRange(input: AyahRangeInput | null | undefined, label: 
   if (toAyah > surahAyahCount(toSurah)) {
     throw new UserError(`سورة ${surahName(toSurah)} فيها ${surahAyahCount(toSurah)} آية`);
   }
+  // من يحفظ من آخر المصحف يختار «من الناس إلى النبإ»: سور كاملة، فتُقلب لترتيب المصحف
+  if (toSurah < fromSurah && isWholeSurahsRange(input)) {
+    return parseAyahRange(
+      { from: { surah: toSurah, ayah: 1 }, to: { surah: fromSurah, ayah: surahAyahCount(fromSurah) } },
+      label,
+    );
+  }
   if (globalAyahOrder(toSurah, toAyah) < globalAyahOrder(fromSurah, fromAyah)) {
     throw new UserError("نهاية الورد لازم تكون بعد بدايته في ترتيب المصحف");
   }
@@ -103,8 +123,6 @@ export function parseReviewSegments(inputs: AyahRangeInput[] | null | undefined)
 
   const segments: AyahRange[] = [];
   const pages: PageRange[] = [];
-  let pagesTotal = 0;
-
   inputs.forEach((input, i) => {
     let parsed: ParsedAyahRange | null;
     try {
@@ -118,10 +136,31 @@ export function parseReviewSegments(inputs: AyahRangeInput[] | null | undefined)
     }
     segments.push(parsed.ayah);
     pages.push(parsed.pages);
-    pagesTotal += parsed.pages.to - parsed.pages.from + 1;
   });
 
-  return { segments, pages, pagesTotal };
+  return { segments, pages, pagesTotal: countUniquePages(pages) };
+}
+
+/**
+ * نفس تحقّق parseReviewSegments للواجهة: رسالة لكل مقطع تحت حقله (لا أول خطأ فقط)
+ * ومجموع الصفحات وهل يمنع الإرسال. المقطع الفارغ يُتجاهل (ولا يُرسَل).
+ */
+export function describeReviewSegments(segments: AyahRangeInput[]): {
+  errors: (string | null)[];
+  pagesTotal: number;
+  blocking: boolean;
+} {
+  const pages: PageRange[] = [];
+  const errors = segments.map((segment) => {
+    try {
+      const parsed = parseAyahRange(segment, "المراجعة");
+      if (parsed) pages.push(parsed.pages);
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "قيمة غير صحيحة";
+    }
+  });
+  return { errors, pagesTotal: countUniquePages(pages), blocking: errors.some((e) => e !== null) };
 }
 
 /** يعرض مقطعاً واحداً — "الملك (كاملة)" لو غطّى السورة من أول آية لآخرها، وإلا "الملك 1–15" العادي */

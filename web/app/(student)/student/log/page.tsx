@@ -12,53 +12,16 @@ import { ReviewSegmentsField } from "@/components/review-segments-field";
 import { WardListItem } from "@/components/ward-list";
 import { useStudentWards } from "@/components/use-student-wards";
 import { CalendarIcon } from "@/components/icons";
-import { parseAyahRange, type AyahRangeInput } from "@/lib/ward-ayah";
+import { describeReviewSegments, EMPTY_AYAH_RANGE, isAyahRangeTouched, parseAyahRange, type AyahRangeInput } from "@/lib/ward-ayah";
 import { kubraWindow, suggestReviewTrackFor } from "@/lib/review-tracks";
 import { reviewTrackLabels, reviewTrackTermsText } from "@/lib/review-track-config";
 import type { AyahRange, HalaqahMate, ReviewTrack, WardLog } from "@/lib/types";
-
-const EMPTY_RANGE: AyahRangeInput = { from: { surah: null, ayah: null }, to: { surah: null, ayah: null } };
-
-function isRangeTouched(v: AyahRangeInput): boolean {
-  return v.from.surah != null || v.from.ayah != null || v.to.surah != null || v.to.ayah != null;
-}
 
 function ayahRangeToInput(range: AyahRange): AyahRangeInput {
   return {
     from: { surah: range.fromSurah, ayah: range.fromAyah },
     to: { surah: range.toSurah, ayah: range.toAyah },
   };
-}
-
-/**
- * يتحقّق من كل مقاطع المراجعة معاً (لحساب "≈ المجموع" وتعطيل الإرسال)،
- * ويرجع أيضاً رسالة خطأ لكل مقطع على حدة لعرضها تحت حقله مباشرة —
- * parseReviewSegments نفسها ترمي عند أول مقطع خاطئ فقط، فنعيد استدعاءها
- * تدريجياً (بادئة فمقطع فمقطع) لتحديد أي المقاطع بالضبط أخطأ الطالب فيها
- * كلّها دفعة واحدة، بدل إظهار خطأ واحد وإخفاء البقية.
- */
-function describeReviewSegments(
-  segments: AyahRangeInput[],
-): { errors: (string | null)[]; pagesTotal: number | null; blocking: boolean } {
-  const errors: (string | null)[] = segments.map(() => null);
-  let pagesTotal = 0;
-  let blocking = false;
-
-  segments.forEach((segment, i) => {
-    if (!isRangeTouched(segment)) {
-      blocking = true;
-      return;
-    }
-    try {
-      const parsed = parseAyahRange(segment, "المراجعة");
-      if (parsed) pagesTotal += parsed.pages.to - parsed.pages.from + 1;
-    } catch (e) {
-      errors[i] = e instanceof Error ? e.message : "قيمة غير صحيحة";
-      blocking = true;
-    }
-  });
-
-  return { errors, pagesTotal: segments.length > 0 ? pagesTotal : null, blocking };
 }
 
 export default function StudentLogPage() {
@@ -102,7 +65,7 @@ export default function StudentLogPage() {
     // يُعبَّأ القسمان معاً — أيّهما يعرض يتقرّر بوحدة الفئة، فلا تضيع قيمة
     // لو فُتح التعديل بوحدة مغايرة لما سُجّل بها الورد
     setHifz({
-      ayah: log.hifzAyah ? ayahRangeToInput(log.hifzAyah) : EMPTY_RANGE,
+      ayah: log.hifzAyah ? ayahRangeToInput(log.hifzAyah) : EMPTY_AYAH_RANGE,
       pages: log.hifz ? { from: String(log.hifz.from), to: String(log.hifz.to) } : { from: "", to: "" },
     });
     if (log.reviewSegments && log.reviewSegments.length > 0) {
@@ -205,7 +168,7 @@ export default function StudentLogPage() {
   );
   const hifzInfo = useMemo(() => describeWardHifz(hifz, unit), [hifz, unit]);
   const reviewInfo = useMemo(() => describeReviewSegments(reviewSegments), [reviewSegments]);
-  const hasContent = isWardHifzTouched(hifz, unit) || reviewSegments.length > 0 || note.trim().length > 0;
+  const hasContent = isWardHifzTouched(hifz, unit) || reviewSegments.some(isAyahRangeTouched) || note.trim().length > 0;
   const hasBlockingError = !!hifzInfo.error || reviewInfo.blocking;
   const submitDisabled = busy || !hasContent || hasBlockingError;
 
@@ -217,11 +180,15 @@ export default function StudentLogPage() {
     try {
       // 001 T033/T034: الحفظ آيات أو صفحات بوحدة الفئة — لا يجتمعان
       const hifzPart = wardHifzBody(hifz, unit);
+      // المواضع الفارغة لا تُرسَل، وتصنيفها يسقط معها
+      const review = reviewSegments
+        .map((range, i) => ({ range, track: reviewTracks[i] ?? null }))
+        .filter(({ range }) => isAyahRangeTouched(range));
       const body: Record<string, unknown> = {
         hifz: hifzPart.hifz,
         hifzPages: hifzPart.hifzPages,
-        review: reviewSegments.length > 0 ? reviewSegments : null,
-        reviewTracks: reviewSegments.length > 0 ? reviewTracks : null,
+        review: review.length > 0 ? review.map((r) => r.range) : null,
+        reviewTracks: review.length > 0 ? review.map((r) => r.track) : null,
         note: note.trim(),
         buddyStudentId: buddyId || null,
       };

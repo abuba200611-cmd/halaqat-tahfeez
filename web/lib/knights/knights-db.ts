@@ -48,7 +48,7 @@ export async function loadWardStats(halaqahId: number, period: Pick<KnightPeriod
       SELECT w.student_id, w.date,
              CASE WHEN w.hifz_from IS NOT NULL AND w.hifz_to IS NOT NULL THEN w.hifz_to - w.hifz_from + 1 ELSE 0 END AS hifz,
              COALESCE(
-               (SELECT SUM(rs.to_page - rs.from_page + 1) FROM ward_review_segments rs WHERE rs.ward_log_id = w.id),
+               (SELECT NULLIF(COUNT(DISTINCT p.n), 0) FROM ward_review_segments rs, generate_series(rs.from_page, rs.to_page) AS p(n) WHERE rs.ward_log_id = w.id),
                CASE WHEN w.review_from IS NOT NULL AND w.review_to IS NOT NULL THEN w.review_to - w.review_from + 1 ELSE 0 END
              ) AS review
       FROM ward_logs w

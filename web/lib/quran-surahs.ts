@@ -14,6 +14,7 @@
   بالمصحف (الناس ١١٤:٦) بصفحة ٦٠٤.
 */
 
+import { toLatinDigits } from "./latin-input";
 import type { AyahRange } from "./types";
 
 export const SURAH_COUNT = 114;
@@ -114,6 +115,48 @@ export type SurahInfo = { number: number; name: string; ayahCount: number };
 /** كل السور بترتيب المصحف — للقائمة القابلة للبحث بواجهة الطالب */
 export function allSurahs(): SurahInfo[] {
   return SURAH_NAMES.map((name, i) => ({ number: i + 1, name, ayahCount: SURAH_AYAH_COUNTS[i] }));
+}
+
+/** أسماء أخرى شائعة للسور — للبحث فقط */
+const SURAH_ALIASES: Record<number, string> = {
+  9: "براءة",
+  17: "بني إسرائيل",
+  36: "ياسين",
+  38: "صاد",
+  40: "المؤمن",
+  50: "قاف",
+  76: "الدهر",
+  78: "عم",
+  94: "الانشراح",
+  111: "تبت",
+};
+
+function foldSurahText(text: string): string {
+  return text
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** بحث السور بالاسم (بلا اعتبار للهمزات والتاء المربوطة) أو بالرقم؛ الأسماء التي تبدأ بالنص أولاً */
+export function searchSurahs(query: string): SurahInfo[] {
+  const q = foldSurahText(toLatinDigits(query)).replace(/^سوره /, "");
+  if (!q) return allSurahs();
+  if (/^\d+$/.test(q)) return allSurahs().filter((s) => String(s.number).startsWith(q));
+  const rank = (s: SurahInfo): number => {
+    const names = [s.name, SURAH_ALIASES[s.number] ?? ""].map(foldSurahText);
+    if (names.includes(q) || names.includes(`ال${q}`)) return 0;
+    if (names.some((n) => n.startsWith(q) || n.startsWith(`ال${q}`))) return 1;
+    return names.some((n) => n.includes(q)) ? 2 : 3;
+  };
+  return allSurahs()
+    .map((s) => ({ s, r: rank(s) }))
+    .filter(({ r }) => r < 3)
+    .sort((a, b) => a.r - b.r || a.s.number - b.s.number)
+    .map(({ s }) => s);
 }
 
 export function surahName(surah: number): string {

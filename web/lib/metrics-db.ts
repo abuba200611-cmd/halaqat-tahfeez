@@ -37,7 +37,7 @@ export async function getHalaqahMetrics(
     db().sql`
       SELECT w.student_id, w.date, w.status, w.hifz_from, w.hifz_to,
              COALESCE(
-               (SELECT SUM(rs.to_page - rs.from_page + 1) FROM ward_review_segments rs WHERE rs.ward_log_id = w.id),
+               (SELECT NULLIF(COUNT(DISTINCT p.n), 0) FROM ward_review_segments rs, generate_series(rs.from_page, rs.to_page) AS p(n) WHERE rs.ward_log_id = w.id),
                CASE WHEN w.review_from IS NOT NULL AND w.review_to IS NOT NULL THEN w.review_to - w.review_from + 1 END,
                0
              )::int AS review_pages

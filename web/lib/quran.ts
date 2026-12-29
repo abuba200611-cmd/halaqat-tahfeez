@@ -46,7 +46,16 @@ export function juzLabel(juzes: number[]): string {
 }
 
 export function formatPages(count: number): string {
-  return `${count} صفحة`;
+  if (count === 1) return "صفحة واحدة";
+  if (count === 2) return "صفحتان";
+  return `${count} ${count >= 3 && count <= 10 ? "صفحات" : "صفحة"}`;
+}
+
+/** عدد الصفحات المختلفة في عدة نطاقات — سور قصيرة في صفحة واحدة تُعدّ صفحة واحدة لا أكثر */
+export function countUniquePages(ranges: { from: number; to: number }[]): number {
+  const pages = new Set<number>();
+  for (const { from, to } of ranges) for (let p = from; p <= to; p++) pages.add(p);
+  return pages.size;
 }
 
 /** المعلّم يفكّر بالأجزاء لا بالصفحات — نحوّل مدخله إلى نطاق صفحات */

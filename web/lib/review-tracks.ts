@@ -136,9 +136,12 @@ export function countReviewTrackPages(
     const tracks = log.reviewSegmentTracks ?? null;
     if (log.reviewSegments && log.reviewSegments.length > 0 && tracks && tracks.length === log.reviewSegments.length) {
       let counted = 0;
+      const seen = new Set<number>(); // صفحة في مقطعين تُعدّ لأولهما فقط
       log.reviewSegments.forEach((_, i) => {
         const pages = log.reviewSegmentPages?.[i];
-        const n = pages ? Math.max(0, Math.min(pages.to, 604) - Math.max(pages.from, 1) + 1) : 0;
+        const before = seen.size;
+        if (pages) for (let p = Math.max(pages.from, 1); p <= Math.min(pages.to, 604); p++) seen.add(p);
+        const n = seen.size - before;
         if (tracks[i] === "sabqi") counts.sabqi += n;
         else if (tracks[i] === "manzil") counts.manzil += n;
         else counts.untagged += n;
