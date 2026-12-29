@@ -8,6 +8,7 @@ import {
   countNewWards,
   createWardLog,
   deleteWardLog,
+  hasOlderWardLogs,
   listSameDayWardStubs,
   listWardLogs,
   reopenApprovedWard,
@@ -23,12 +24,14 @@ import { getHalaqahStage } from "@/lib/halaqah-stage-db";
 import { profileFor } from "@/lib/halaqah-stage";
 import { formatWardByUnit } from "@/lib/ward-units";
 import { findSameDayDuplicate, wardDateError } from "@/lib/ward-policy";
+import { daysBeforeISO } from "@/lib/attendance";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { parseAyahRange, parseReviewSegments, type AyahRangeInput } from "@/lib/ward-ayah";
 import { parseHifzBody } from "@/lib/ward-log-body";
 import { parseReviewTracks } from "@/lib/review-tracks";
 import { notifyWardDecision } from "@/lib/ward-notify";
-import { logServerError } from "@/lib/dev-error-log";
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import { countUncheckedOfficerWards, listOfficerWards, markOfficerWardChecked } from "@/lib/ward-officer-db";
 import type { ReviewTrack, WardStatus } from "@/lib/types";
 
@@ -55,7 +58,7 @@ function readRangeInput(raw: unknown): AyahRangeInput {
  */
 function parseReviewBody(input: unknown): ReturnType<typeof parseReviewSegments> {
   if (input === null || input === undefined) return null;
-  if (!Array.isArray(input)) throw new Error("صيغة المراجعة غير صحيحة");
+  if (!Array.isArray(input)) throw new UserError("صيغة المراجعة غير صحيحة");
   return parseReviewSegments(input.map(readRangeInput));
 }
 
@@ -113,12 +116,12 @@ export async function POST(request: Request) {
     const hifz = parseHifzBody(body);
     const review = parseReviewBody(body.review);
     const reviewTracks = parseReviewTracks(body.reviewTracks, review?.segments.length ?? 0);
-    if (!review && reviewTracks) throw new Error("تصنيف المراجعة بلا مقاطع مراجعة");
+    if (!review && reviewTracks) throw new UserError("تصنيف المراجعة بلا مقاطع مراجعة");
     const note = String(body.note ?? "").trim().slice(0, 500);
     const buddyStudentId = readBuddyId(body.buddyStudentId);
 
     if (!hifz && !review && !note) {
-      throw new Error("سجّل حفظاً أو مراجعة قبل الإرسال");
+      throw new UserError("سجّل حفظاً أو مراجعة قبل الإرسال");
     }
 
     // حارس التكرار اليومي (001 T029، FR-005): ورد سجّله المعلّم/الطابور
@@ -190,11 +193,7 @@ export async function POST(request: Request) {
     if (error instanceof StudentInactiveError) {
       return Response.json({ error: error.message }, { status: 403 });
     }
-    await logServerError("wards:post", error);
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر إرسال الورد" },
-      { status: 400 },
-    );
+    return errorResponse("wards:post", error);
   }
 }
 
@@ -211,22 +210,22 @@ export async function PUT(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     const id = Number(body.id);
-    if (!Number.isInteger(id)) throw new Error("معرّف الورد مفقود");
+    if (!Number.isInteger(id)) throw new UserError("معرّف الورد مفقود");
 
     const date = String(body.date ?? "").trim();
     const dateError = wardDateError(date, riyadhTodayISO(), { limitBackdate: false });
-    if (dateError) throw new Error(dateError);
+    if (dateError) throw new UserError(dateError);
 
     // 001 T033: التعديل يقبل الحفظ بالصفحات كذلك — نفس تحقّق الإرسال
     const hifz = parseHifzBody(body);
     const review = parseReviewBody(body.review);
     const reviewTracks = parseReviewTracks(body.reviewTracks, review?.segments.length ?? 0);
-    if (!review && reviewTracks) throw new Error("تصنيف المراجعة بلا مقاطع مراجعة");
+    if (!review && reviewTracks) throw new UserError("تصنيف المراجعة بلا مقاطع مراجعة");
     const note = String(body.note ?? "").trim().slice(0, 500);
     const buddyStudentId = readBuddyId(body.buddyStudentId);
 
     if (!hifz && !review && !note) {
-      throw new Error("سجّل حفظاً أو مراجعة قبل الحفظ");
+      throw new UserError("سجّل حفظاً أو مراجعة قبل الحفظ");
     }
 
     const log = buildLog(date, hifz, review, reviewTracks, note, buddyStudentId);
@@ -260,10 +259,7 @@ export async function PUT(request: Request) {
     }
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر حفظ التعديل" },
-      { status: 400 },
-    );
+    return errorResponse("wards:put", error);
   }
 }
 
@@ -292,18 +288,31 @@ async function pendingCount(halaqahId: number): Promise<number> {
   return fresh + officer;
 }
 
+/** نافذة وارد المعلّم الافتراضية بالأيام — الأقدم يُطلب صراحة بـ?all=1 */
+const INBOX_DAYS = 90;
+
 /** وارد المعلّم: قائمة الأوراد وعدد الجديد منها، مع إعدادات تصنيف المراجعة وفئة حلقتها (001 T035: unit لواجهة العرض) */
 export async function GET(request: Request) {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
 
-  const onlyNew = new URL(request.url).searchParams.get("new") === "1";
+  const params = new URL(request.url).searchParams;
+  const onlyNew = params.get("new") === "1";
+  // أوراد سجّلها مسؤول الأوراد (009): اسمه وهل راجعها المعلّم
+  const officerWards = onlyNew ? [] : await listOfficerWards(teacher.halaqahId);
+  const window =
+    onlyNew || params.get("all") === "1"
+      ? null
+      : {
+          since: daysBeforeISO(riyadhTodayISO(), INBOX_DAYS),
+          keepIds: officerWards.filter((o) => !o.checked).map((o) => o.wardId),
+        };
   const stage = await getHalaqahStage(teacher.halaqahId);
   return Response.json({
-    wards: await listWardLogs(teacher.halaqahId, onlyNew),
+    wards: await listWardLogs(teacher.halaqahId, onlyNew, window),
+    hasOlder: window ? await hasOlderWardLogs(teacher.halaqahId, window) : false,
     newCount: await pendingCount(teacher.halaqahId),
-    // أوراد سجّلها مسؤول الأوراد (009): اسمه وهل راجعها المعلّم
-    officerWards: onlyNew ? [] : await listOfficerWards(teacher.halaqahId),
+    officerWards,
     reviewTrackConfig: await reviewTrackConfigForHalaqah(teacher.halaqahId),
     stage,
     unit: profileFor(stage).unit,
@@ -353,10 +362,7 @@ export async function PATCH(request: Request) {
       return Response.json({ error: "الورد غير موجود أو لا يمكن تعديله" }, { status: 404 });
     }
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر تحديث حالة الورد" },
-      { status: 400 },
-    );
+    return errorResponse("wards:patch", error);
   }
 
   if (status === "approved" && result.log) {

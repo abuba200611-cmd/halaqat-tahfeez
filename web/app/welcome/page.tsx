@@ -32,6 +32,7 @@ import {
 } from "@/components/landing/client";
 import { ProductPreview } from "@/components/landing/preview";
 import { FAQ, TOUR_GROUPS } from "@/components/landing/tour";
+import { OG_IMAGE } from "@/lib/site";
 import "@/components/landing/landing.css";
 
 /* الصفحة الترحيبية العامة — ثابتة (SSG): next/كوكي athar_intro تتولاها مكوّنات العميل.
@@ -41,12 +42,7 @@ const TITLE = "أثر";
 const DESCRIPTION =
   "منصة أثر للمعلّم: سجّل حضور طلاب حلقتك وحفظهم ومراجعتهم، وتابع أولياء الأمور من مكان واحد. وفيها نظام لإدارة الجامع وحلقاته.";
 
-const SITE =
-  process.env.URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
-
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE),
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/" },
@@ -54,11 +50,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ar",
     siteName: "أثر",
+    url: "/",
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/brand/athar/icon-any-512.png", width: 512, height: 512, alt: "شعار أثر" }],
+    images: [OG_IMAGE],
   },
-  twitter: { card: "summary", title: TITLE, description: DESCRIPTION, images: ["/brand/athar/icon-any-512.png"] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGE.url] },
 };
 
 const KEYWORDS = ["الحلقات", "الحضور والغياب", "الحفظ", "المراجعة", "أولياء الأمور", "ورد الطالب", "لوحة الشرف", "التقارير"];

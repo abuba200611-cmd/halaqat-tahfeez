@@ -9,6 +9,7 @@
   صحيحة بلا أي قيمة. التحقّق هنا (مصدر الحقيقة) ويُعاد استخدامه بنصوصه
   نفسها بالواجهة — نفس مبدأ lib/ward-ayah.ts.
 */
+import { UserError } from "./user-error";
 import { TOTAL_PAGES } from "./quran";
 import { formatReviewSegments } from "./ward-ayah";
 import { reviewTrackLabels, type ReviewTrackConfig } from "./review-track-config";
@@ -34,14 +35,14 @@ export const REVIEW_TRACK_LABEL: Record<ReviewTrack, string> = reviewTrackLabels
  */
 export function parseReviewTracks(input: unknown, segmentCount: number): (ReviewTrack | null)[] | null {
   if (input === null || input === undefined) return null;
-  if (!Array.isArray(input)) throw new Error("صيغة تصنيف المراجعة غير صحيحة");
+  if (!Array.isArray(input)) throw new UserError("صيغة تصنيف المراجعة غير صحيحة");
   if (input.length !== segmentCount) {
-    throw new Error("عدد التصنيفات لازم يطابق عدد مقاطع المراجعة");
+    throw new UserError("عدد التصنيفات لازم يطابق عدد مقاطع المراجعة");
   }
   return input.map((value, i) => {
     if (value === null) return null;
     if (value === "sabqi" || value === "manzil") return value;
-    throw new Error(`تصنيف غير صحيح للمقطع ${i + 1} — الكبرى أو الصغرى فقط`);
+    throw new UserError(`تصنيف غير صحيح للمقطع ${i + 1} — الكبرى أو الصغرى فقط`);
   });
 }
 

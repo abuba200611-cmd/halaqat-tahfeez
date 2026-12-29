@@ -1,5 +1,6 @@
 import { currentParent, parentUnauthorized } from "@/lib/parent-auth";
 import { addReport } from "@/lib/db";
+import { errorResponse } from "@/lib/error-response";
 import { isRequestTooLarge, readAndProcessAttachments } from "@/lib/image-processing";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
@@ -40,6 +41,6 @@ export async function POST(request: Request) {
     await addReport("parent", parent.id, message, type, images);
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "تعذّر الإرسال" }, { status: 400 });
+    return errorResponse("parent/suggestions:post", error);
   }
 }

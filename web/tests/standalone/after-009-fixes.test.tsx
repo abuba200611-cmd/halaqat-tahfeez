@@ -17,7 +17,8 @@ describe("نصوص دعوة المعلّم مستقلة مقابل جامع", ()
 
     const mosque = teacherColleagueInviteHint(false);
     expect(mosque).toContain("معلّم مساعد");
-    expect(mosque).toContain("بصلاحيات مطابقة لك");
+    expect(mosque).not.toContain("مطابقة لك");
+    expect(mosque).toContain("بيانات دخول الطلاب لك وحدك");
   });
 });
 

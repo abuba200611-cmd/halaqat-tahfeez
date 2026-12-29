@@ -1,5 +1,8 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { requirePermission } from "@/lib/team/authz";
+import { logServerError } from "@/lib/dev-error-log";
+import { errorResponse } from "@/lib/error-response";
+import { UserError } from "@/lib/user-error";
 import {
   applyLinkSummary,
   getStudentById,
@@ -8,6 +11,8 @@ import {
   listStudentLinks,
   saveStudentLink,
 } from "@/lib/db";
+
+const LINK_UNREACHABLE = "تعذّر الاتصال بنظام تسجيل الطلاب، حاول بعد قليل";
 
 /** عنوان نظام تسجيل الورد المستقل (tasjeel-tullab) */
 const LINK_API_URL = process.env.LINK_STUDENT_API_URL ?? "http://localhost:3100";
@@ -25,9 +30,8 @@ type RemoteSummary = {
 async function fetchRemoteSummary(username: string): Promise<RemoteSummary> {
   const secret = process.env.LINK_SECRET;
   if (!secret) {
-    throw new Error(
-      "لم يُضبط LINK_SECRET في إعدادات هذا النظام — راجع دليل الربط بين النظامين",
-    );
+    await logServerError("students/link:post", new Error("LINK_SECRET غير مضبوط"));
+    throw new UserError(LINK_UNREACHABLE);
   }
 
   let res: Response;
@@ -36,15 +40,14 @@ async function fetchRemoteSummary(username: string): Promise<RemoteSummary> {
       `${LINK_API_URL}/api/link/summary?username=${encodeURIComponent(username)}`,
       { headers: { "x-link-secret": secret }, cache: "no-store" },
     );
-  } catch {
-    throw new Error(
-      `تعذّر الاتصال بنظام تسجيل الطلاب على ${LINK_API_URL} — تأكد أنه يعمل`,
-    );
+  } catch (error) {
+    await logServerError("students/link:post", error);
+    throw new UserError(LINK_UNREACHABLE);
   }
 
   const data = (await res.json().catch(() => ({}))) as { summary?: RemoteSummary; error?: string };
   if (!res.ok || !data.summary) {
-    throw new Error(data.error ?? "تعذّر جلب بيانات الطالب");
+    throw new UserError(data.error ?? "تعذّر جلب بيانات الطالب");
   }
   return data.summary;
 }
@@ -113,9 +116,8 @@ export async function POST(request: Request) {
     });
     return Response.json({ ok: true, linkUsername, summaryLabel: label, student });
   } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر السحب" },
-      { status: 502 },
-    );
+    // رفض النظام الآخر أو تعذّر الوصول إليه: 502 برسالته؛ غير ذلك عطل داخلي لا تُعرض تفاصيله
+    if (error instanceof UserError) return Response.json({ error: error.message }, { status: 502 });
+    return errorResponse("students/link:post", error);
   }
 }

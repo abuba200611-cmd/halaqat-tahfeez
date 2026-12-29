@@ -1584,12 +1584,12 @@ export async function listHalaqahMates(teacherId: number, excludeStudentId: stri
 
 /** يتحقّق أن الزميل المرشَّح صالح فعلاً قبل أي إدراج — رسالة عربية واضحة؛ قيد القاعدة (FK/CHECK) يبقى الحارس الأخير الفعلي */
 async function assertValidBuddy(teacherId: number, requesterId: string, buddyId: string): Promise<void> {
-  if (buddyId === requesterId) throw new Error("لا يمكن اختيار نفسك زميلاً");
+  if (buddyId === requesterId) throw new UserError("لا يمكن اختيار نفسك زميلاً");
   const rows = await db().sql`
     SELECT 1 FROM students
     WHERE teacher_id = ${teacherId} AND id = ${buddyId} AND active = TRUE AND deleted_at IS NULL
   `;
-  if (!rows[0]) throw new Error("هذا الزميل غير متاح");
+  if (!rows[0]) throw new UserError("هذا الزميل غير متاح");
 }
 
 /** يُدرج صفّ زميل مراجعة بحالة pending — يُستدعى داخل ترانزاكشن قائمة فقط (createWardLog/updateWardLog)، بعد assertValidBuddy مسبقاً */
@@ -1650,8 +1650,17 @@ export async function respondToBuddyRequest(
   return rows.length > 0;
 }
 
-/** وارد المعلّم — كل الأوراد أو الجديدة فقط، الأحدث أولاً */
-export async function listWardLogs(teacherId: number, onlyNew = false): Promise<WardLog[]> {
+/**
+ * وارد المعلّم — كل الأوراد أو الجديدة فقط، الأحدث أولاً. مع window: ما تاريخه من since فأحدث، ومعه دائماً ما ينتظر
+ * قرار المعلّم مهما قدم (new/seen) وما في keepIds — فلا يختفي عمل معلّق خلف «عرض الأقدم».
+ */
+export async function listWardLogs(
+  teacherId: number,
+  onlyNew = false,
+  window: { since: string; keepIds: number[] } | null = null,
+): Promise<WardLog[]> {
+  const since = window?.since ?? null;
+  const keepIds = window?.keepIds ?? [];
   const rows = onlyNew
     ? await db().sql`
         SELECT w.id, w.student_id, s.name AS student_name, w.date,
@@ -1703,9 +1712,23 @@ export async function listWardLogs(teacherId: number, onlyNew = false): Promise<
            ) AS buddy_json
         FROM ward_logs w JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id
         WHERE w.teacher_id = ${teacherId}
+          AND (${since}::text IS NULL OR w.date >= ${since}::text
+               OR w.status IN ('new', 'seen') OR w.id = ANY(${keepIds}::int[]))
         ORDER BY w.created_at DESC, w.id DESC
       `;
   return rows.map(rowToWard);
+}
+
+/** هل للحلقة أوراد أقدم من النافذة أخفاها listWardLogs؟ — لإظهار «عرض الأقدم» */
+export async function hasOlderWardLogs(teacherId: number, window: { since: string; keepIds: number[] }): Promise<boolean> {
+  const rows = await db().sql`
+    SELECT EXISTS (
+      SELECT 1 FROM ward_logs w JOIN students s ON s.teacher_id = w.teacher_id AND s.id = w.student_id
+      WHERE w.teacher_id = ${teacherId} AND w.date < ${window.since}::text
+        AND w.status NOT IN ('new', 'seen') AND NOT (w.id = ANY(${window.keepIds}::int[]))
+    ) AS older
+  `;
+  return rows[0]?.older === true;
 }
 
 /** الأوراد المعتمدة فقط لحلقة — للتقارير الرسمية (لا تدخل أوراد new/seen/needs_revision في أي حساب) */
@@ -1898,7 +1921,7 @@ export async function setWardLogStatus(
 } | null> {
   if (status === "needs_revision") {
     const note = reviewNote?.trim();
-    if (!note) throw new Error("ملاحظة المراجعة مطلوبة عند طلب الإعادة");
+    if (!note) throw new UserError("ملاحظة المراجعة مطلوبة عند طلب الإعادة");
     const rows = await db().sql`
       UPDATE ward_logs
       SET status = 'needs_revision', reviewed_by = ${actingTeacherId ?? null},
@@ -1964,7 +1987,7 @@ export async function reopenApprovedWard(
   note: string,
 ): Promise<{ studentId: string } | null> {
   const trimmed = note.trim();
-  if (!trimmed) throw new Error("ملاحظة المراجعة مطلوبة عند طلب الإعادة");
+  if (!trimmed) throw new UserError("ملاحظة المراجعة مطلوبة عند طلب الإعادة");
   const rows = await db().sql`
     UPDATE ward_logs
     SET status = 'needs_revision', reviewed_by = ${teacherId},

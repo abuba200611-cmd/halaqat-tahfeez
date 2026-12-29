@@ -5,7 +5,8 @@ import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { NavHistoryTracker } from "@/components/nav-history-tracker";
 import { SwRegister } from "@/components/sw-register";
-import { APP_SHORT_NAME, THEME_COLOR } from "@/lib/pwa";
+import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME, THEME_COLOR } from "@/lib/pwa";
+import { OG_IMAGE, siteUrl } from "@/lib/site";
 
 /* خط العلامة — KOMission Black (900): اسم «أثر» والعناوين فقط (Kotype، تصميم أحمد حافظ) */
 const display = localFont({
@@ -35,7 +36,10 @@ export const metadata: Metadata = {
   applicationName: APP_SHORT_NAME,
   appleWebApp: { capable: true, title: APP_SHORT_NAME, statusBarStyle: "black-translucent" },
   title: "أثر",
-  description: "تسجيل الحفظ، ومطابقة الطلاب للتسميع، وتوليد جدول المراجعة.",
+  description: APP_DESCRIPTION,
+  metadataBase: new URL(siteUrl()),
+  openGraph: { type: "website", locale: "ar", siteName: APP_NAME, images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
   icons: {
     icon: [
       { url: "/brand/athar/favicon-16.svg", type: "image/svg+xml" },

@@ -1,6 +1,7 @@
 import { currentMosqueAdmin } from "@/lib/mosque-auth";
 import { unauthorized } from "@/lib/mosque/admin-auth";
 import { addReport } from "@/lib/db";
+import { errorResponse } from "@/lib/error-response";
 import { isRequestTooLarge, readAndProcessAttachments } from "@/lib/image-processing";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
@@ -41,6 +42,6 @@ export async function POST(request: Request) {
     await addReport("mosque_admin", admin.id, message, type, images);
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "تعذّر الإرسال" }, { status: 400 });
+    return errorResponse("mosque-admin/suggestions:post", error);
   }
 }

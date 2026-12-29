@@ -2,7 +2,7 @@ import { currentTeacher, unauthorized } from "@/lib/auth";
 import { requireFeature, requirePermission } from "@/lib/team/authz";
 import { setWardReviewTracks } from "@/lib/db";
 import { parseReviewTracks } from "@/lib/review-tracks";
-import { logServerError } from "@/lib/dev-error-log";
+import { errorResponse } from "@/lib/error-response";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
 /**
@@ -44,10 +44,6 @@ export async function PATCH(request: Request) {
     }
     return Response.json({ ok: true });
   } catch (error) {
-    await logServerError("wards/track:patch", error);
-    return Response.json(
-      { error: error instanceof Error ? error.message : "تعذّر حفظ التصنيف" },
-      { status: 400 },
-    );
+    return errorResponse("wards/track:patch", error);
   }
 }
