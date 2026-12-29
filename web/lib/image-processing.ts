@@ -1,6 +1,7 @@
 import "server-only";
 
 import sharp from "sharp";
+import { UserError } from "./user-error";
 
 /*
   معالجة صور مرفقات البلاغات (STEP 55ب) — يقبل JPEG/PNG/WebP فقط
@@ -75,7 +76,7 @@ export type ProcessedImage = {
 export async function readAndProcessAttachments(formData: FormData, fieldName: string): Promise<ProcessedImage[]> {
   const files = formData.getAll(fieldName).filter((v): v is File => v instanceof File && v.size > 0);
   if (files.length > MAX_ATTACHMENTS_PER_SUGGESTION) {
-    throw new Error(`أقصى عدد صور هو ${MAX_ATTACHMENTS_PER_SUGGESTION}`);
+    throw new UserError(`أقصى عدد صور هو ${MAX_ATTACHMENTS_PER_SUGGESTION}`);
   }
   const results: ProcessedImage[] = [];
   for (const file of files) {
@@ -110,10 +111,10 @@ export async function readAndProcessLogo(formData: FormData, fieldName: string):
 
 async function processImage(buffer: Buffer, maxDimension: number, quality: number): Promise<ProcessedImage> {
   if (buffer.length > MAX_UPLOAD_BYTES) {
-    throw new Error("حجم الصورة أكبر من 5 ميغابايت");
+    throw new UserError("حجم الصورة أكبر من 5 ميغابايت");
   }
   if (!detectImageType(buffer)) {
-    throw new Error("صيغة الصورة غير مدعومة — JPEG أو PNG أو WebP فقط");
+    throw new UserError("صيغة الصورة غير مدعومة — JPEG أو PNG أو WebP فقط");
   }
 
   let data: Buffer;
@@ -133,11 +134,11 @@ async function processImage(buffer: Buffer, maxDimension: number, quality: numbe
     data = result.data;
     info = result.info;
   } catch {
-    throw new Error("تعذّرت معالجة الصورة — جرّب ملفاً آخر");
+    throw new UserError("تعذّرت معالجة الصورة — جرّب ملفاً آخر");
   }
 
   if (data.length > MAX_PROCESSED_BYTES) {
-    throw new Error("الصورة كبيرة حتى بعد الضغط — جرّب صورة أخرى");
+    throw new UserError("الصورة كبيرة حتى بعد الضغط — جرّب صورة أخرى");
   }
 
   return { bytes: data, mime: "image/webp", sizeBytes: data.length, width: info.width, height: info.height };

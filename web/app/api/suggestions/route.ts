@@ -1,5 +1,6 @@
 import { currentTeacher, unauthorized } from "@/lib/auth";
 import { addSuggestion, type SuggestionType } from "@/lib/db";
+import { errorResponse } from "@/lib/error-response";
 import { isRequestTooLarge, readAndProcessAttachments } from "@/lib/image-processing";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
@@ -43,6 +44,6 @@ export async function POST(request: Request) {
     await addSuggestion(teacher.id, `${teacher.halaqahName || "حلقة"} (${teacher.username})`, message, type, images);
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "تعذّر الإرسال" }, { status: 400 });
+    return errorResponse("suggestions:post", error);
   }
 }

@@ -1,5 +1,6 @@
 import { currentStudent, studentUnauthorized } from "@/lib/auth";
 import { addStudentSuggestion, checkStudentSuggestionRateLimit, type StudentSuggestionKind } from "@/lib/db";
+import { errorResponse } from "@/lib/error-response";
 import { isRequestTooLarge, readAndProcessAttachments } from "@/lib/image-processing";
 
 const MAX_LENGTH = 2000;
@@ -42,6 +43,6 @@ export async function POST(request: Request) {
     await addStudentSuggestion(student.teacherId, student.id, kind, message, images);
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "تعذّر الإرسال" }, { status: 400 });
+    return errorResponse("student/suggestions:post", error);
   }
 }

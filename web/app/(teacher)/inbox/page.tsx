@@ -139,8 +139,14 @@ export default function InboxPage() {
     );
   }
 
-  const load = useCallback(() => {
-    fetch("/api/wards")
+  // الافتراضي آخر ٩٠ يوماً مع كل ما ينتظر قراراً؛ «عرض الأقدم» يجلب الكل
+  const [showAll, setShowAll] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [olderBusy, setOlderBusy] = useState(false);
+  const [olderError, setOlderError] = useState<string | null>(null);
+
+  const load = useCallback((all: boolean): Promise<boolean> => {
+    return fetch(all ? "/api/wards?all=1" : "/api/wards")
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
@@ -150,10 +156,12 @@ export default function InboxPage() {
             reviewTrackConfig?: ReviewTrackConfig;
             stage?: string | null;
             unit?: WardUnit;
+            hasOlder?: boolean;
           } | null,
         ) => {
           if (data) {
             setWards(data.wards ?? []);
+            setHasOlder(data.hasOlder === true);
             setOfficerWards(
               Object.fromEntries((data.officerWards ?? []).map((o) => [o.wardId, { name: o.officerName, checked: o.checked }])),
             );
@@ -161,15 +169,24 @@ export default function InboxPage() {
             // بلا فئة (stage=null) لا وحدة عرض — نص الوارد كما هو (SC-005)
             setUnit(data.stage ? (data.unit ?? null) : null);
           }
+          return data !== null;
         },
       )
-      .catch(() => {})
+      .catch(() => false)
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
-    load();
+    void load(false);
   }, [load]);
+
+  async function loadOlder() {
+    setOlderBusy(true);
+    setOlderError(null);
+    if (await load(true)) setShowAll(true);
+    else setOlderError("تعذّر تحميل الأوراد الأقدم، حاول مرة أخرى.");
+    setOlderBusy(false);
+  }
 
   const newCount = useMemo(() => wards.filter((w) => w.status === "new").length, [wards]);
   const awaitsCheck = (w: WardLog) => w.status === "approved" && officerWards[w.id]?.checked === false;
@@ -188,7 +205,7 @@ export default function InboxPage() {
       });
       refreshNewWardBadge();
     } catch {
-      load();
+      void load(showAll);
     }
   }
 
@@ -599,6 +616,19 @@ export default function InboxPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {filter === "all" && hasOlder && (
+        <div className="space-y-2 text-center">
+          <Button variant="ghost" onClick={() => void loadOlder()} disabled={olderBusy} className={ACTION_BTN}>
+            {olderBusy ? "لحظة…" : "عرض الأقدم من ٩٠ يوماً"}
+          </Button>
+          {olderError && (
+            <p role="alert" className="text-sm text-destructive">
+              {olderError}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+import { UserError } from "@/lib/user-error";
+import { daysBeforeISO } from "@/lib/attendance";
 import { riyadhTodayISO } from "@/lib/riyadh-date";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ayahRangeOfPageRange } from "@/lib/quran-surahs";
@@ -40,6 +42,7 @@ const dbMocks = vi.hoisted(() => ({
   createWardLog: vi.fn(),
   deleteWardLog: vi.fn(),
   listWardLogs: vi.fn(),
+  hasOlderWardLogs: vi.fn(),
   updateWardLog: vi.fn(),
   listSameDayWardStubs: vi.fn(),
 }));
@@ -47,6 +50,7 @@ vi.mock("@/lib/db", () => dbMocks);
 
 const stageDbMocks = vi.hoisted(() => ({ getHalaqahStage: vi.fn(async (): Promise<string | null> => null) }));
 vi.mock("@/lib/halaqah-stage-db", () => stageDbMocks);
+vi.mock("@/lib/mosque/review-tracks-db", () => ({ reviewTrackConfigForHalaqah: vi.fn(async () => ({ enabled: false })) }));
 
 const rateLimitMocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(async () => true),
@@ -65,11 +69,11 @@ const whMocks = vi.hoisted(() => ({ emitHalaqahEvent: vi.fn(async () => undefine
 vi.mock("@/lib/webhooks-db", () => whMocks);
 const officerMocks = vi.hoisted(() => ({
   countUncheckedOfficerWards: vi.fn(async () => 0),
-  listOfficerWards: vi.fn(async () => []),
+  listOfficerWards: vi.fn(async (): Promise<{ wardId: number; officerName: string; checked: boolean }[]> => []),
   markOfficerWardChecked: vi.fn(async () => false),
 }));
 vi.mock("@/lib/ward-officer-db", () => officerMocks);
-const { POST, PUT, PATCH } = await import("./route");
+const { GET, POST, PUT, PATCH } = await import("./route");
 
 function patchReq(body: unknown): Request {
   return new Request("http://localhost/api/wards", {
@@ -315,7 +319,7 @@ describe("POST /api/wards — زميل المراجعة (STEP 56)", () => {
   });
 
   it("زميل غير صالح (createWardLog ترمي من assertValidBuddy): 400 برسالة الخادم نفسها", async () => {
-    dbMocks.createWardLog.mockRejectedValue(new Error("هذا الزميل غير متاح"));
+    dbMocks.createWardLog.mockRejectedValue(new UserError("هذا الزميل غير متاح"));
 
     const res = await POST(
       postReq({
@@ -558,5 +562,59 @@ describe("PATCH /api/wards — اعتماد مكرر (نتيجة null من ال�
     expect(res.status).toBe(404);
     expect(whMocks.emitHalaqahEvent).not.toHaveBeenCalled();
     expect(afterMocks.after).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/wards — نافذة ٩٠ يوماً", () => {
+  const get = (query = "") => GET(new Request(`http://localhost/api/wards${query}`));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authMocks.currentTeacher.mockResolvedValue(FAKE_TEACHER);
+    dbMocks.countNewWards.mockResolvedValue(0);
+    dbMocks.listWardLogs.mockResolvedValue([]);
+    dbMocks.hasOlderWardLogs.mockResolvedValue(true);
+    officerMocks.listOfficerWards.mockResolvedValue([
+      { wardId: 5, officerName: "أ", checked: false },
+      { wardId: 6, officerName: "أ", checked: true },
+    ]);
+  });
+
+  it("الافتراضي: من ٩٠ يوماً، مع إبقاء ما لم يُراجَع من أوراد المسؤول", async () => {
+    const data = await (await get()).json();
+    const window = { since: daysBeforeISO(riyadhTodayISO(), 90), keepIds: [5] };
+    expect(dbMocks.listWardLogs).toHaveBeenCalledWith(1, false, window);
+    expect(dbMocks.hasOlderWardLogs).toHaveBeenCalledWith(1, window);
+    expect(data.hasOlder).toBe(true);
+    expect(data.officerWards).toHaveLength(2);
+  });
+
+  it("?all=1 يجلب الكل بلا نافذة", async () => {
+    const data = await (await get("?all=1")).json();
+    expect(dbMocks.listWardLogs).toHaveBeenCalledWith(1, false, null);
+    expect(data.hasOlder).toBe(false);
+  });
+
+  it("?new=1 يبقى كما كان", async () => {
+    await get("?new=1");
+    expect(dbMocks.listWardLogs).toHaveBeenCalledWith(1, true, null);
+    expect(dbMocks.hasOlderWardLogs).not.toHaveBeenCalled();
+  });
+});
+
+describe("/api/wards — لا تسريب لأخطاء القاعدة", () => {
+  const PG = 'violates foreign key constraint "ward_logs_teacher_id_fkey"';
+
+  it("POST وPATCH: خطأ القاعدة 500 برسالة عامة", async () => {
+    vi.clearAllMocks();
+    authMocks.currentTeacher.mockResolvedValue(FAKE_TEACHER);
+    authMocks.currentStudent.mockResolvedValue({ id: "s1", name: "أ", teacherId: 1 });
+    dbMocks.listSameDayWardStubs.mockResolvedValue([]);
+    dbMocks.createWardLog.mockRejectedValue(new Error(PG));
+    dbMocks.setWardLogStatus.mockRejectedValue(new Error(PG));
+    for (const res of [await POST(postReq({ note: "ورد" })), await PATCH(patchReq({ id: 1, status: "approved" }))]) {
+      expect(res.status).toBe(500);
+      expect(JSON.stringify(await res.json())).not.toContain("fkey");
+    }
   });
 });
