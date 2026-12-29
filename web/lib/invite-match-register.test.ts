@@ -1,3 +1,4 @@
+import { HalaqahFullError } from "./halaqah-capacity";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseMatchInput, type MatchInput } from "./invite-match-input";
 import type { MatchCandidate } from "./invite-match";
@@ -95,6 +96,22 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.INVITE_MATCH_DISABLED;
+});
+
+describe("الحد الأعلى للحلقة", () => {
+  it("طالب جديد وحلقة مكتملة ⇒ halaqah_full للمسارين بلا حفظ جوال ولا مصدر", async () => {
+    dbMocks.createGoogleStudentAccount.mockRejectedValue(new HalaqahFullError());
+    dbMocks.joinHalaqahByInviteCode.mockRejectedValue(new HalaqahFullError());
+    expect(await registerWithInviteMatch(params())).toEqual({ status: "halaqah_full" });
+    expect(await registerWithInviteMatch(linkParams())).toEqual({ status: "halaqah_full" });
+    expect(matchDb.saveNewStudentContacts).not.toHaveBeenCalled();
+    expect(sourceDb.recordLoginSource).not.toHaveBeenCalled();
+  });
+
+  it("أي خطأ آخر يُرمى كما هو", async () => {
+    dbMocks.createGoogleStudentAccount.mockRejectedValue(new Error("db"));
+    await expect(registerWithInviteMatch(params())).rejects.toThrow("db");
+  });
 });
 
 describe("رمز الدعوة", () => {

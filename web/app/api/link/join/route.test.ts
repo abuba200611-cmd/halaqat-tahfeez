@@ -1,3 +1,4 @@
+import { HalaqahFullError } from "@/lib/halaqah-capacity";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -80,6 +81,13 @@ describe("بلا match (السلوك القديم)", () => {
   it("فشل تسجيل المصدر لا يغيّر الرد", async () => {
     sourceMocks.recordLoginSource.mockRejectedValue(new Error("x"));
     expect((await POST(req(BASE))).status).toBe(200);
+  });
+
+  it("حلقة مكتملة ⇒ 409 برسالة التواصل مع المشرف وبلا حدث", async () => {
+    dbMocks.joinHalaqahByInviteCode.mockRejectedValue(new HalaqahFullError());
+    const res = await POST(req(BASE));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("تواصل مع مشرف الحلقة");
   });
 
   it("رمز خاطئ ⇒ 404 كما اليوم", async () => {

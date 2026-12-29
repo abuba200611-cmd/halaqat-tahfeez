@@ -8,6 +8,7 @@ import {
   joinHalaqahByInviteCode,
   recordFailedInviteAttempt,
 } from "./db";
+import { HalaqahFullError } from "./halaqah-capacity";
 import { isInviteMatchEnabled, matchImportedStudent, planContactSave, type ContactPlan, type MatchCandidate } from "./invite-match";
 import { parseUsername, type MatchInput } from "./invite-match-input";
 import {
@@ -47,6 +48,7 @@ export type RegisterResult =
   | { status: "invalid_username" }
   | { status: "username_taken" }
   | { status: "rate_limited" }
+  | { status: "halaqah_full" }
   | {
       status: "ok";
       halaqahId: number;
@@ -88,7 +90,14 @@ async function tolerate(action: () => Promise<unknown>): Promise<void> {
 const NO_RECORD: MatchCandidate = { studentId: "", displayName: "", nameTokens: [], phoneKeys: [], birthYear: null };
 
 async function registerNewStudent(params: RegisterParams, ambiguous: boolean): Promise<RegisterResult> {
-  const created = await createNewStudent(params);
+  let created: Awaited<ReturnType<typeof createNewStudent>>;
+  try {
+    created = await createNewStudent(params);
+  } catch (error) {
+    // الحد لطالب جديد فقط؛ من رُبط بسجله المستورد مقعده محسوب أصلاً
+    if (error instanceof HalaqahFullError) return { status: "halaqah_full" };
+    throw error;
+  }
   if (!created) return { status: "bad_code" };
 
   const { match } = params;

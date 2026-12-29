@@ -18,6 +18,9 @@ vi.mock("@/lib/error-response", () => ({
   errorResponse: async () => Response.json({ error: "حدث خطأ غير متوقع، حاول مرة أخرى" }, { status: 500 }),
 }));
 
+const seats = vi.hoisted(() => ({ getHalaqahCapacity: vi.fn() }));
+vi.mock("@/lib/halaqah-capacity-db", () => seats);
+
 const { GET, POST } = await import("./route");
 
 const CODE = "ABCDEFGHIJKLMNOP";
@@ -39,6 +42,7 @@ beforeEach(() => {
   access.resolveHalaqahFeature.mockResolvedValue(true);
   reg.findRegistrationHalaqah.mockResolvedValue({ id: 7, name: "حلقة أ" });
   reg.createRegistrationRequest.mockResolvedValue({ ok: true, id: 1, duplicate: false });
+  seats.getHalaqahCapacity.mockResolvedValue({ capacity: 10, count: 4, hasMosque: false });
 });
 
 describe("GET (اسم الحلقة فقط)", () => {
