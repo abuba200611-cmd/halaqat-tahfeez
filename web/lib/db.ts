@@ -7,6 +7,7 @@ import type { ProcessedImage } from "./image-processing";
 import { juzesOfRange } from "./quran";
 import { getPostgresErrorCode } from "./db-missing";
 import { UserError } from "./user-error";
+import { assertFreeSeat } from "./halaqah-capacity";
 import type {
   AyahRange,
   BuddyRequest,
@@ -2429,7 +2430,7 @@ export async function addStudentByInviteCode(
 /**
  * ينشئ طالباً جديداً بالحلقة صاحبة رمز الدعوة، ويربطه فوراً باسم مستخدمه
  * بنظام تسجيل الورد — يغني عن خطوتي "إضافة طالب" و"ربط" اليدويتين.
- * يرجع null لو الرمز غير صحيح، فلا يفشل تسجيل الطالب نفسه بأي حال.
+ * يرجع null لو الرمز غير صحيح، ويرمي HalaqahFullError لو اكتمل عدد الحلقة.
  */
 export async function joinHalaqahByInviteCode(
   inviteCode: string,
@@ -2440,15 +2441,23 @@ export async function joinHalaqahByInviteCode(
   if (!halaqah) return null;
 
   const studentId = randomBytes(12).toString("hex");
-  await upsertStudent(halaqah.id, {
-    id: studentId,
-    name: studentName,
-    group: "",
-    ranges: [],
-    mastery: {},
-    active: true,
-    rating: 0,
-  });
+  const client = await db().pool.connect();
+  try {
+    await client.query("BEGIN");
+    await assertFreeSeat(client, halaqah.id);
+    await upsertStudent(
+      halaqah.id,
+      { id: studentId, name: studentName, group: "", ranges: [], mastery: {}, active: true, rating: 0 },
+      0,
+      client,
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
   await saveStudentLink(halaqah.id, studentId, linkUsername, null);
   return { teacherId: halaqah.id, studentId };
 }
@@ -2495,6 +2504,7 @@ export async function createGoogleStudentAccount(
   const client = await db().pool.connect();
   try {
     await client.query("BEGIN");
+    await assertFreeSeat(client, halaqah.id);
     await client.query(
       `INSERT INTO students (id, teacher_id, name, group_name, ranges, mastery, active, rating, sort_order, created_at)
        VALUES ($1, $2, $3, '', '[]', '{}', true, 0, 0, now())`,

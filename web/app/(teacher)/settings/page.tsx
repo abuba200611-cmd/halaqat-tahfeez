@@ -6,6 +6,7 @@ import { HelpIcon, MessageIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { PushToggle } from "@/components/push-toggle";
 import { BuddyResetSetting, ClassmatesVisibleSetting, StageSetting } from "@/components/halaqah-settings";
+import { CapacitySetting } from "@/components/capacity-setting";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ProfileNameForm } from "@/components/profile-name-form";
 import { PasswordChangeForm } from "@/components/password-change-form";
@@ -120,6 +121,7 @@ export default function TeacherSettingsPage() {
             <SectionTitle id="set-halaqah">إعدادات الحلقة</SectionTitle>
             <div className="space-y-3">
               <StageSetting />
+              <CapacitySetting />
               <BuddyResetSetting />
               <ClassmatesVisibleSetting />
             </div>

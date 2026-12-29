@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BrandLockup } from "@/components/brand";
 import { SurfaceCard } from "@/components/ds";
 import { Button } from "@/components/mosque/ui";
+import { HALAQAH_FULL_MESSAGE } from "@/lib/halaqah-capacity";
 
 /*
   نموذج التسجيل العام لحلقة مستقلة (009 US5، FR-045). عامّ بلا جلسة: يعرض اسم الحلقة فقط، ولا يُنشئ طالباً
@@ -14,7 +15,7 @@ import { Button } from "@/components/mosque/ui";
 const INPUT =
   "mt-1.5 block h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-type View = { kind: "loading" } | { kind: "closed" } | { kind: "open"; halaqahName: string } | { kind: "done" };
+type View = { kind: "loading" } | { kind: "closed" } | { kind: "full" } | { kind: "open"; halaqahName: string } | { kind: "done" };
 
 export function PublicRegistrationForm({ code }: { code: string }) {
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -32,7 +33,8 @@ export function PublicRegistrationForm({ code }: { code: string }) {
     fetch(`/api/public/halaqah-registration?code=${encodeURIComponent(code)}`)
       .then(async (res) => {
         if (!alive) return;
-        const data = (res.ok ? await res.json() : null) as { halaqahName?: string } | null;
+        const data = (res.ok ? await res.json() : null) as { halaqahName?: string; full?: boolean } | null;
+        if (data?.full) return setView({ kind: "full" });
         setView(data?.halaqahName ? { kind: "open", halaqahName: data.halaqahName } : { kind: "closed" });
       })
       .catch(() => alive && setView({ kind: "closed" }));
@@ -93,6 +95,11 @@ export function PublicRegistrationForm({ code }: { code: string }) {
         {view.kind === "closed" && (
           <p role="status" className="rounded-xl bg-muted px-3 py-4 text-center text-sm leading-7 text-foreground">
             التسجيل مغلق حالياً. تواصل مع مشرف الحلقة.
+          </p>
+        )}
+        {view.kind === "full" && (
+          <p role="status" className="rounded-xl bg-muted px-3 py-4 text-center text-sm leading-7 text-foreground">
+            {HALAQAH_FULL_MESSAGE}
           </p>
         )}
         {view.kind === "done" && (

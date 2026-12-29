@@ -8,6 +8,8 @@ import {
   findRegistrationHalaqah,
   isRegistrationCode,
 } from "@/lib/halaqah-registration-db";
+import { HalaqahFullError, halaqahFullResponse } from "@/lib/halaqah-capacity";
+import { getHalaqahCapacity } from "@/lib/halaqah-capacity-db";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 
 /*
@@ -34,7 +36,9 @@ export async function GET(request: Request) {
     if (!(await checkRateLimit(`halaqah-register-view:${clientIp(request)}`, 120, 3600))) return rateLimited();
     const halaqah = await openHalaqah(new URL(request.url).searchParams.get("code"));
     if (!halaqah) return CLOSED();
-    return Response.json({ halaqahName: halaqah.name });
+    const seats = await getHalaqahCapacity(halaqah.id);
+    const full = seats !== null && seats.capacity !== null && seats.count >= seats.capacity;
+    return Response.json({ halaqahName: halaqah.name, ...(full ? { full } : {}) });
   } catch (error) {
     return errorResponse("halaqah-registration:get", error);
   }
@@ -81,6 +85,7 @@ export async function POST(request: Request) {
     }
     return Response.json({ ok: true });
   } catch (error) {
+    if (error instanceof HalaqahFullError) return halaqahFullResponse();
     return errorResponse("halaqah-registration:post", error);
   }
 }

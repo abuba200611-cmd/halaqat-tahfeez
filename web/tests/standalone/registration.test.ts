@@ -19,6 +19,7 @@ const world = vi.hoisted(() => ({
   code: "TESTCODE1234567890",
   nextId: 1,
   mosqueId: null as number | null,
+  capacity: null as number | null,
 }));
 
 const access = vi.hoisted(() => ({
@@ -71,6 +72,8 @@ function makePool() {
           }
           if (!started) throw new Error("query before BEGIN");
           if (t.startsWith("SELECT id FROM halaqahs")) return { rows: [{ id: 7 }] };
+          if (t.startsWith("SELECT capacity FROM halaqahs")) return { rows: [{ capacity: world.capacity }] };
+          if (t.includes("AS n FROM students")) return { rows: [{ n: world.students.length }] };
           if (t.includes("mosque_id FROM halaqahs")) return { rows: [{ mosque_id: world.mosqueId }] };
           if (t.includes("student_name = $2")) {
             const [, name, phone] = params as [number, string, string];
@@ -122,6 +125,9 @@ vi.mock("@/lib/db", () => ({
       const t = strings.join("?").replace(/\s+/g, " ");
       if (t.includes("SELECT id, name FROM halaqahs WHERE public_registration_code")) {
         return values[0] === world.code ? [{ id: 7, name: "حلقة أ" }] : [];
+      }
+      if (t.includes("SELECT h.capacity, h.mosque_id")) {
+        return [{ capacity: world.capacity, mosque_id: world.mosqueId, cnt: world.students.length }];
       }
       if (t.includes("SELECT public_registration_code FROM halaqahs")) return [{ public_registration_code: world.code }];
       if (t.includes("UPDATE halaqahs SET public_registration_code")) {
@@ -266,6 +272,22 @@ describe("التسجيل العام (US5)", () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(world.students.length).toBeLessThanOrEqual(1);
     expect(world.requests[0].status === "accepted").toBe(world.students.length === 1);
+  });
+
+  it("اكتمل العدد الذي حدده المشرف ⇒ 409 برسالة التواصل معه وبلا طلب؛ والقبول بيد المشرف يبقى متاحاً", async () => {
+    await submit("طالب أ");
+    world.capacity = 1;
+    world.students.push({ id: "s0", name: "طالب سابق" });
+    try {
+      const res = await submit("طالب ب");
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toContain("تواصل مع مشرف الحلقة");
+      expect(world.requests).toHaveLength(1);
+      expect(await (await view()).json()).toEqual({ halaqahName: "حلقة أ", full: true });
+      expect((await decide(1, "accept")).status).toBe(200);
+    } finally {
+      world.capacity = null;
+    }
   });
 
   it("الصفحة العامة لا تكشف بيانات طلاب: الرد اسم الحلقة فقط", async () => {

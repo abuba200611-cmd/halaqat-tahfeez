@@ -77,6 +77,7 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "POST /api/students/parent-account/reset": sup("accounts.parent_create"),
   "PATCH /api/teacher/settings": sup("halaqah.settings"),
   "PATCH /api/teacher/classmates-setting": sup("halaqah.settings"),
+  "PATCH /api/teacher/capacity": sup("halaqah.settings"),
   "POST /api/teacher/invite/rotate": sup("halaqah.invites"),
   "POST /api/teacher/invite-colleague/rotate": sup("halaqah.invites"),
   "GET /api/teacher/invite-colleague": sup("halaqah.invites"),
@@ -139,6 +140,7 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "GET /api/students/unlink-login": sup("accounts.student_unlink"),
   "GET /api/students/link": open,
   "GET /api/teacher/classmates-setting": open,
+  "GET /api/teacher/capacity": open,
   "GET /api/teacher/settings": open,
   "GET /api/teacher/join-mosque": open,
   // انتقال صاحب الجلسة نفسه برمز دعوة (الشروط داخل lib/teacher-move-db.ts)

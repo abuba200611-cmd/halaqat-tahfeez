@@ -1,6 +1,7 @@
 import { joinHalaqahByInviteCode } from "@/lib/db";
 import { emitHalaqahEvent } from "@/lib/webhooks-db";
 import { studentCreatedPayload } from "@/lib/webhooks";
+import { HalaqahFullError, halaqahFullResponse } from "@/lib/halaqah-capacity";
 import { requireLinkSecret } from "@/lib/link-auth";
 import { isInviteMatchEnabled } from "@/lib/invite-match";
 import { parseMatchInput, parseUsername, type MatchInput } from "@/lib/invite-match-input";
@@ -43,7 +44,13 @@ export async function POST(request: Request) {
   const hasMatch = body.match !== undefined && body.match !== null && isInviteMatchEnabled({ INVITE_MATCH_DISABLED: process.env.INVITE_MATCH_DISABLED });
 
   if (!hasMatch) {
-    const result = await joinHalaqahByInviteCode(inviteCode, studentName, linkUsername);
+    let result: Awaited<ReturnType<typeof joinHalaqahByInviteCode>>;
+    try {
+      result = await joinHalaqahByInviteCode(inviteCode, studentName, linkUsername);
+    } catch (error) {
+      if (error instanceof HalaqahFullError) return halaqahFullResponse();
+      throw error;
+    }
     if (!result) return Response.json({ error: "رمز الدعوة غير صحيح" }, { status: 404 });
     try {
       await recordLoginSource(result.teacherId, result.studentId, "self");
@@ -93,6 +100,7 @@ export async function POST(request: Request) {
       { status: 429, headers: { "Retry-After": String(RETRY_AFTER_SECONDS) } },
     );
   }
+  if (result.status === "halaqah_full") return halaqahFullResponse();
   if (result.status === "username_taken") {
     return Response.json({ error: "اسم المستخدم مستخدم من قبل" }, { status: 409 });
   }

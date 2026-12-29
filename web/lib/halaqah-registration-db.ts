@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { db, upsertStudent } from "@/lib/db";
 import { getPostgresErrorCode, isMissingSchemaError, SCHEMA_UPDATE_REQUIRED_MESSAGE } from "@/lib/db-missing";
 import type { Level } from "@/lib/enrollment";
+import { assertFreeSeat } from "@/lib/halaqah-capacity";
 import { withHalaqahLock } from "@/lib/team/tx";
 import { UserError } from "@/lib/user-error";
 
@@ -126,6 +127,7 @@ export async function findRegistrationHalaqah(code: string): Promise<{ id: numbe
 export type CreateRequestResult = { ok: true; id: number | null; duplicate: boolean } | { ok: false; code: "full" };
 
 /**
+ * اكتمال عدد الحلقة يرمي HalaqahFullError (رسالته للزائر).
  * يُدرج طلباً «بانتظار». نفس الاسم+الجوال خلال 24 ساعة (بانتظار/مقبول) لا يتكرر: يُردّ كنجاح بلا إدراج.
  * الفحوص والإدراج تحت قفل الحلقة فلا يفلت تكرار متوازٍ ولا يتجاوز أحد السقف.
  */
@@ -140,6 +142,8 @@ export async function createRegistrationRequest(halaqahId: number, input: Regist
         [halaqahId, input.name, input.phone, DUPLICATE_WINDOW_HOURS],
       );
       if ((dup.rows?.length ?? 0) > 0) return { ok: true as const, id: null, duplicate: true };
+
+      await assertFreeSeat(client, halaqahId);
 
       const count = await client.query(
         `SELECT count(*)::int AS n FROM halaqah_registration_requests WHERE halaqah_id = $1 AND status = 'pending'`,

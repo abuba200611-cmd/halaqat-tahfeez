@@ -10,6 +10,7 @@ import { setStudentSessionCookie } from "@/lib/auth";
 import { recordLogin } from "@/lib/activity";
 import { clientIp } from "@/lib/client-ip";
 import { errorResponse } from "@/lib/error-response";
+import { halaqahFullResponse } from "@/lib/halaqah-capacity";
 import { hasPrivacyConsent, privacyConsentRequired } from "@/lib/privacy-consent-shared";
 import { recordPrivacyConsent } from "@/lib/privacy-consent";
 import {
@@ -123,6 +124,7 @@ export async function POST(request: Request) {
         { status: 429, headers: { "Retry-After": String(RETRY_AFTER_SECONDS) } },
       );
     }
+    if (result.status === "halaqah_full") return halaqahFullResponse();
     if (result.status === "username_taken") {
       return Response.json({ error: "اسم المستخدم مستخدم من قبل" }, { status: 409 });
     }
