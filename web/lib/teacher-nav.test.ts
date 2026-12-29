@@ -3,6 +3,7 @@ import { STAGES, type HalaqahStage } from "./halaqah-stage";
 import {
   ALL_TEACHER_HREFS,
   MORE_GROUPS,
+  activeMoreHref,
   PRIMARY_KEYS,
   QUEUE_ROUTE_READY,
   primaryItems,
@@ -130,8 +131,8 @@ describe("teacher-nav — primaryKeyForPath", () => {
 
 describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
   it("المسارات القديمة + /record في السجل، بلا الاختبارات (قاعدة المالك 2026-12-08)", () => {
-    expect(ALL_TEACHER_HREFS).toHaveLength(24);
-    expect(new Set(ALL_TEACHER_HREFS).size).toBe(24);
+    expect(ALL_TEACHER_HREFS).toHaveLength(25);
+    expect(new Set(ALL_TEACHER_HREFS).size).toBe(25);
     expect(ALL_TEACHER_HREFS).toContain("/my-ward");
     expect(ALL_TEACHER_HREFS).toContain("/team");
     expect(ALL_TEACHER_HREFS).toContain("/knights");
@@ -157,7 +158,7 @@ describe("teacher-nav — لا مسار يضيع (FR-007/009)", () => {
             if ((href === "/visits" || href === "/messages") && !hasMosque) continue;
             if (href === "/record" && stage !== "primary") continue;
             // /features للمشرف في حلقة مستقلة فقط (009): يُختبر في «مميزات حلقتي» أدناه
-            if (href === "/features" || href === "/team" || href === "/knights" || href === "/my-ward" || href === "/stats" || href === "/honor") continue;
+            if (href === "/features" || href === "/team" || href === "/productivity" || href === "/knights" || href === "/my-ward" || href === "/stats" || href === "/honor") continue;
             expect(reachable.has(href), `${href} ضائع`).toBe(true);
           }
         });
@@ -401,6 +402,20 @@ describe("teacher-nav — فريق الحلقة (009، T073)", () => {
   });
 });
 
+describe("teacher-nav — قائمة اللابتوب بلا «المزيد»", () => {
+  const groups = MORE_GROUPS(ctx(null, true));
+
+  it("الصفحة الداخلية تميّز عنصرها، والأطول أولاً", () => {
+    expect(activeMoreHref("/plans", groups)).toBe("/plans");
+    expect(activeMoreHref("/cases/12", groups)).toBe("/cases");
+    expect(activeMoreHref("/students/invites", groups)).toBe("/students/invites");
+  });
+
+  it("الصفحات الأساسية لا تطابق شيئاً", () => {
+    for (const path of ["/", "/attendance", "/students", "/students/s1", "/inbox"]) expect(activeMoreHref(path, groups)).toBeNull();
+  });
+});
+
 describe("teacher-nav — لوحة المتميزين (009، T116)", () => {
   const hrefsOf = (c: TeacherNavCtx) => MORE_GROUPS(c).flatMap((g) => g.items.map((i) => i.href));
   const withAccess = (
@@ -430,6 +445,13 @@ describe("teacher-nav — لوحة المتميزين (009، T116)", () => {
   it("حلقة الجامع الأصلية (access=null): لا تظهر", () => {
     expect(hrefsOf(ctx(null))).not.toContain("/knights");
     expect(hrefsOf(ctx(null, true))).not.toContain("/knights");
+  });
+
+  it("«الإنتاجية» للمشرف وحده، ولا تظهر لحلقة الجامع الأصلية", () => {
+    expect(hrefsOf(withAccess("supervisor"))).toContain("/productivity");
+    expect(hrefsOf(withAccess("assistant"))).not.toContain("/productivity");
+    expect(hrefsOf(ctx(null, true))).not.toContain("/productivity");
+    expect(titleForPath("/productivity").title).toBe("الإنتاجية");
   });
 
   it("المسار /knights له عنوان", () => {
