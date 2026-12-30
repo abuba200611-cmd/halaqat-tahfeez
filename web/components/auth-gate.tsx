@@ -16,7 +16,9 @@ import { resetStore } from "@/lib/store";
 import { staleSessionDestination } from "@/lib/landing";
 import { TeacherBottomNav, type TeacherNavItem } from "./teacher-bottom-nav";
 import { useStudents } from "@/lib/store";
-import { MORE_GROUPS, activeMoreHref, primaryKeyForPath, titleForPath } from "@/lib/teacher-nav";
+import { MORE_GROUPS, primaryKeyForPath, titleForPath } from "@/lib/teacher-nav";
+import { activeSectionHref } from "@/lib/nav-path";
+import { SidebarLink, SidebarSections } from "./role-shell-nav";
 import { teacherBadge, teacherIcon } from "./teacher-nav-ui";
 import { roleLabelAr } from "@/lib/halaqah-scope";
 import { useTeacherNav } from "./teacher-nav-context";
@@ -132,7 +134,7 @@ export function AuthGate({
  * القائمة الجانبية — كاملة الطول، يمين (RTL)، من lg وفوق فقط. تحت lg
  * الشريط السفلي (TeacherBottomNav) هو التنقّل الوحيد، والخروج وتبديل الدور
  * في قائمة الحساب (AccountMenu) — تنقّل واحد بالضبط لكل مقاس شاشة.
- * الشاشة عريضة فلا «المزيد» هنا: مجموعاته نفسها معروضة تحت بعضها (قرار المالك 2026-12-30).
+ * مجموعات «المزيد» معروضة هنا مباشرة (SidebarSections).
  */
 function Sidebar({
   items,
@@ -147,24 +149,18 @@ function Sidebar({
   const navCtx = useTeacherNav();
   const scoped = navCtx.access?.permissionScoped === true;
 
-  const groups = MORE_GROUPS(navCtx);
-  const activeHref = activeMoreHref(pathname, groups);
-  const activeKey = activeHref ? null : primaryKeyForPath(pathname);
-  const renderItem = (item: Pick<TeacherNavItem, "href" | "label" | "icon" | "badge">, active: boolean) => {
-    return (
-      <Link
-        key={item.href}
-        href={item.href}
-        aria-current={active ? "page" : undefined}
-        // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
-        className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {item.icon}
-        <span className="flex-1">{item.label}</span>
-        {item.badge}
-      </Link>
-    );
-  };
+  const sections = MORE_GROUPS(navCtx).map((group) => ({
+    id: group.id,
+    title: group.title,
+    items: group.items.map((item) => ({
+      href: item.href,
+      label: item.label,
+      icon: teacherIcon(item.icon),
+      badge: teacherBadge(item.badge),
+    })),
+  }));
+  const activeHref = activeSectionHref(pathname, sections);
+  const activeKey = primaryKeyForPath(pathname);
 
   return (
     <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border lg:flex" style={{ backgroundColor: B.sidebar }}>
@@ -173,20 +169,12 @@ function Sidebar({
       </div>
 
       <nav aria-label="القائمة الرئيسية" className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
-        {items.filter((item) => item.key !== "more").map((item) => renderItem(item, item.key === activeKey))}
-        {groups.map((group) => (
-          <div key={group.id} role="group" aria-labelledby={`side-${group.id}`} className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
-            <p id={`side-${group.id}`} className="px-3 pb-1 text-xs font-semibold text-muted-foreground">
-              {group.title}
-            </p>
-            {group.items.map((item) =>
-              renderItem(
-                { href: item.href, label: item.label, icon: teacherIcon(item.icon), badge: teacherBadge(item.badge) },
-                item.href === activeHref,
-              ),
-            )}
-          </div>
-        ))}
+        {items
+          .filter((item) => item.key !== "more")
+          .map((item) => (
+            <SidebarLink key={item.href} item={item} active={activeHref === null && item.key === activeKey} />
+          ))}
+        <SidebarSections sections={sections} activeHref={activeHref} />
       </nav>
 
       {/* بطاقة المستخدم — أسفل القائمة الجانبية دائماً */}
@@ -253,7 +241,10 @@ function TopBar({ bell, teacher, onLogout }: { bell?: React.ReactNode; teacher: 
             <BellIcon size={19} />
             {bell && <span className="absolute -left-0.5 -top-0.5">{bell}</span>}
           </Link>
-          <AccountMenu teacherName={teacher.teacherName} halaqahName={teacher.halaqahName} role={teacher.role} avatarUrl={teacher.avatarUrl} onLogout={onLogout} />
+          {/* اللابتوب: الحساب والخروج أسفل القائمة الجانبية، فلا يتكرر هنا */}
+          <div className="lg:hidden">
+            <AccountMenu teacherName={teacher.teacherName} halaqahName={teacher.halaqahName} role={teacher.role} avatarUrl={teacher.avatarUrl} onLogout={onLogout} />
+          </div>
         </div>
       </div>
     </header>

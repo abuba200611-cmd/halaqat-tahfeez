@@ -7,8 +7,41 @@ import { BrandLockup } from "./brand";
 import { RoleSwitcher } from "./role-switcher";
 import { CloseIcon, LogoutIcon, MenuIcon } from "./icons";
 import { splitBottomNav } from "@/lib/bottom-nav";
+import { activeSectionHref } from "@/lib/nav-path";
 
 export type RoleNavItem = { href: string; label: string; desc?: string; icon: React.ReactNode; badge?: React.ReactNode };
+
+/** قسم بعنوان في القائمة الجانبية */
+export type RoleNavSection = { id: string; title: string; items: RoleNavItem[] };
+
+export function SidebarLink({ item, active }: { item: RoleNavItem; active: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
+      className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {item.icon}
+      <span className="flex-1">{item.label}</span>
+      {item.badge}
+    </Link>
+  );
+}
+
+/** أقسام «المزيد» معروضة تحت بعضها: الشاشة العريضة لا تحتاج «المزيد» (قرار المالك 2026-12-30، لكل الأدوار) */
+export function SidebarSections({ sections, activeHref }: { sections: RoleNavSection[]; activeHref: string | null }) {
+  return sections.map((section) => (
+    <div key={section.id} role="group" aria-labelledby={`side-${section.id}`} className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
+      <p id={`side-${section.id}`} className="px-3 pb-1 text-xs font-semibold text-muted-foreground">
+        {section.title}
+      </p>
+      {section.items.map((item) => (
+        <SidebarLink key={item.href} item={item} active={item.href === activeHref} />
+      ))}
+    </div>
+  ));
+}
 
 /* نفس لوحة ألوان هيكل المعلّم بالضبط (components/auth-gate.tsx) — يتشاركها هيكلا الطالب وولي الأمر */
 export const SIDEBAR_COLORS = {
@@ -24,6 +57,7 @@ const B = SIDEBAR_COLORS;
  */
 export function RoleSidebar({
   nav,
+  sections,
   homeHref,
   brandContext,
   user,
@@ -31,7 +65,9 @@ export function RoleSidebar({
   onLogout,
   isActive: isActiveProp,
 }: {
+  /** العناصر الأساسية بلا «المزيد» — عناصره تصل في sections */
   nav: RoleNavItem[];
+  sections: RoleNavSection[];
   homeHref: string;
   brandContext: string;
   user: { name: string; sub: string };
@@ -42,6 +78,7 @@ export function RoleSidebar({
 }) {
   const pathname = usePathname();
   const initial = (user.name || fallbackInitial).trim().charAt(0);
+  const activeHref = activeSectionHref(pathname, sections);
 
   return (
     <aside className="no-print fixed inset-y-0 right-0 z-20 hidden w-64 flex-col border-l border-border md:flex" style={{ backgroundColor: B.sidebar }}>
@@ -49,24 +86,13 @@ export function RoleSidebar({
         <BrandLockup tone="onLight" context={brandContext} href={homeHref} />
       </div>
 
-      <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
+      <nav aria-label="القائمة الرئيسية" className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
         {nav.map((item) => {
           const matchesPath = item.href === homeHref ? pathname === homeHref : pathname.startsWith(item.href);
           const active = isActiveProp ? isActiveProp(item) : matchesPath;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              // حركة «ضغطة ثم حبر» (globals.css ‎.ink-side)
-              className="ink-side flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {item.icon}
-              <span className="flex-1">{item.label}</span>
-              {item.badge}
-            </Link>
-          );
+          return <SidebarLink key={item.href} item={item} active={activeHref === null && active} />;
         })}
+        <SidebarSections sections={sections} activeHref={activeHref} />
       </nav>
 
       <div className="border-t border-border p-3">

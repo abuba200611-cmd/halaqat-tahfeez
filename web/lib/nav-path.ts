@@ -24,3 +24,9 @@ export function longestMatch<T extends { prefix: string }>(path: string, table: 
   }
   return best;
 }
+
+/** رابط العنصر المطابق للمسار داخل أقسام القائمة الجانبية (الأطول أولاً)؛ null = لا عنصر منها */
+export function activeSectionHref(pathname: string, sections: readonly { items: readonly { href: string }[] }[]): string | null {
+  const items = sections.flatMap((section) => section.items.map((item) => ({ prefix: item.href })));
+  return longestMatch(normalizePath(pathname), items)?.prefix ?? null;
+}

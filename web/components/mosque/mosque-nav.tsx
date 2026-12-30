@@ -2,7 +2,36 @@ import type { ReactNode } from "react";
 import { MessagesBadge } from "@/components/messages-badge";
 import { AwardIcon, BrainIcon, CalendarIcon, ChartIcon, ClipboardIcon, HelpIcon, HomeIcon, ImageIcon, MessageIcon, SettingsIcon, ShieldIcon, StarIcon, TrophyIcon, UsersIcon } from "./icons";
 
-export type NavItem = { href: string; label: string; icon: ReactNode; active?: boolean; badge?: ReactNode; group?: "top" | "features" | "bottom" };
+export type NavItem = { href: string; label: string; icon: ReactNode; active?: boolean; badge?: ReactNode; group?: MosqueNavGroup };
+
+export type MosqueNavGroup = "top" | "halaqat" | "followup" | "reports" | "community" | "admin" | "bottom";
+
+/** قسم كل صفحة في السايدبار بحسب أول مقطع بعد الجامع؛ العناوين في shell.tsx بأسماء lib/mosque-nav.ts نفسها */
+const PAGE_GROUP: Record<string, MosqueNavGroup> = {
+  brain: "top",
+  messages: "top",
+  halaqah: "halaqat",
+  enrollment: "halaqat",
+  import: "halaqat",
+  discipline: "followup",
+  permits: "followup",
+  "supervisor-visits": "followup",
+  "teacher-eval": "followup",
+  reports: "reports",
+  evaluation: "reports",
+  "honor-board": "reports",
+  families: "community",
+  committees: "community",
+  badges: "community",
+  archive: "community",
+  schedule: "community",
+  fees: "admin",
+  "error-grading": "admin",
+  integrations: "admin",
+  suggest: "bottom",
+  help: "bottom",
+  settings: "bottom",
+};
 
 /**
  * عناصر سايدبار الجامع المشتركة بين صفحات /mosque/[id] — عنصر كل ميزة
@@ -99,10 +128,9 @@ export function mosqueNavItems(opts: {
     active: activeHref === `/mosque/${mosqueId}/settings`,
   });
 
-  // التجميع: أول عنصرين/ثلاثة أعلى، السياق الإضافي والمزايا في الوسط، والمساعدة/اقتراح/إعدادات مثبّتة بالأسفل
-  return items.map((i) => {
-    if (i.href.endsWith("/suggest") || i.href.endsWith("/settings") || i.href.endsWith("/help")) return { ...i, group: "bottom" as const };
-    if (i.href === "/mosque" || i.href === `/mosque/${mosqueId}` || i.href.endsWith("/brain") || i.href.endsWith("/messages")) return { ...i, group: "top" as const };
-    return { ...i, group: "features" as const };
+  // «كل الجوامع» وصفحة الجامع نفسها أعلى القائمة؛ وصفحة لم تُصنَّف بعد تظهر مع «الإدارة» فلا تضيع
+  return items.map((item) => {
+    const page = item.href.split("/")[3];
+    return { ...item, group: page ? (PAGE_GROUP[page] ?? "admin") : "top" };
   });
 }

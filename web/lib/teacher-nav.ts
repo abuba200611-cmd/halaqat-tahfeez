@@ -371,12 +371,6 @@ export function primaryKeyForPath(pathname: string): PrimaryKey {
   return longestMatch(path, PRIMARY_PREFIXES)?.key ?? "more";
 }
 
-/** عنصر «المزيد» المطابق للمسار (الأطول أولاً)؛ null = الصفحة تتبع عنصراً أساسياً. لقائمة اللابتوب التي تعرض الكل */
-export function activeMoreHref(pathname: string, groups: MoreGroup[]): string | null {
-  const items = groups.flatMap((group) => group.items.map((item) => ({ prefix: item.href })));
-  return longestMatch(normalizePath(pathname), items)?.prefix ?? null;
-}
-
 export type RouteTitle = { title: string; desc: string };
 
 const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
