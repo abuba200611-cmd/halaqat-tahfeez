@@ -155,6 +155,29 @@ export function moreItems(ctx: StudentNavCtx): MoreItem[] {
   return items;
 }
 
+export type MoreGroup = { id: string; title: string; items: MoreItem[] };
+
+/** أقسام «المزيد» بترتيب العرض: لصفحته على الجوال وللقائمة الجانبية على الشاشات العريضة */
+const MORE_GROUP_DEFS: readonly { id: string; title: string; hrefs: readonly string[] }[] = [
+  {
+    id: "halaqah",
+    title: "حلقتي",
+    hrefs: ["/student/recitations", "/student/checkin", STUDENT_ARIF_HREF, STUDENT_ARIF_WARDS_HREF, "/student/classmates"],
+  },
+  { id: "talk", title: "التواصل", hrefs: ["/student/messages", "/student/suggest"] },
+  { id: "account", title: "المساعدة والحساب", hrefs: ["/student/help", "/student/settings"] },
+];
+
+export function moreGroups(ctx: StudentNavCtx): MoreGroup[] {
+  const items = moreItems(ctx);
+  const known = new Set(MORE_GROUP_DEFS.flatMap((g) => g.hrefs));
+  return [
+    ...MORE_GROUP_DEFS.map((g) => ({ id: g.id, title: g.title, items: items.filter((i) => g.hrefs.includes(i.href)) })),
+    // أي عنصر جديد لم يُصنَّف بعد لا يضيع
+    { id: "other", title: "أخرى", items: items.filter((i) => !known.has(i.href)) },
+  ].filter((g) => g.items.length > 0);
+}
+
 /**
  * كل أنماط المسارات القابلة للوصول من الخريطة (القائمة الأساسية + التبويبات + المزيد).
  * تُستعمل لاختبار «لا صفحة بلا بيت» — لا صفحات فرعية موثّقة للطالب.

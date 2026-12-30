@@ -1,9 +1,9 @@
+import { activeSectionHref } from "./nav-path";
 import { describe, expect, it } from "vitest";
 import { STAGES, type HalaqahStage } from "./halaqah-stage";
 import {
   ALL_TEACHER_HREFS,
   MORE_GROUPS,
-  activeMoreHref,
   PRIMARY_KEYS,
   QUEUE_ROUTE_READY,
   primaryItems,
@@ -406,13 +406,13 @@ describe("teacher-nav — قائمة اللابتوب بلا «المزيد»", 
   const groups = MORE_GROUPS(ctx(null, true));
 
   it("الصفحة الداخلية تميّز عنصرها، والأطول أولاً", () => {
-    expect(activeMoreHref("/plans", groups)).toBe("/plans");
-    expect(activeMoreHref("/cases/12", groups)).toBe("/cases");
-    expect(activeMoreHref("/students/invites", groups)).toBe("/students/invites");
+    expect(activeSectionHref("/plans", groups)).toBe("/plans");
+    expect(activeSectionHref("/cases/12", groups)).toBe("/cases");
+    expect(activeSectionHref("/students/invites", groups)).toBe("/students/invites");
   });
 
   it("الصفحات الأساسية لا تطابق شيئاً", () => {
-    for (const path of ["/", "/attendance", "/students", "/students/s1", "/inbox"]) expect(activeMoreHref(path, groups)).toBeNull();
+    for (const path of ["/", "/attendance", "/students", "/students/s1", "/inbox"]) expect(activeSectionHref(path, groups)).toBeNull();
   });
 });
 

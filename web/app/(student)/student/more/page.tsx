@@ -5,14 +5,7 @@ import { SectionTitle, SurfaceCard } from "@/components/ds";
 import { ChevronLeftIcon } from "@/components/icons";
 import { useStudentNav } from "@/components/student-nav-context";
 import { studentBadge, studentIcon } from "@/components/student-nav-ui";
-import { isChildStudent, moreItems, type MoreItem } from "@/lib/student-nav";
-
-/** مجموعات «المزيد»: ترتيب العرض وعناوينها؛ العناصر نفسها من سجل lib/student-nav.ts */
-const GROUPS: readonly { id: string; title: string; hrefs: readonly string[] }[] = [
-  { id: "halaqah", title: "حلقتي", hrefs: ["/student/recitations", "/student/checkin", "/student/arif", "/student/classmates"] },
-  { id: "talk", title: "التواصل", hrefs: ["/student/messages", "/student/suggest"] },
-  { id: "account", title: "المساعدة والحساب", hrefs: ["/student/help", "/student/settings"] },
-];
+import { isChildStudent, moreGroups, type MoreItem } from "@/lib/student-nav";
 
 /** صف «المزيد»: بحجم ListRow الموحّد، ويكبر للطفل (≥72px، خط أكبر) */
 function MoreRow({ item, child }: { item: MoreItem; child: boolean }) {
@@ -50,14 +43,7 @@ export default function StudentMorePage() {
   const ctx = useStudentNav();
   const child = ctx ? isChildStudent(ctx) : false;
   // قبل وصول السياق: العنوان فقط، حتى لا تظهر قائمة الكبير للطفل لحظةً
-  const items = ctx ? moreItems(ctx) : [];
-
-  const known = new Set(GROUPS.flatMap((g) => g.hrefs));
-  const groups = [
-    ...GROUPS.map((g) => ({ id: g.id, title: g.title, items: items.filter((i) => g.hrefs.includes(i.href)) })),
-    // أي عنصر جديد في السجل لم يُصنَّف بعد لا يضيع من الصفحة
-    { id: "other", title: "أخرى", items: items.filter((i) => !known.has(i.href)) },
-  ].filter((g) => g.items.length > 0);
+  const groups = ctx ? moreGroups(ctx) : [];
 
   return (
     <div className="space-y-5">

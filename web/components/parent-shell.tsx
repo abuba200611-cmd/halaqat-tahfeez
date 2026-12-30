@@ -8,9 +8,9 @@ import { usePathname } from "next/navigation";
 import { BackButton } from "./back-button";
 import { AuthShell } from "./auth-shell";
 import { RoleSwitcherList } from "./role-switcher";
-import { RoleBottomNav, RoleSidebar, type RoleNavItem } from "./role-shell-nav";
+import { RoleBottomNav, RoleSidebar, type RoleNavItem, type RoleNavSection } from "./role-shell-nav";
 import { parentBadge, parentIcon } from "./parent-nav-ui";
-import { primaryItems, primaryKeyForPath, titleForPath, type PrimaryKey } from "@/lib/parent-nav";
+import { moreItems, primaryItems, primaryKeyForPath, titleForPath, type PrimaryKey } from "@/lib/parent-nav";
 
 /*
   STEP 61 — هيكل ولي الأمر: نفس هيكل الطالب والمعلّم (قائمة جانبية فاتحة من md،
@@ -19,6 +19,15 @@ import { primaryItems, primaryKeyForPath, titleForPath, type PrimaryKey } from "
   004 / T106: القائمة من سجل lib/parent-nav.ts (أبنائي · الرسوم عند تفعيلها · الرسائل · المزيد)،
   والعنصر النشط وعنوان الصفحة منه أيضاً؛ لا قائمة مكتوبة هنا.
 */
+
+/** عناصر «المزيد» في القائمة الجانبية (ثابتة لكل ولي أمر) */
+const SECTIONS: RoleNavSection[] = [
+  {
+    id: "account",
+    title: "الحساب والمساعدة",
+    items: moreItems().map((item) => ({ ...item, icon: parentIcon(item.icon), badge: parentBadge(item.badge) })),
+  },
+];
 
 export type ParentSession = { id: number; name: string; email: string };
 
@@ -130,7 +139,8 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
     <ParentContext.Provider value={value}>
       <div className="flex min-h-full flex-1">
         <RoleSidebar
-          nav={items}
+          nav={items.filter((item) => item.key !== "more")}
+          sections={navReady ? SECTIONS : []}
           isActive={isActive}
           homeHref="/parent"
           brandContext="متابعة الأبناء"
@@ -181,11 +191,12 @@ function TopBar({ parent, onLogout }: { parent: ParentSession; onLogout: () => v
         </div>
 
         <div className="mr-auto flex shrink-0 items-center gap-3">
-          <div className="hidden max-w-48 text-left sm:block">
+          {/* من md: الاسم والحساب والخروج أسفل القائمة الجانبية، فلا تتكرر هنا */}
+          <div className="hidden max-w-48 text-left sm:block md:hidden">
             <div className="truncate text-sm font-semibold text-foreground">{parent.name}</div>
             <div className="truncate text-xs text-muted-foreground">ولي أمر</div>
           </div>
-          <div ref={menuRef} className="relative">
+          <div ref={menuRef} className="relative md:hidden">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}

@@ -27,11 +27,12 @@ import { BrandLockup } from "./brand";
 import { RoleSwitcherList } from "./role-switcher";
 import { BackButton } from "./back-button";
 import { BellIcon, EyeIcon, EyeOffIcon, UserIcon } from "./icons";
-import { RoleBottomNav, RoleSidebar, type RoleNavItem } from "./role-shell-nav";
+import { RoleBottomNav, RoleSidebar, type RoleNavItem, type RoleNavSection } from "./role-shell-nav";
 import { StudentNavProvider } from "./student-nav-context";
 import { studentBadge, studentIcon } from "./student-nav-ui";
 import {
   isChildStudent,
+  moreGroups,
   primaryItems,
   primaryKeyForPath,
   titleForPath,
@@ -135,6 +136,15 @@ export function StudentGate({ children }: { children: React.ReactNode }) {
     [navReady, navCtx],
   );
 
+  const sections = useMemo<RoleNavSection[]>(
+    () =>
+      (navReady ? moreGroups(navCtx) : []).map((group) => ({
+        ...group,
+        items: group.items.map((item) => ({ ...item, icon: studentIcon(item.icon), badge: studentBadge(item.badge) })),
+      })),
+    [navReady, navCtx],
+  );
+
   const logout = useCallback(async () => {
     await fetch("/api/student-auth/logout", { method: "POST" });
     setStudent(null);
@@ -160,7 +170,8 @@ export function StudentGate({ children }: { children: React.ReactNode }) {
       <StudentNavProvider value={navReady ? navCtx : null}>
         <div className="flex min-h-full flex-1">
           <RoleSidebar
-            nav={items}
+            nav={items.filter((item) => item.key !== "more")}
+            sections={sections}
             isActive={isActive}
             homeHref="/student"
             brandContext="وردي"
@@ -228,7 +239,8 @@ function TopBar({ student, onLogout }: { student: StudentSession; onLogout: () =
         </div>
 
         <div className="mr-auto flex shrink-0 items-center gap-3">
-          <div className="hidden text-left sm:block">
+          {/* من md: الاسم والحساب والخروج أسفل القائمة الجانبية، فلا تتكرر هنا */}
+          <div className="hidden text-left sm:block md:hidden">
             <div className="truncate text-sm font-semibold text-foreground">{student.name}</div>
             <div className="truncate text-xs text-muted-foreground">{student.halaqahName}</div>
           </div>
@@ -239,7 +251,7 @@ function TopBar({ student, onLogout }: { student: StudentSession; onLogout: () =
           >
             <BellIcon size={19} />
           </Link>
-          <div ref={menuRef} className="relative">
+          <div ref={menuRef} className="relative md:hidden">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
