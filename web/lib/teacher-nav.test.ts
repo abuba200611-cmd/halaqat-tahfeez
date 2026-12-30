@@ -234,7 +234,7 @@ describe("teacher-nav — titleForPath", () => {
     ["/queue", "الطابور"],
     ["/students", "الطلاب"],
     ["/students/invites", "روابط الدعوة"],
-    ["/students/import", "استيراد الطلاب"],
+    ["/students/import", "إضافة طلاب دفعة واحدة"],
     ["/students/abc", "الطلاب"],
     ["/messages", "الرسائل"],
     ["/pairing", "من يسمّع مع من"],

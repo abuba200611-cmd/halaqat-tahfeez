@@ -2,7 +2,17 @@ import "server-only";
 
 import { readSheet } from "read-excel-file/node";
 import { looksLikeBinary, looksLikeZip } from "./file-signature";
-import { MAX_IMPORT_BYTES, decodeCsvBytes, parseCsv, tableToRows, type RawRow, type RawTable } from "./student-import";
+import {
+  MAX_IMPORT_BYTES,
+  decodeCsvBytes,
+  describeTable,
+  parseCsv,
+  tableToRows,
+  type ColumnMap,
+  type ImportLayout,
+  type RawRow,
+  type RawTable,
+} from "./student-import";
 
 /*
   قراءة ملف الاستيراد على الخادم فقط (لا يُوثَق بتحليل العميل): .xlsx عبر
@@ -10,14 +20,21 @@ import { MAX_IMPORT_BYTES, decodeCsvBytes, parseCsv, tableToRows, type RawRow, t
   التحليل، وأي خطأ تحليل يتحوّل لرسالة عربية عامة بلا تسريب تفاصيل المكتبة.
 */
 
-export type ParsedImport = { ok: true; rows: RawRow[] } | { ok: false; error: string; status: number };
+/** layout مع الفشل = الملف سليم لكن أعمدته تحتاج اختيار المستخدم */
+export type ParsedImport =
+  | { ok: true; rows: RawRow[]; layout: ImportLayout }
+  | { ok: false; error: string; status: number; layout?: ImportLayout };
 
 const fail = (error: string, status = 400): ParsedImport => ({ ok: false, error, status });
 
-export async function parseImportFile(file: { name: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> }): Promise<ParsedImport> {
+export async function parseImportFile(
+  file: { name: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> },
+  map?: ColumnMap,
+): Promise<ParsedImport> {
   const lower = file.name.toLowerCase();
   const isXlsx = lower.endsWith(".xlsx");
   const isCsv = lower.endsWith(".csv");
+  if (lower.endsWith(".xls")) return fail("هذا ملف Excel قديم (.xls). افتحه في Excel واحفظه بصيغة .xlsx ثم ارفعه");
   if (!isXlsx && !isCsv) return fail("نوع الملف غير مدعوم — ارفع .xlsx أو .csv");
   if (file.size > MAX_IMPORT_BYTES) return fail("حجم الملف يتجاوز ٢ ميغابايت", 413);
   if (file.size === 0) return fail("الملف فارغ");
@@ -39,6 +56,8 @@ export async function parseImportFile(file: { name: string; size: number; arrayB
     return fail("تعذّرت قراءة الملف — تأكد أنه سليم وغير محمي بكلمة مرور");
   }
 
-  const result = tableToRows(table);
-  return result.ok ? { ok: true, rows: result.rows } : fail(result.error, 422);
+  const layout = describeTable(table, map);
+  const result = tableToRows(table, map);
+  if (result.ok) return { ok: true, rows: result.rows, layout };
+  return { ok: false, error: result.error, status: 422, layout: layout.fields.length > 0 ? layout : undefined };
 }

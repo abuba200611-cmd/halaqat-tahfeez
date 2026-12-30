@@ -4,7 +4,7 @@ import { featureGate, paramNotFound, parsePositiveIntParam } from "@/lib/mosque/
 import { currentMosqueActor } from "@/lib/mosque/actor";
 import { checkRateLimit, rateLimited } from "@/lib/rate-limit";
 import { AUTO_ASSIGN_KEY, IMPORT_KEY, commitImport, previewImport, type ImportScope } from "@/lib/mosque/enrollment-db";
-import { importTemplateCsv } from "@/lib/student-import";
+import { importTemplateCsv, parseColumnMap, type ColumnMap } from "@/lib/student-import";
 import { parseImportFile } from "@/lib/student-import-file";
 import { logServerError } from "@/lib/dev-error-log";
 
@@ -51,7 +51,7 @@ export function templateResponse(admin: boolean): Response {
 }
 
 /**
- * معاينة/تأكيد الاستيراد (multipart: file + mode=preview|commit). الخادم يقرأ الملف
+ * معاينة/تأكيد الاستيراد (multipart: file + mode=preview|commit + columns اختياري: اختيار الأعمدة JSON). الخادم يقرأ الملف
  * ويتحقق منه في كل مرة — التأكيد لا يستلم أي صفوف محلَّلة من العميل. حدّ المعدّل
  * منفصل: ٦٠ معاينة و٢٠ تأكيداً بالساعة لكل نطاق.
  */
@@ -65,16 +65,30 @@ export async function handleImport(
   const file = form.get("file");
   if (!(file instanceof File)) return Response.json({ error: "اختر ملف .xlsx أو .csv" }, { status: 400 });
 
+  let map: ColumnMap | undefined;
+  const columns = form.get("columns");
+  if (typeof columns === "string") {
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(columns);
+    } catch {
+      // يبقى null فيُرفض أدناه
+    }
+    const parsedMap = parseColumnMap(raw);
+    if (!parsedMap) return Response.json({ error: "اختر عمود اسم الطالب، ولا تختر العمود نفسه مرتين" }, { status: 400 });
+    map = parsedMap;
+  }
+
   const limit = mode === "commit" ? 20 : 60;
   if (!(await checkRateLimit(`student-import-${mode}:${opts.rateKey}`, limit, 3600))) return rateLimited();
 
-  const parsed = await parseImportFile(file);
-  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  const parsed = await parseImportFile(file, map);
+  if (!parsed.ok) return Response.json({ error: parsed.error, layout: parsed.layout }, { status: parsed.status });
 
   try {
     if (mode === "preview") {
       const preview = await previewImport(opts.mosqueId, opts.scope, parsed.rows);
-      return Response.json({ mode, ...preview });
+      return Response.json({ mode, ...preview, layout: parsed.layout });
     }
     const result = await commitImport(opts.mosqueId, opts.scope, parsed.rows);
     return Response.json({ mode, ...result });
