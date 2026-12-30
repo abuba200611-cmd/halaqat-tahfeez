@@ -14,7 +14,7 @@ export default function MosqueImportPage() {
   const { data, status, loading } = useApi<{ ok: true }>(`/api/mosques/${mosqueId}/import`);
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/import`} title="استيراد الطلاب">
-      <PageHeader title="استيراد الطلاب" subtitle="ارفع قائمة الطلاب من Excel أو CSV وراجعها قبل الاستيراد." />
+      <PageHeader title="استيراد الطلاب" subtitle="من تطبيق حلقات آخر، أو ملف Excel، أو قائمة أسماء، مع مراجعتها قبل الإضافة." />
       {!data ? (
         <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="استيراد الطلاب" />
       ) : (

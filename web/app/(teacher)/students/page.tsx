@@ -264,7 +264,7 @@ export default function StudentsPage() {
               </Button>
               {importEnabled && (
                 <Link href="/students/import" className={toolbarLinkClass}>
-                  إضافة طلاب من ملف Excel
+                  إضافة طلاب دفعة واحدة
                 </Link>
               )}
             </div>
@@ -459,7 +459,7 @@ export default function StudentsPage() {
             </a>
             {importEnabled && (
               <Link href="/students/import" className={toolbarLinkClass}>
-                إضافة طلاب من ملف Excel
+                إضافة طلاب دفعة واحدة
               </Link>
             )}
           </div>

@@ -381,7 +381,7 @@ const ROUTE_TITLES: readonly (RouteTitle & { prefix: string })[] = [
   { prefix: "/queue", title: "الطابور", desc: "ترتيب الطلاب المنتظرين للتسميع" },
   { prefix: "/students", title: "الطلاب", desc: "إدارة قائمة طلاب حلقتك" },
   { prefix: "/students/invites", title: "روابط الدعوة", desc: "روابط انضمام الطلاب والمعلّمين المساعدين" },
-  { prefix: "/students/import", title: "استيراد الطلاب", desc: "إضافة طلاب الحلقة من ملف" },
+  { prefix: "/students/import", title: "إضافة طلاب دفعة واحدة", desc: "من تطبيق حلقات آخر أو ملف أو قائمة أسماء" },
   { prefix: "/messages", title: "الرسائل", desc: "محادثات أولياء الأمور والطلاب والإدارة" },
   { prefix: "/pairing", title: "من يسمّع مع من", desc: "ترتيب أزواج التسميع" },
   { prefix: "/schedule", title: "جدول الشهر", desc: "اعتماد جدول التسميع الشهري" },

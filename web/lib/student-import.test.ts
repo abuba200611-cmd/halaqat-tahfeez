@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_IMPORT_ROWS,
+  PASTED_COLUMNS,
   decodeCsvBytes,
+  describeTable,
   duplicateKey,
   importTemplateCsv,
+  parseColumnMap,
   parseCsv,
+  parsePastedStudents,
+  pastedStudentsCsv,
   tableToRows,
   validateRows,
   type ImportContext,
@@ -195,5 +200,78 @@ describe("validateRows", () => {
 
   it("مفتاح التكرار مستقر", () => {
     expect(duplicateKey("أَحمد", "0501234567")).toBe(duplicateKey("احمد", "+966501234567"));
+  });
+});
+
+describe("ملفات التطبيقات الأخرى", () => {
+  it("عنوان تقرير فوق الجدول: يُكتشف صف العناوين تحته", () => {
+    const result = tableToRows([["تقرير الطلاب"], [], ["م", "اسم الطالب", "رقم جوال ولي الأمر"], [1, "أحمد", "0507654321"]]);
+    expect(result).toMatchObject({ ok: true, rows: [{ line: 4, name: "أحمد", parentPhone: "0507654321" }] });
+  });
+
+  it("أعمدة غير معروفة: يصفها للاختيار، ثم يقرأها باختيار المستخدم", () => {
+    const table = [["المشترك", "تواصل"], ["أحمد", "0501234567"], ["سارة", ""]];
+    expect(tableToRows(table)).toMatchObject({ ok: false });
+    const layout = describeTable(table);
+    expect(layout.columns.name).toBeUndefined();
+    expect(layout.fields[0]).toEqual({ index: 0, header: "المشترك", samples: ["أحمد", "سارة"] });
+    const map = parseColumnMap({ headerRow: layout.headerCandidate, columns: { name: 0, phone: 1 } });
+    expect(tableToRows(table, map!)).toMatchObject({ ok: true, rows: [{ line: 2, name: "أحمد", phone: "0501234567" }, { name: "سارة" }] });
+  });
+
+  it("ملف بلا عناوين: أول صف طالب لا يضيع", () => {
+    const result = tableToRows([["أحمد"], ["سارة"]], { headerRow: -1, columns: { name: 0 } });
+    expect(result.ok && result.rows.map((r) => r.name)).toEqual(["أحمد", "سارة"]);
+  });
+
+  it("اختيار أعمدة غير سليم يُرفض", () => {
+    for (const bad of [
+      null,
+      "x",
+      { headerRow: 0, columns: {} },
+      { headerRow: 0, columns: { phone: 1 } },
+      { headerRow: 0, columns: { name: 0, phone: 0 } },
+      { headerRow: 0, columns: { name: -1 } },
+      { headerRow: 0, columns: { name: 1.5 } },
+      { headerRow: -2, columns: { name: 0 } },
+      { headerRow: 0, columns: { name: 9999 } },
+    ]) {
+      expect(parseColumnMap(bad)).toBeNull();
+    }
+    expect(parseColumnMap({ headerRow: 0, columns: { name: 0, evil: 3 } })).toEqual({ headerRow: 0, columns: { name: 0 } });
+  });
+});
+
+describe("قائمة ملصوقة", () => {
+  it("يزيل الترقيم والرموز ويفصل الجوال ويتجاهل العنوان والأسطر الفارغة", () => {
+    const text = "طلاب الحلقة:\n١- أحمد محمد\n2. خالد علي 0501234567\n• سعد\n\n٤) عمر +966 50 123 4567\n5 يوسف\nعبد الله\t٠٥٠١٢٣٤٥٦٧";
+    expect(parsePastedStudents(text)).toEqual([
+      { name: "أحمد محمد", phone: "" },
+      { name: "خالد علي", phone: "0501234567" },
+      { name: "سعد", phone: "" },
+      { name: "عمر", phone: "966501234567" },
+      { name: "يوسف", phone: "" },
+      { name: "عبد الله", phone: "0501234567" },
+    ]);
+  });
+
+  it("جوالان في السطر، وترقيم ملاصق للجوال", () => {
+    expect(parsePastedStudents("أحمد 0501111111 0502222222\n2 0501234567 خالد\n12\tسعد\t050-123-4567")).toEqual([
+      { name: "أحمد", phone: "0501111111" },
+      { name: "خالد", phone: "0501234567" },
+      { name: "سعد", phone: "0501234567" },
+    ]);
+  });
+
+  it("تمرّ كملف CSV بالمسار نفسه بلا فقد أول اسم", () => {
+    const csv = pastedStudentsCsv([{ name: 'أحمد "أبو علي"', phone: "" }, { name: "سعد", phone: "0501234567" }]);
+    const result = tableToRows(parseCsv(csv), PASTED_COLUMNS);
+    expect(result).toMatchObject({ ok: true, rows: [{ line: 1, name: 'أحمد "أبو علي"' }, { line: 2, name: "سعد", phone: "0501234567" }] });
+  });
+
+  it("اسم موجود بجوال مختلف أو بلا جوال: تنبيه لا منع", () => {
+    const { rows } = validateRows([raw({ line: 1, name: "أحمد" })], adminCtx({ existing: [{ name: "أحمد", phone: "0501234567" }] }));
+    expect(rows[0].status).toBe("ok");
+    expect(rows[0].warnings.join()).toContain("الاسم نفسه");
   });
 });

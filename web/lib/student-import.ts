@@ -16,9 +16,9 @@ export type ImportColumn = "name" | "phone" | "parentPhone" | "birthYear" | "hal
 
 /** رؤوس الأعمدة المقبولة (عربي/إنجليزي) بعد التطبيع */
 const HEADER_ALIASES: Record<ImportColumn, string[]> = {
-  name: ["الاسم", "اسم الطالب", "اسم", "name", "student name", "full name"],
-  phone: ["الجوال", "رقم الجوال", "جوال", "الهاتف", "رقم الهاتف", "phone", "mobile"],
-  parentPhone: ["جوال ولي الامر", "جوال ولي الأمر", "رقم ولي الامر", "هاتف ولي الامر", "parent phone", "parent_phone", "parentphone", "guardian phone"],
+  name: ["الاسم", "اسم الطالب", "اسم", "الطالب", "الاسم الكامل", "الاسم الرباعي", "اسم الطالب الرباعي", "اسم الدارس", "name", "student name", "student", "full name"],
+  phone: ["الجوال", "رقم الجوال", "جوال", "الهاتف", "رقم الهاتف", "جوال الطالب", "رقم جوال الطالب", "هاتف الطالب", "phone", "phone number", "mobile"],
+  parentPhone: ["جوال ولي الامر", "جوال ولي الأمر", "رقم ولي الامر", "هاتف ولي الامر", "رقم جوال ولي الامر", "رقم هاتف ولي الامر", "جوال الاب", "parent phone", "parent_phone", "parentphone", "guardian phone"],
   birthYear: ["سنه الميلاد", "سنة الميلاد", "تاريخ الميلاد", "birth year", "birth_year", "birthyear", "year of birth"],
   halaqah: ["الحلقه", "الحلقة", "اسم الحلقه", "اسم الحلقة", "halaqah", "halaqa", "circle"],
   notes: ["ملاحظات", "ملاحظه", "notes", "note"],
@@ -39,6 +39,20 @@ export type RawRow = {
 };
 
 export type TableResult = { ok: true; rows: RawRow[] } | { ok: false; error: string };
+
+/** أعمدة الملف كما فهمها النظام أو اختارها المستخدم. headerRow = -1: الملف بلا صف عناوين */
+export type ColumnMap = { headerRow: number; columns: Partial<Record<ImportColumn, number>> };
+
+/** وصف الملف لواجهة اختيار الأعمدة: عنوان كل عمود ومثال من قيمه */
+export type ImportLayout = ColumnMap & {
+  /** الصف المرشَّح للعناوين — يُستعمل إن قال المستخدم «أول صف عناوين» */
+  headerCandidate: number;
+  fields: { index: number; header: string; samples: string[] }[];
+};
+
+/** تطبيقات كثيرة تضع عنوان التقرير فوق الجدول: نبحث عن صف العناوين في أول الصفوف لا في الأول وحده */
+const HEADER_SEARCH_ROWS = 15;
+export const MAX_IMPORT_COLUMNS = 60;
 
 const DIACRITICS = /[ً-ٰٟـ]/g;
 
@@ -89,30 +103,76 @@ function columnFor(header: string): ImportColumn | null {
   return null;
 }
 
-/** يحوّل جدولاً خاماً (أول صف غير فارغ = الرؤوس) إلى صفوف، مع حدّ ١٠٠٠ صف */
-export function tableToRows(table: RawTable): TableResult {
-  const headerIndex = table.findIndex((row) => row.some((cell) => cellToString(cell) !== ""));
-  if (headerIndex === -1) return { ok: false, error: "الملف فارغ" };
-
-  const columns = new Map<number, ImportColumn>();
-  table[headerIndex].forEach((cell, index) => {
+function columnsOf(row: readonly CellValue[]): Partial<Record<ImportColumn, number>> {
+  const columns: Partial<Record<ImportColumn, number>> = {};
+  row.slice(0, MAX_IMPORT_COLUMNS).forEach((cell, index) => {
     const column = columnFor(cellToString(cell));
-    if (column && ![...columns.values()].includes(column)) columns.set(index, column);
+    if (column && columns[column] === undefined) columns[column] = index;
   });
-  if (![...columns.values()].includes("name")) {
-    return { ok: false, error: "لم يُعثر على عمود «الاسم» في الصف الأول — استخدم القالب" };
+  return columns;
+}
+
+const filled = (row: readonly CellValue[]) => row.filter((cell) => cellToString(cell) !== "").length;
+
+/** يفهم أعمدة الملف: صف العناوين هو أول صف فيه عمود اسم، وإلا فأكثر الصفوف الأولى امتلاءً (تخمين يصحّحه المستخدم) */
+export function describeTable(table: RawTable, map?: ColumnMap): ImportLayout {
+  const top = table.slice(0, HEADER_SEARCH_ROWS);
+  const named = top.findIndex((row) => columnsOf(row).name !== undefined);
+  const widest = top.reduce((best, row, i) => (filled(row) > filled(top[best] ?? []) ? i : best), 0);
+  const headerCandidate = map && map.headerRow >= 0 ? map.headerRow : named >= 0 ? named : widest;
+  const headerRow = map ? map.headerRow : headerCandidate;
+
+  const body = table.slice(headerRow + 1).filter((row) => filled(row) > 0).slice(0, 200);
+  const width = Math.min(MAX_IMPORT_COLUMNS, Math.max(0, ...[table[headerCandidate] ?? [], ...body].map((row) => row.length)));
+  const fields = Array.from({ length: width }, (_, index) => ({
+    index,
+    header: cellToString(table[headerCandidate]?.[index]).slice(0, 60),
+    samples: body
+      .map((row) => cellToString(row[index]).slice(0, 60))
+      .filter((value) => value !== "")
+      .slice(0, 2),
+  })).filter((field) => field.header !== "" || field.samples.length > 0);
+
+  return { headerRow, headerCandidate, columns: map?.columns ?? columnsOf(table[headerRow] ?? []), fields };
+}
+
+/** اختيار الأعمدة القادم من العميل (JSON) — يُقبل فقط بأرقام أعمدة صحيحة وغير مكررة ومعها عمود الاسم */
+export function parseColumnMap(raw: unknown): ColumnMap | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { headerRow, columns } = raw as { headerRow?: unknown; columns?: unknown };
+  if (typeof headerRow !== "number" || !Number.isInteger(headerRow) || headerRow < -1 || headerRow > MAX_IMPORT_ROWS) return null;
+  if (typeof columns !== "object" || columns === null) return null;
+  const picked: Partial<Record<ImportColumn, number>> = {};
+  const used = new Set<number>();
+  for (const column of Object.keys(HEADER_ALIASES) as ImportColumn[]) {
+    const index = (columns as Record<string, unknown>)[column];
+    if (index === undefined || index === null) continue;
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= MAX_IMPORT_COLUMNS || used.has(index)) return null;
+    used.add(index);
+    picked[column] = index;
+  }
+  return picked.name === undefined ? null : { headerRow, columns: picked };
+}
+
+/** يحوّل جدولاً خاماً إلى صفوف، مع حدّ ١٠٠٠ صف. بلا map تُكتشف الأعمدة من صف العناوين */
+export function tableToRows(table: RawTable, map?: ColumnMap): TableResult {
+  if (!table.some((row) => filled(row) > 0)) return { ok: false, error: "الملف فارغ" };
+
+  const { headerRow, columns } = map ?? describeTable(table);
+  if (columns.name === undefined) {
+    return { ok: false, error: "ما عرفنا أي عمود فيه اسم الطالب. اختره من القائمة." };
   }
 
+  const picked = Object.entries(columns) as [ImportColumn, number][];
   const rows: RawRow[] = [];
-  for (let i = headerIndex + 1; i < table.length; i += 1) {
-    const cells = table[i];
+  for (let i = headerRow + 1; i < table.length; i += 1) {
     const row: RawRow = { line: i + 1, name: "", phone: "", parentPhone: "", birthYear: "", halaqah: "", notes: "" };
     let any = false;
-    columns.forEach((column, index) => {
-      const value = cellToString(cells[index]);
+    for (const [column, index] of picked) {
+      const value = cellToString(table[i][index]);
       if (value !== "") any = true;
       row[column] = value;
-    });
+    }
     if (!any) continue;
     if (rows.length >= MAX_IMPORT_ROWS) {
       return { ok: false, error: `الملف يتجاوز الحد الأقصى (${MAX_IMPORT_ROWS} صف)` };
@@ -121,6 +181,39 @@ export function tableToRows(table: RawTable): TableResult {
   }
   if (rows.length === 0) return { ok: false, error: "لا توجد صفوف بيانات تحت الرؤوس" };
   return { ok: true, rows };
+}
+
+// ————— قائمة ملصوقة —————
+
+export type PastedStudent = { name: string; phone: string };
+
+const LIST_MARK = /^[\s\u200e\u200f\u202a-\u202e]*(?:[-–—•*▪●◦·✅☑✔]+\s*)?(?:[\d٠-٩]{1,4}\s*[-–—.)،,:/ـ]+\s*|[\d٠-٩]{1,4}\s+(?=[^\d٠-٩\s]))?(?:[-–—•*▪●◦·✅☑✔]+\s*)?/u;
+/** ترقيم ملاصق لجوال: «2 0501234567 خالد» */
+const NUMBER_BEFORE_PHONE = /^\s*[\d٠-٩]{1,3}\s+(?=(?:\+|[0٠])[\d٠-٩]{8})/;
+/** المتصل أولاً حتى لا يندمج جوالان متجاوران، ثم المقسّم بمسافات أو شرطات */
+const PHONES_IN_LINE = /(?:\+|00)?[\d٠-٩]{7,15}|(?:\+|00)?[\d٠-٩](?:[\s-]?[\d٠-٩]){6,14}/g;
+
+/** قائمة منسوخة (واتساب، ملاحظات، جدول): سطر لكل طالب، مع ترقيم أو جوال أو بدونهما. سطر العنوان المنتهي بـ«:» يُتجاهل، ومن جوالين يؤخذ الأول */
+export function parsePastedStudents(text: string): PastedStudent[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const entry = line.replace(NUMBER_BEFORE_PHONE, "");
+    const phone = entry.match(PHONES_IN_LINE)?.[0] ?? "";
+    const name = entry
+      .replace(PHONES_IN_LINE, " ")
+      .replace(LIST_MARK, "")
+      .replace(/[\t,،;|]+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s\-–—:]+|[\s\-–—]+$/g, "");
+    if (name === "" || name.endsWith(":")) return [];
+    return [{ name, phone: digitsOnly(phone) }];
+  });
+}
+
+/** القائمة الملصوقة تُرسل ملف CSV بعمودين بلا عناوين، فتمرّ بالفحص نفسه في الخادم */
+export const PASTED_COLUMNS: ColumnMap = { headerRow: -1, columns: { name: 0, phone: 1 } };
+
+export function pastedStudentsCsv(students: readonly PastedStudent[]): string {
+  return students.map((s) => `"${s.name.replace(/"/g, '""')}","${s.phone}"`).join("\r\n");
 }
 
 // ————— CSV —————
@@ -247,6 +340,8 @@ export function validateRows(rows: readonly RawRow[], ctx: ImportContext): { row
   const seen = new Map<string, number>();
   for (const person of ctx.existing) seen.set(duplicateKey(person.name, person.phone), 0);
 
+  const existingNames = new Set(ctx.existing.map((person) => normalizeText(person.name)));
+
   const byName = new Map<string, ImportHalaqah[]>();
   for (const halaqah of ctx.halaqat) {
     const key = normalizeText(halaqah.name);
@@ -315,6 +410,9 @@ export function validateRows(rows: readonly RawRow[], ctx: ImportContext): { row
         return { ...base, status: "error" as const, errors: [`الحلقة «${halaqah.name}» ممتلئة (${halaqah.capacity} طالباً)`] };
       }
     }
+
+    // قوائم التطبيقات والقوائم الملصوقة كثيراً ما تأتي بلا جوال: ننبّه ولا نمنع (قد يتشابه اسمان)
+    if (existingNames.has(normalizeText(base.name))) warnings.push("يوجد طالب بالاسم نفسه — تأكد أنه ليس مكرراً");
 
     seen.set(key, row.line);
     if (halaqah) planned.set(halaqah.id, (planned.get(halaqah.id) ?? 0) + 1);
