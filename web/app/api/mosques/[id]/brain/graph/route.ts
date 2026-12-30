@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (mosqueId === null) return paramNotFound();
   if (!(await canAccessMosque(mosqueId))) return unauthorized();
   if (!(await isFeatureEnabled(mosqueId, "brain"))) {
-    return Response.json({ error: "الدماغ غير مفعّل لهذا الجامع" }, { status: 404 });
+    return Response.json({ error: "خريطة الجامع غير مفعّلة لهذا الجامع" }, { status: 404 });
   }
   if (!(await getMosque(mosqueId))) return Response.json({ error: "الجامع غير موجود" }, { status: 404 });
 

@@ -222,7 +222,7 @@ export function moreGroups(ctx: MosqueNavCtx): MoreGroup[] {
     { href: `${b}/fees`, label: "الرسوم والاشتراكات", desc: "الرسوم والمدفوعات والإيصالات", icon: "clipboard", feature: "fees", covers: ["fees/[feeId]/receipt/[paymentId]"] },
     { href: `${b}/error-grading`, label: "تقييم الورد بالنقاط", desc: "تقييم الورد بنظام الأخطاء والنقاط", icon: "star", feature: "error_grading", covers: [] },
     { href: `${b}/integrations`, label: "ربط الأنظمة", desc: "ربط الأنظمة الخارجية", icon: "settings", feature: "integrations", covers: [] },
-    { href: `${b}/brain`, label: "الدماغ", desc: "مساعد الجامع الذكي", icon: "brain", feature: "brain", covers: [] },
+    { href: `${b}/brain`, label: "خريطة الجامع", desc: "رسم يربط الحلقات والأسر واللجان، ومساعد ذكي", icon: "brain", feature: "brain", covers: [] },
   ]);
   if (admin.length > 0) groups.push({ id: "admin", title: "الإدارة", items: admin });
 
@@ -306,7 +306,7 @@ const SECTION_TITLES: Readonly<Record<string, RouteTitle>> = {
   fees: { title: "الرسوم والاشتراكات", desc: "الرسوم والمدفوعات والإيصالات" },
   "error-grading": { title: "تقييم الورد بالنقاط", desc: "تقييم الورد بنظام الأخطاء والنقاط" },
   integrations: { title: "ربط الأنظمة", desc: "ربط الأنظمة الخارجية" },
-  brain: { title: "الدماغ", desc: "مساعد الجامع الذكي" },
+  brain: { title: "خريطة الجامع", desc: "رسم يربط الحلقات والأسر واللجان، ومساعد ذكي" },
   messages: { title: "الرسائل", desc: "محادثات الجامع" },
   help: { title: "كيف أستخدم المنصة؟", desc: "دليل المهام خطوة بخطوة" },
   suggest: { title: "اقتراح / بلاغ", desc: "شاركنا رأيك أو بلاغك" },

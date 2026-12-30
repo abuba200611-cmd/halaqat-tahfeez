@@ -235,7 +235,7 @@ export default function TeacherStudentPage() {
                     </ul>
                   )}
                   <Button variant="ghost" onClick={() => setParentAccountOpen(true)} className="min-h-11 px-4">
-                    حساب ولي أمر (إنشاء / ربط / إعادة تعيين)
+                    إنشاء حساب لولي الأمر أو تغيير كلمة مروره
                   </Button>
                 </div>
               )}

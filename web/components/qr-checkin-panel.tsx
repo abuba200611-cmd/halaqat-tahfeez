@@ -102,7 +102,7 @@ export function QrCheckinPanel({ rows, onClose }: { rows: AttendanceRow[]; onClo
     <SurfaceCard padding="md" className="space-y-4" aria-labelledby="qr-panel-title" role="region">
       <div className="flex items-center justify-between gap-2">
         <h2 id="qr-panel-title" className="font-display text-xl font-bold">
-          حضور بالرمز
+          تسجيل الحضور برمز QR
         </h2>
         <button
           type="button"

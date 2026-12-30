@@ -161,7 +161,7 @@ function CriterionRow({ base, criterion, onChange }: { base: string; criterion: 
           حفظ
         </Button>
         <Button variant="ghost" onClick={() => patch({ active: !criterion.active })}>
-          {criterion.active ? "تعطيل" : "تفعيل"}
+          {criterion.active ? "إيقاف المعيار" : "تفعيل المعيار"}
         </Button>
         <Button variant="danger" onClick={remove}>
           حذف

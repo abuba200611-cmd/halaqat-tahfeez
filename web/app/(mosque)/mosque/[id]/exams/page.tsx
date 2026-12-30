@@ -273,7 +273,7 @@ function TypeCard({
         <div className="flex shrink-0 items-center gap-2">
           <UiBadge tone={type.active ? "good" : "warn"}>{type.active ? "مفعّل" : "موقوف"}</UiBadge>
           <Button variant="ghost" className="!px-3 !py-1 text-xs" onClick={() => patch({ active: !type.active })}>
-            {type.active ? "إيقاف" : "تفعيل"}
+            {type.active ? "إيقاف هذا النوع" : "تفعيل هذا النوع"}
           </Button>
           <Button variant="danger" className="!px-3 !py-1 text-xs" onClick={remove}>
             حذف
@@ -310,7 +310,7 @@ function NominationsTab({ mosqueId, data, onSaved }: { mosqueId: number; data: E
   const rest = data.nominations.filter((n) => n.status !== "pending");
 
   async function withdraw(nomination: NominationView) {
-    if (!window.confirm(`سحب ترشيح ${nomination.studentName}؟`)) return;
+    if (!window.confirm(`إلغاء ترشيح ${nomination.studentName}؟`)) return;
     const result = await callApi(`/api/mosques/${mosqueId}/exams/nominations/${nomination.id}`, "DELETE");
     if (result.ok) onSaved();
   }
@@ -336,7 +336,7 @@ function NominationsTab({ mosqueId, data, onSaved }: { mosqueId: number; data: E
                   <span className="ms-2 text-xs text-muted-foreground">رشّحه {nomination.nominatedByName}</span>
                 </span>
                 <Button variant="danger" className="!px-3 !py-1 text-xs" onClick={() => withdraw(nomination)}>
-                  سحب
+                  إلغاء الترشيح
                 </Button>
               </li>
             ))}
@@ -597,7 +597,7 @@ function SessionCard({
               </ul>
             )}
             <Button onClick={() => patch({ nominationIds: roster })} disabled={unchanged(roster, rosterOfSession(data, session.id))}>
-              حفظ الكشف
+              حفظ قائمة الطلاب
             </Button>
           </div>
 
@@ -688,7 +688,7 @@ function ResultsTab({ mosqueId, data, onSaved }: { mosqueId: number; data: Exams
               <div className="flex flex-wrap gap-2">
                 {result.publishedAt ? (
                   <Button variant="ghost" className="!px-3 !py-1 text-xs" onClick={() => setPublished(result, false)}>
-                    سحب النشر
+                    إخفاء النتيجة عن الطالب
                   </Button>
                 ) : (
                   <Button className="!px-3 !py-1 text-xs" onClick={() => setPublished(result, true)}>
@@ -806,7 +806,7 @@ function CertificatesTab({
                   <UiBadge>{CERTIFICATE_KIND_LABELS[certificate.kind]}</UiBadge>
                   <span className="ms-2 text-xs text-muted-foreground">{certificate.title}</span>
                   <span className="tabular ms-2 text-xs text-muted-foreground">{certificate.issuedAt}</span>
-                  {certificate.revokedAt && <UiBadge tone="warn">مسحوبة</UiBadge>}
+                  {certificate.revokedAt && <UiBadge tone="warn">ملغاة</UiBadge>}
                 </span>
                 <span className="flex items-center gap-2">
                   <Link
@@ -824,7 +824,7 @@ function CertificatesTab({
                     طباعة
                   </Link>
                   <Button variant="ghost" className="!px-3 !py-1 text-xs" onClick={() => revoke(certificate, !certificate.revokedAt)}>
-                    {certificate.revokedAt ? "إعادة" : "سحب"}
+                    {certificate.revokedAt ? "إعادة تفعيل الشهادة" : "إلغاء الشهادة"}
                   </Button>
                 </span>
               </li>

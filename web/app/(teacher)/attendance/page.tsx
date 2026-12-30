@@ -172,7 +172,7 @@ export default function AttendancePage() {
                     : "border-border bg-surface text-foreground hover:bg-muted"
                 }`}
               >
-                حضور بالرمز
+                تسجيل الحضور برمز QR
               </button>
             </FeatureGate>
           )}

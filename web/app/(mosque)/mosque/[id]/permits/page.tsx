@@ -134,7 +134,7 @@ function PermitsPanel({ mosqueId, data, onChanged }: { mosqueId: number; data: P
                   </div>
                   {s.kind === "upgrade" ? (
                     <Button type="button" disabled={busyKey === "upgrade"} onClick={requestUpgrade}>
-                      تسجيل طلب الترقية
+                      تسجيل أننا طلبنا الترقية
                     </Button>
                   ) : (
                     s.action &&
@@ -269,7 +269,7 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
     <div className="flex items-center justify-between gap-2">
       <SectionTitle id="permits-settings">إعدادات التصاريح</SectionTitle>
       <Button variant="ghost" type="button" className="mb-2.5" onClick={() => setConfig(DEFAULT_PERMITS_CONFIG)}>
-        الافتراضيات
+        إرجاع الإعدادات الأصلية
       </Button>
     </div>
     <Card className="space-y-3 p-4">

@@ -8,6 +8,7 @@ import { ChevronDownIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "@/compon
 import { ShowMoreButton, useShowMore } from "@/components/show-more";
 import { LinkPanel } from "@/components/link-button";
 import { StudentUnlinkDialog } from "@/components/student-unlink-dialog";
+import { STUDENT_ACTIONS, StudentActionsHelp } from "@/components/student-actions-help";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
 import { ParentAccountDialog, type ParentEntry } from "@/components/accounts/parent-account-dialog";
@@ -263,7 +264,7 @@ export default function StudentsPage() {
               </Button>
               {importEnabled && (
                 <Link href="/students/import" className={toolbarLinkClass}>
-                  استيراد Excel
+                  إضافة طلاب من ملف Excel
                 </Link>
               )}
             </div>
@@ -287,7 +288,7 @@ export default function StudentsPage() {
         <div className="no-print flex shrink-0 flex-wrap justify-end gap-2">
           {isSupervisor && accountScoped && (
             <Button variant="ghost" onClick={() => setWithLoginOpen(true)} className="flex min-h-11 items-center gap-1.5 px-4">
-              <PlusIcon size={14} /> طالب بحساب دخول
+              <PlusIcon size={14} /> إضافة طالب مع حساب دخول
             </Button>
           )}
           <Button
@@ -363,7 +364,7 @@ export default function StudentsPage() {
           onClose={() => setUnlinkFor(null)}
           onDone={() => {
             setUnlinkFor(null);
-            setNotice("فُكّ دخول الطالب");
+            setNotice("تم إلغاء دخول الطالب");
             // الفكّ قد ينقل الحساب إلى سجل آخر: نعيد الجلب بدل التخمين
             loadUsernames();
             loadAccounts();
@@ -399,7 +400,7 @@ export default function StudentsPage() {
           </div>
           {isSupervisor && accountScoped && (
             <Button variant="ghost" onClick={() => setParentAccountFor(parentsFor)} className="min-h-11 px-4">
-              حساب ولي أمر (إنشاء / ربط / إعادة تعيين)
+              إنشاء حساب لولي الأمر أو تغيير كلمة مروره
             </Button>
           )}
           <ParentInviteLink
@@ -421,7 +422,7 @@ export default function StudentsPage() {
                       onClick={() => unlinkParent(parentsFor.id, p)}
                       className="min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-[13px] font-medium text-destructive hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                      فكّ الربط
+                      إلغاء ربط ولي الأمر
                     </button>
                   )}
                 </li>
@@ -454,14 +455,20 @@ export default function StudentsPage() {
               روابط الدعوة
             </Link>
             <a href="/api/students/export" className={toolbarLinkClass}>
-              تصدير CSV
+              تنزيل القائمة (ملف Excel)
             </a>
             {importEnabled && (
               <Link href="/students/import" className={toolbarLinkClass}>
-                استيراد Excel
+                إضافة طلاب من ملف Excel
               </Link>
             )}
           </div>
+        </div>
+
+        <div className="mb-3">
+          <StudentActionsHelp
+            actions={isSupervisor ? ["rating", "password", "unlink", "parent", "oldApp"] : ["rating", "parent", "oldApp"]}
+          />
         </div>
 
         {filtered.length === 0 ? (
@@ -527,7 +534,7 @@ export default function StudentsPage() {
 
 /**
  * صف طالب مضغوط على الجوال: السطر الأول (اسم + إتقان) والفرعي سطر واحد، وأفعال الصف
- * (التقييم النجمي، الحساب، دعوة ولي الأمر، حالة الربط) داخل لوحة تُفتح بزر «خيارات».
+ * (التقييم النجمي وأزرار STUDENT_ACTIONS) داخل لوحة تُفتح بزر «خيارات».
  * من sm فما فوق تبقى الأفعال ظاهرة تحت الصف كما كانت.
  */
 function StudentRow({
@@ -644,20 +651,20 @@ function StudentRow({
         <StarRating value={student.rating} onChange={onRate} />
         {isSupervisor && username && (
           <button onClick={onCredentials} className={rowActionClass}>
-            الحساب
+            {STUDENT_ACTIONS.password.label}
           </button>
         )}
         {isSupervisor && hasAccount && (
           <button onClick={onUnlink} className={rowActionClass}>
-            فكّ الدخول
+            {STUDENT_ACTIONS.unlink.label}
           </button>
         )}
         <button onClick={onParents} className={rowActionClass}>
-          دعوة ولي الأمر
+          {STUDENT_ACTIONS.parent.label}
         </button>
-        {linked && <Badge tone="good">مرتبط</Badge>}
+        {linked && <Badge tone="good">مرتبط بالتطبيق القديم</Badge>}
         <button onClick={onLink} className={rowActionClass}>
-          {linked ? "تحديث" : "حالة الربط"}
+          {linked ? "جلب بياناته من التطبيق القديم" : STUDENT_ACTIONS.oldApp.label}
         </button>
       </div>
     </li>

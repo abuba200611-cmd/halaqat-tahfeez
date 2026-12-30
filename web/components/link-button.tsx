@@ -43,7 +43,7 @@ export function LinkPanel({
         student?: Student;
       };
       if (!res.ok || !data.student) {
-        setError(data.error ?? "تعذّر السحب");
+        setError(data.error ?? "تعذّر جلب البيانات");
         return;
       }
       onLinked(data.linkUsername ?? linkUsername ?? "", data.summaryLabel ?? "", data.student);
@@ -58,7 +58,7 @@ export function LinkPanel({
     <SurfaceCard padding="md" className="no-print" role="group" aria-labelledby="link-panel-title">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="link-panel-title" className="text-[15px] font-semibold">
-          الربط بتسجيل الورد: <span className="font-naskh">{student.name}</span>
+          ربط التطبيق القديم: <span className="font-naskh">{student.name}</span>
         </h2>
         <button
           type="button"
@@ -74,15 +74,15 @@ export function LinkPanel({
           <p className="text-muted-foreground">
             مربوط باسم المستخدم <span className="tabular font-medium text-foreground">{linkUsername}</span>
           </p>
-          {summaryLabel && <p className="text-muted-foreground">آخر سحب: {summaryLabel}</p>}
+          {summaryLabel && <p className="text-muted-foreground">آخر تحديث: {summaryLabel}</p>}
           {error && <p className="text-destructive">{error}</p>}
           <Button onClick={() => pull()} disabled={busy} className="min-h-11 px-4">
-            {busy ? "يُسحب…" : "تحديث من تسجيل الطالب"}
+            {busy ? "جارٍ الجلب…" : "جلب بياناته من التطبيق القديم"}
           </Button>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          لم يُربط بعد بنظام تسجيل الورد — الربط يُنشأ تلقائياً حين ينضم الطالب عبر رابط الدعوة (بأعلى صفحة الطلاب).
+          هذا الطالب غير مربوط بالتطبيق القديم ولا يحتاج شيئاً: يسجّل أوراده هنا مباشرة.
         </p>
       )}
     </SurfaceCard>

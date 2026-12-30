@@ -204,7 +204,7 @@ function UserRow({ user }: { user: User }) {
                 {user.active ? "إيقاف" : "تفعيل"}
               </Button>
               <Button variant="ghost" disabled={busy} className="min-h-11 px-4" onClick={() => call("/api/dev/users/revoke-sessions", { kind: "teacher", teacherId: user.id })}>
-                إبطال الجلسات
+                إخراجه من كل الأجهزة
               </Button>
               <Button disabled={busy} className="min-h-11 px-4" onClick={() => impersonate("teacher", user.id)}>
                 عرض كـ
@@ -218,13 +218,13 @@ function UserRow({ user }: { user: User }) {
               className="min-h-11 px-4"
               onClick={() => call("/api/dev/users/revoke-sessions", { kind: "student", halaqahId: user.halaqahId, studentId: user.id })}
             >
-              إبطال الجلسات
+              إخراجه من كل الأجهزة
             </Button>
           )}
           {user.kind === "parent" && (
             <>
               <Button variant="ghost" disabled={busy} className="min-h-11 px-4" onClick={() => call("/api/dev/users/revoke-sessions", { kind: "parent", parentId: user.id })}>
-                إبطال الجلسات
+                إخراجه من كل الأجهزة
               </Button>
             </>
           )}
@@ -253,7 +253,7 @@ function UserRow({ user }: { user: User }) {
                   })
                 }
               >
-                فكّ الربط
+                إلغاء ربط ولي الأمر
               </Button>
             </li>
           ))}

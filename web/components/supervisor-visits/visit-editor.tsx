@@ -197,7 +197,7 @@ export function VisitEditor({
           )}
           {visit.status === "done" && (
             <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => submit("reopen")}>
-              {busy === "reopen" ? "لحظة…" : "إعادة فتح"}
+              {busy === "reopen" ? "لحظة…" : "إعادة فتح الزيارة للتعديل"}
             </Button>
           )}
           {!total.complete && visit.status === "scheduled" && (

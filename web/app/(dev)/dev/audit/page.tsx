@@ -22,7 +22,7 @@ const ACTION_LABEL: Record<string, string> = {
   teacher_reactivate: "تفعيل معلّم",
   assistant_deactivate: "إيقاف مساعد",
   assistant_reactivate: "تفعيل مساعد",
-  revoke_sessions: "إبطال الجلسات",
+  revoke_sessions: "إخراجه من كل الأجهزة",
   unlink_parent: "فكّ ربط ولي أمر",
   admin_account_change: "تغيير حساب مدير جامع",
   whatsapp_resend: "إعادة إرسال واتساب",

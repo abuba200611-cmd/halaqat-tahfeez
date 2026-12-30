@@ -76,17 +76,17 @@ export default function BrainPage() {
         isSuper: role === "super",
         activeHref: `/mosque/${mosqueId}/brain`,
       })}
-      title="الدماغ"
+      title="خريطة الجامع"
       subtitle={mosque.name}
       userLabel={role === "super" ? "المشرف العام" : "مدير الجامع"}
       onLogout={logout}
       mosqueBrand={{ id: mosqueId, name: mosque.name }}
     >
       <div className="mx-auto w-full max-w-5xl space-y-5">
-      <PageHeader title="الدماغ" subtitle="شبكة الجامع: الحلقات والأسر واللجان في نظرة واحدة" />
+      <PageHeader title="خريطة الجامع" subtitle="رسم يربط الحلقات والأسر واللجان في نظرة واحدة" />
       {graph === null ? (
         <Empty
-          title="الدماغ غير مفعّل لهذا الجامع."
+          title="خريطة الجامع غير مفعّلة لهذا الجامع."
           action={
             <Link href={`/mosque/${mosqueId}/settings`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline">
               تفعيله من الإعدادات

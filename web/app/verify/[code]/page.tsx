@@ -77,7 +77,7 @@ export default function VerifyCertificatePage({ params }: { params: Promise<{ co
                 data.valid ? "bg-success-soft text-success" : "bg-destructive-soft text-destructive"
               }`}
             >
-              {data.valid ? "✅ شهادة صحيحة وسارية" : "⛔ شهادة مسحوبة"}
+              {data.valid ? "✅ شهادة صحيحة وسارية" : "⛔ شهادة ملغاة"}
             </p>
             <div className="space-y-1 rounded-xl bg-muted p-4 text-foreground">
               <p className="text-xs text-muted-foreground">{data.kindLabel}</p>

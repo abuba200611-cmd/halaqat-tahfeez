@@ -98,7 +98,7 @@ export function ArifSection({
       setMessage({ tone: "error", text: result.text });
       return;
     }
-    setMessage({ tone: "ok", text: `${taskLabel(permission, permission.key)}: ${granted ? "مُنحت لـ" : "سُحبت من "}${arif.name}` });
+    setMessage({ tone: "ok", text: `${taskLabel(permission, permission.key)}: ${granted ? "مُنحت لـ" : "أُلغيت من "}${arif.name}` });
     onChanged();
   }
 
@@ -114,7 +114,7 @@ export function ArifSection({
       }
     }
     setBusy(null);
-    setMessage({ tone: "ok", text: `سُحبت صلاحيات ${arif.name}` });
+    setMessage({ tone: "ok", text: `أُلغيت صلاحيات ${arif.name}` });
     onChanged();
   }
 
@@ -155,9 +155,9 @@ export function ArifSection({
                   className="min-h-11 shrink-0 px-3"
                   disabled={busy !== null}
                   onClick={() => void revoke(a)}
-                  aria-label={`سحب صلاحيات العريف ${a.name}`}
+                  aria-label={`إلغاء كل صلاحيات العريف ${a.name}`}
                 >
-                  {busy === a.studentId ? "…" : "سحب الكل"}
+                  {busy === a.studentId ? "…" : "إلغاء كل صلاحياته"}
                 </Button>
                 <ul className="w-full space-y-1 pb-1.5">
                   {studentPermissions.map((p) => {
@@ -186,7 +186,7 @@ export function ArifSection({
         <div className="mt-3 border-t border-border pt-3">
           {full ? (
             <p role="status" className="text-sm text-muted-foreground">
-              وصلت الحلقة للحد الأقصى من العرفاء. اسحب صلاحية عريف لتضيف غيره.
+              وصلت الحلقة للحد الأقصى من العرفاء. ألغِ صلاحيات عريف لتضيف غيره.
             </p>
           ) : !picking ? (
             <Button

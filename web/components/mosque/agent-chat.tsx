@@ -162,7 +162,7 @@ export function AgentChatPanel({ mosqueId }: { mosqueId: number }) {
                   <p className="mb-2 text-xs text-muted-foreground">{proposal.summary}</p>
                   <div className="flex gap-2">
                     <Button onClick={() => decide(proposal.id, "execute")} disabled={busy}>
-                      نفّذ
+                      نفّذ الاقتراح
                     </Button>
                     <Button variant="ghost" onClick={() => decide(proposal.id, "cancel")} disabled={busy}>
                       إلغاء

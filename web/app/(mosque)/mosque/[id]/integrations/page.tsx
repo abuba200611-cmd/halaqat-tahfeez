@@ -34,9 +34,9 @@ type Overview = {
 };
 
 const EXPORTS = [
-  { kind: "students", label: "تصدير الطلاب" },
-  { kind: "attendance", label: "تصدير الحضور" },
-  { kind: "progress", label: "تصدير التقدّم" },
+  { kind: "students", label: "تنزيل الطلاب" },
+  { kind: "attendance", label: "تنزيل الحضور" },
+  { kind: "progress", label: "تنزيل التقدّم" },
 ];
 
 export default function MosqueIntegrationsPage() {
@@ -47,7 +47,7 @@ export default function MosqueIntegrationsPage() {
 
   return (
     <MosquePage mosqueId={mosqueId} activeHref={`/mosque/${mosqueId}/integrations`} title="ربط الأنظمة">
-      <PageHeader title="ربط الأنظمة" subtitle="مفاتيح قراءة فقط وويب هوكس وتصدير CSV." />
+      <PageHeader title="ربط الأنظمة" subtitle="ربط بيانات الجامع بنظام آخر، وتنزيلها في ملف Excel." />
       {!data && <ApiState loading={loading} status={status} mosqueId={mosqueId} featureName="التكاملات وواجهة البرمجة" />}
       {data && (
         <div className="space-y-5">
@@ -59,7 +59,7 @@ export default function MosqueIntegrationsPage() {
             <WebhooksCard base={base} data={data} onChanged={reload} />
           </div>
           <section aria-labelledby="int-export">
-            <SectionTitle id="int-export">تصدير CSV</SectionTitle>
+            <SectionTitle id="int-export">تنزيل البيانات (ملف Excel)</SectionTitle>
             <Card className="flex flex-wrap gap-2 p-4">
               {EXPORTS.map((e) => (
                 <a
@@ -116,7 +116,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
   }
 
   async function revoke(key: Key) {
-    if (!window.confirm(`سحب المفتاح «${key.name}»؟ سيتوقف فوراً ولا يمكن التراجع.`)) return;
+    if (!window.confirm(`إلغاء المفتاح «${key.name}»؟ سيتوقف فوراً ولا يمكن التراجع.`)) return;
     const res = await callApi(`${base}/keys/${key.id}`, "DELETE");
     if (!res.ok) setError(res.error);
     else onChanged();
@@ -126,7 +126,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
 
   return (
     <section aria-labelledby="int-keys">
-    <SectionTitle id="int-keys">مفاتيح API</SectionTitle>
+    <SectionTitle id="int-keys">مفاتيح ربط الأنظمة (API)</SectionTitle>
     <Card className="space-y-3 p-4">
       <form onSubmit={create} className="space-y-3">
         <label className="block text-sm">
@@ -155,7 +155,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
         </fieldset>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={busy || picked.length === 0}>
-          {busy ? "لحظة…" : "إنشاء مفتاح"}
+          {busy ? "لحظة…" : "إنشاء مفتاح ربط"}
         </Button>
       </form>
 
@@ -170,7 +170,7 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
               نسخ
             </Button>
             <Button type="button" variant="ghost" onClick={() => setShown(null)}>
-              تم، إخفاء
+              نسخته، أخفِه الآن
             </Button>
           </div>
         </div>
@@ -190,14 +190,14 @@ function KeysCard({ base, data, onChanged }: { base: string; data: Overview; onC
                 </span>
               </span>
               {key.revokedAt ? (
-                <Badge tone="error">مسحوب</Badge>
+                <Badge tone="error">ملغى</Badge>
               ) : (
                 <button
                   type="button"
                   onClick={() => revoke(key)}
                   className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-destructive hover:bg-muted"
                 >
-                  سحب
+                  إلغاء المفتاح
                 </button>
               )}
             </li>
@@ -240,7 +240,7 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
   }
 
   async function remove(ep: Endpoint) {
-    if (!window.confirm("حذف هذه النقطة وكل سجل تسليمها؟")) return;
+    if (!window.confirm("حذف هذا الرابط وكل سجله؟")) return;
     const res = await callApi(`${base}/webhooks/${ep.id}`, "DELETE");
     if (!res.ok) setError(res.error);
     else onChanged();
@@ -257,7 +257,7 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
 
   return (
     <section aria-labelledby="int-webhooks">
-    <SectionTitle id="int-webhooks">ويب هوكس</SectionTitle>
+    <SectionTitle id="int-webhooks">إرسال الأحداث لنظام آخر (Webhooks)</SectionTitle>
     <Card className="space-y-3 p-4">
       <p className="text-[13px] text-muted-foreground">
         رابط https عام فقط. كل طلب يحمل توقيع <span dir="ltr">X-Salam-Signature</span> للتحقق منه (راجع docs/API.md).
@@ -296,7 +296,7 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
           </div>
         </fieldset>
         <Button type="submit" disabled={busy}>
-          {busy ? "لحظة…" : "إضافة نقطة"}
+          {busy ? "لحظة…" : "إضافة الرابط"}
         </Button>
       </form>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -309,13 +309,13 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
             {secret}
           </code>
           <Button type="button" variant="ghost" onClick={() => setSecret(null)}>
-            تم، إخفاء
+            نسخته، أخفِه الآن
           </Button>
         </div>
       )}
 
       {data.endpoints.length === 0 ? (
-        <Empty title="لا نقاط بعد." />
+        <Empty title="لا روابط بعد." />
       ) : (
         <ul className="divide-y divide-border">
           {data.endpoints.map((ep) => (
@@ -331,9 +331,9 @@ function WebhooksCard({ base, data, onChanged }: { base: string; data: Overview;
               </p>
               <div className="flex flex-wrap gap-1">
                 {[
-                  { label: "اختبار", fn: () => test(ep) },
-                  { label: ep.active ? "إيقاف" : "تفعيل", fn: () => toggle(ep) },
-                  { label: "حذف", fn: () => remove(ep) },
+                  { label: "إرسال تجربة", fn: () => test(ep) },
+                  { label: ep.active ? "إيقاف الإرسال" : "تفعيل الإرسال", fn: () => toggle(ep) },
+                  { label: "حذف الرابط", fn: () => remove(ep) },
                 ].map((a) => (
                   <button
                     key={a.label}

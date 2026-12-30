@@ -62,7 +62,7 @@ export function mosqueNavItems(opts: {
   if (features.brain) {
     items.push({
       href: `/mosque/${mosqueId}/brain`,
-      label: "الدماغ",
+      label: "خريطة الجامع",
       icon: <BrainIcon />,
       active: activeHref === `/mosque/${mosqueId}/brain`,
     });

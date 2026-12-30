@@ -445,7 +445,7 @@ function PendingRow({
                 ))}
               </select>
               <Button onClick={assign} disabled={busy || !halaqahId}>
-                {busy ? "لحظة…" : "توزيع"}
+                {busy ? "لحظة…" : "إضافته للحلقة"}
               </Button>
             </div>
           )}
@@ -528,7 +528,7 @@ function MosqueAdminAccountCard({ mosqueId }: { mosqueId: number }) {
           className={inputClass}
         />
         <Button type="submit" disabled={busy} className="min-h-12">
-          {busy ? "لحظة…" : existing ? "استبدال" : "إنشاء"}
+          {busy ? "لحظة…" : existing ? "تغيير حساب المدير" : "إنشاء حساب المدير"}
         </Button>
       </form>
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Empty } from "@/components/mosque/ui";
 import { StudentUnlinkDialog, UNLINK_KIND_LABELS } from "@/components/student-unlink-dialog";
+import { STUDENT_ACTIONS, StudentActionsHelp } from "@/components/student-actions-help";
 import { loginSourceLabel, parseLoginSource, type LoginSourceValue } from "@/lib/login-source-label";
 import { PageHeader } from "@/components/mosque/page-header";
 import { SectionTitle, StatCard } from "@/components/ds";
@@ -186,6 +187,8 @@ export default function HalaqahDetailPage() {
           ) : logins.length === 0 ? (
             <Empty title="لا طلاب لهم حسابات دخول في هذه الحلقة." />
           ) : (
+            <div className="space-y-3">
+            <StudentActionsHelp actions={["unlink"]} />
             <Card>
               <ul className="divide-y divide-border">
                 {logins.map((entry) => {
@@ -202,13 +205,14 @@ export default function HalaqahDetailPage() {
                         </div>
                       </div>
                       <Button variant="ghost" onClick={() => setUnlinkFor(entry)}>
-                        فكّ الدخول
+                        {STUDENT_ACTIONS.unlink.label}
                       </Button>
                     </li>
                   );
                 })}
               </ul>
             </Card>
+            </div>
           )}
         </section>
       </div>
@@ -221,7 +225,7 @@ export default function HalaqahDetailPage() {
           onClose={() => setUnlinkFor(null)}
           onDone={() => {
             setUnlinkFor(null);
-            setNotice("فُكّ دخول الطالب");
+            setNotice("تم إلغاء دخول الطالب");
             loadLogins();
           }}
         />

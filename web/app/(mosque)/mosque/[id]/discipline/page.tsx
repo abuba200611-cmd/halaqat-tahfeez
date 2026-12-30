@@ -46,7 +46,7 @@ function DisciplinePanel({ mosqueId }: { mosqueId: number }) {
           href={`/mosque/${mosqueId}/discipline/settings`}
           className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
         >
-          إعدادات السُلّم
+          إعدادات الإنذارات
         </Link>
         <Link
           href={`/mosque/${mosqueId}/discipline/sheets`}
@@ -134,7 +134,7 @@ function EventRow({ mosqueId, event, onAck }: { mosqueId: number; event: Discipl
         <Badge tone={pending ? "warn" : "neutral"}>{eventLabel(event.kind, event.level)}</Badge>
         {event.kind === "dismissal" && <Badge tone="error">مفصول</Badge>}
         {event.acknowledgedAt ? (
-          <Badge tone="good">مُستلم</Badge>
+          <Badge tone="good">تم الاطلاع</Badge>
         ) : (
           <Button
             variant="ghost"
@@ -146,7 +146,7 @@ function EventRow({ mosqueId, event, onAck }: { mosqueId: number; event: Discipl
               onAck();
             }}
           >
-            إقرار
+            اطّلعت عليه
           </Button>
         )}
       </div>
@@ -239,7 +239,7 @@ function DismissalForm({ mosqueId, onDone }: { mosqueId: number; onDone: () => v
         />
       </div>
       <Button onClick={submit} disabled={busy || !halaqahId || !studentId || note.trim().length < 10}>
-        {busy ? "جارٍ التنفيذ…" : "تنفيذ الفصل"}
+        {busy ? "جارٍ التنفيذ…" : "فصل الطالب نهائياً"}
       </Button>
     </Card>
     </section>
