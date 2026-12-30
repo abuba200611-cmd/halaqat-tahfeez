@@ -39,6 +39,7 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "POST /api/students": perm("students.manage"),
   "PUT /api/students": perm("students.manage"),
   "DELETE /api/students": sup("students.delete"),
+  "PATCH /api/students/name": sup("students.rename"),
   "GET /api/students/deleted": open,
   "POST /api/students/deleted": perm("students.manage"),
   "GET /api/teacher/import": perm("students.import", "student_import"),

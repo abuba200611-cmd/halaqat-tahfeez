@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { EmptyState, SectionTitle, Skeleton, StatCard, SurfaceCard } from "@/components/ds";
 import { resetStore } from "@/lib/store";
 import { ParentInviteLink } from "@/components/parent-invite-link";
+import { StudentRenameForm } from "@/components/student-rename-form";
 import { ParentAccountDialog, type ParentEntry } from "@/components/accounts/parent-account-dialog";
 import { WardListItem } from "@/components/ward-list";
 import { FeatureGate } from "@/components/features/feature-gate";
@@ -47,6 +48,7 @@ export default function TeacherStudentPage() {
   // 009 (US9): أولياء هذا الطالب (للمشرف) ونافذة حساب ولي الأمر
   const [studentParents, setStudentParents] = useState<ParentEntry[]>([]);
   const [parentAccountOpen, setParentAccountOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
 
   const loadParents = useCallback(() => {
     fetch("/api/students/parents")
@@ -146,6 +148,11 @@ export default function TeacherStudentPage() {
             <h1 className="font-display text-[28px] font-bold leading-[1.15] sm:text-[34px]">{student.name}</h1>
             <p className="mt-1 text-[13px] text-muted-foreground">{student.group}</p>
           </div>
+          {isSupervisor && !renaming && (
+            <Button variant="ghost" onClick={() => setRenaming(true)} className="no-print min-h-11 px-4">
+              تعديل الاسم
+            </Button>
+          )}
           {/* الابتدائي فقط: افتح شاشة التسجيل على هذا الطالب مباشرة (سيناريو 4) */}
           {teacherRecords && (
             <Link
@@ -157,6 +164,19 @@ export default function TeacherStudentPage() {
           )}
         </SurfaceCard>
       </header>
+
+      {renaming && (
+        <StudentRenameForm
+          studentId={student.id}
+          currentName={student.name}
+          onClose={() => setRenaming(false)}
+          onSaved={(name) => {
+            setDetail({ ...detail, student: { ...student, name } });
+            resetStore();
+            setRenaming(false);
+          }}
+        />
+      )}
 
       <section aria-labelledby="student-stats-title">
         <SectionTitle id="student-stats-title">ملخّص الحفظ</SectionTitle>

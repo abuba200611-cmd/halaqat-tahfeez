@@ -697,7 +697,8 @@ export type TxQueryClient = {
   query: (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
 };
 
-/** إدخال/تحديث طالب (يرجع true إن كان إدخالاً جديداً) — الإدخال ينشئ معه هويته الموحّدة (M5) بنفس الترانزاكشن،
+/** إدخال/تحديث طالب — تحديث الموجود لا يمسّ اسمه: الاسم يغيّره المشرف وحده عبر renameStudent، فلا تُرجعه
+ * صفحة قديمة مفتوحة عند معلّم آخر (يرجع true إن كان إدخالاً جديداً) — الإدخال ينشئ معه هويته الموحّدة (M5) بنفس الترانزاكشن،
  * بنفس قاعدة backfill الترحيل: طالب بلا اسم مستخدم يُنشأ له مقبض اصطناعي. */
 export async function upsertStudent(
   teacherId: number,
@@ -720,7 +721,6 @@ export async function upsertStudent(
       `INSERT INTO students (id, teacher_id, name, group_name, ranges, mastery, active, rating, sort_order, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
        ON CONFLICT (teacher_id, id) DO UPDATE SET
-         name = excluded.name,
          group_name = excluded.group_name,
          ranges = excluded.ranges,
          mastery = excluded.mastery,
@@ -754,6 +754,16 @@ export async function upsertStudent(
   } finally {
     if (!outer) (client as { release: () => void }).release();
   }
+}
+
+/** يغيّر اسم طالب موجود في الحلقة المحدَّدة — false إن لم يوجد فيها (أو كان محذوفاً) */
+export async function renameStudent(halaqahId: number, studentId: string, name: string): Promise<boolean> {
+  const rows = await db().sql`
+    UPDATE students SET name = ${name}
+    WHERE teacher_id = ${halaqahId} AND id = ${studentId} AND deleted_at IS NULL
+    RETURNING id
+  `;
+  return rows.length > 0;
 }
 
 /** يحدّث تقييم النجوم فقط دون المساس بباقي بيانات الطالب */

@@ -29,6 +29,7 @@ export const SUPERVISOR_ACTIONS = [
   { key: "accounts.parent_create", labelAr: "إنشاء حساب ولي أمر وإعادة إصداره", legacySupervisorOnly: false },
   { key: "accounts.parent_link", labelAr: "ربط ولي أمر بطالب", legacySupervisorOnly: false },
   { key: "accounts.parent_unlink", labelAr: "إلغاء ربط ولي الأمر", legacySupervisorOnly: true },
+  { key: "students.rename", labelAr: "تعديل اسم الطالب", legacySupervisorOnly: true },
   { key: "students.delete", labelAr: "حذف طالب", legacySupervisorOnly: true },
   { key: "students.clear", labelAr: "مسح قائمة الطلاب", legacySupervisorOnly: true },
   { key: "wards.personal_review", labelAr: "اعتماد الأوراد الشخصية للمعلّمين", legacySupervisorOnly: false },

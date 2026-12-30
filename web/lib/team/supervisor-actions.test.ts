@@ -64,6 +64,7 @@ describe("إجراءات المشرف فقط", () => {
       "accounts.student_unlink",
       "accounts.student_link_code",
       "accounts.parent_unlink",
+      "students.rename",
       "students.delete",
       "students.clear",
       "halaqah.settings",
