@@ -107,7 +107,7 @@ function SettingsForm({
           والتقييمات السابقة تحتفظ بتقديرها وقت التقييم.
         </p>
         <Button variant="ghost" onClick={() => edit(DEFAULT_ERROR_GRADING_CONFIG)}>
-          الافتراضيات
+          إرجاع الإعدادات الأصلية
         </Button>
       </Card>
 
@@ -186,7 +186,7 @@ function SettingsForm({
           ))}
         </ul>
         <Button variant="ghost" onClick={addType} disabled={config.errorTypes.length >= ERROR_TYPES_MAX}>
-          + نوع خطأ
+          + إضافة نوع خطأ
         </Button>
         </Card>
       </section>
@@ -248,7 +248,7 @@ function SettingsForm({
           })}
         </ul>
         <Button variant="ghost" onClick={addBand} disabled={config.bands.length >= ERROR_BANDS_MAX}>
-          + تقدير
+          + إضافة تقدير
         </Button>
         </Card>
       </section>

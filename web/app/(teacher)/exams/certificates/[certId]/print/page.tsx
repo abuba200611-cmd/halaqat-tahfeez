@@ -70,7 +70,7 @@ export default function HalaqahCertificatePrintPage() {
 
       {certificate.revokedAt && (
         <p role="alert" className="no-print w-full max-w-[210mm] rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-ink">
-          هذه الشهادة مسحوبة — طباعتها لا تعيدها صالحة، وصفحة التحقق تظهر مسحوبة.
+          هذه الشهادة ملغاة: طباعتها لا تجعلها صالحة، وصفحة التحقق تظهرها ملغاة.
         </p>
       )}
 

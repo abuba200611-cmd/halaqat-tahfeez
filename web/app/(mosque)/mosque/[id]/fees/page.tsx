@@ -127,7 +127,7 @@ export default function MosqueFeesPage() {
                     href={`${base}/export${qs ? `?${qs}` : ""}`}
                     className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold hover:bg-muted"
                   >
-                    تصدير CSV
+                    تنزيل ملف Excel
                   </a>
                 </div>
               </Card>
@@ -235,7 +235,7 @@ function PlansCard({ base, plans, onChanged }: { base: string; plans: Plan[]; on
                   onClick={() => toggle(plan)}
                   className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-xs text-accent-ink hover:bg-muted"
                 >
-                  {plan.active ? "تعطيل" : "تفعيل"}
+                  {plan.active ? "إيقاف الخطة" : "تفعيل الخطة"}
                 </button>
               </span>
             </li>
@@ -299,10 +299,10 @@ function GenerateCard({
 
   return (
     <section aria-labelledby="fees-generate">
-    <SectionTitle id="fees-generate">توليد مستحقات فترة</SectionTitle>
+    <SectionTitle id="fees-generate">إنشاء رسوم فترة</SectionTitle>
     <Card className="space-y-3 p-4">
       <p className="text-[13px] text-muted-foreground">
-        يُنشئ مستحقاً لكل طالب فعّال بالحلقات المختارة. إعادة التوليد لنفس الفترة آمنة ولا تكرّر شيئاً.
+        يُنشئ مستحقاً لكل طالب فعّال بالحلقات المختارة. لو كرّرتها لنفس الفترة فلن تتكرر الرسوم.
       </p>
       <form onSubmit={generate} className="space-y-3">
         <div className="grid gap-3">
@@ -361,7 +361,7 @@ function GenerateCard({
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {message && <p role="status" className="text-sm text-success">{message}</p>}
         <Button type="submit" disabled={busy || picked.length === 0 || !planId}>
-          {busy ? "لحظة…" : "توليد المستحقات"}
+          {busy ? "لحظة…" : "إنشاء رسوم الفترة"}
         </Button>
       </form>
     </Card>
@@ -520,7 +520,7 @@ function FeeDetail({
 
       {canWaive(fee.status) && (
         <Button variant="danger" type="button" disabled={busy} onClick={waive}>
-          إعفاء
+          إعفاء الطالب من هذه الرسوم
         </Button>
       )}
       {fee.status === "waived" && <p className="text-sm text-muted-foreground">معفى — لا يقبل دفعات.</p>}

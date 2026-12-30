@@ -332,7 +332,7 @@ function SettingsCard({ mosqueId, initial, onSaved }: { mosqueId: number; initia
     <div className="flex items-center justify-between gap-2">
       <SectionTitle id="te-settings">إعدادات التقييم والحوافز</SectionTitle>
       <Button variant="ghost" type="button" className="mb-2.5" onClick={() => setConfig(DEFAULT_TEACHER_EVAL_CONFIG)}>
-        الافتراضيات
+        إرجاع الإعدادات الأصلية
       </Button>
     </div>
     <Card className="space-y-4 p-4">

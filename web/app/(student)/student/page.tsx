@@ -117,7 +117,7 @@ function BuddyRequestsCard() {
               onClick={() => respond(r.wardLogId, "confirm")}
               className="min-h-11 flex-1"
             >
-              تأكيد
+              نعم، راجعنا معاً
             </Button>
             <Button
               variant="ghost"
@@ -125,7 +125,7 @@ function BuddyRequestsCard() {
               onClick={() => respond(r.wardLogId, "decline")}
               className="min-h-11 flex-1"
             >
-              تجاهل
+              لا، ما راجعنا
             </Button>
           </div>
         </SurfaceCard>

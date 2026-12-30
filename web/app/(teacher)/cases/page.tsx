@@ -160,7 +160,7 @@ export default function CasesPage() {
                         disabled={opening === s.studentId}
                         className="min-h-11 rounded-xl px-4"
                       >
-                        {opening === s.studentId ? "جارٍ الفتح…" : "فتح حالة"}
+                        {opening === s.studentId ? "جارٍ الفتح…" : "بدء متابعة الطالب"}
                       </Button>
                     </li>
                   ))}

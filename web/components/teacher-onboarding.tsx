@@ -253,7 +253,7 @@ export function ReopenOnboardingButton() {
         router.push("/");
       }}
     >
-      أعد فتح البداية
+      عرض خطوات البداية من جديد
     </Button>
   );
 }

@@ -26,6 +26,7 @@ import {
   type ReviewTrackConfig,
 } from "@/lib/review-track-config";
 import type { AyahRange, PageRange, ReviewTrack, WardLog, WardStatus } from "@/lib/types";
+import { ButtonsHelp, type ButtonHelp } from "@/components/buttons-help";
 import { refreshNewWardBadge } from "@/components/new-ward-badge";
 
 const STATUS_LABEL: Record<WardStatus, string> = {
@@ -33,6 +34,16 @@ const STATUS_LABEL: Record<WardStatus, string> = {
   seen: "مطّلع عليه",
   approved: "معتمد",
   needs_revision: "يحتاج إعادة",
+};
+
+const WARD_ACTIONS_HELP: ButtonHelp[] = [
+  { label: "اعتماد الورد", help: "الورد صحيح: يُحسب للطالب." },
+  { label: "اطّلعت عليه فقط", help: "قرأته ولم تقرر بعد: يخرج من «الجديدة»، وتقدر تعتمده لاحقاً." },
+  { label: "اطلب إعادته من الطالب", help: "الورد يحتاج إعادة: اكتب السبب، فيصل للطالب ليسجّله من جديد." },
+];
+const OFFICER_CHECK_HELP: ButtonHelp = {
+  label: "تمت مراجعته",
+  help: "للورد الذي سجّله مسؤول الأوراد: تأكيد أنك راجعته بعده.",
 };
 
 /** زميل المراجعة (STEP 56) — تسمية حالة التأكيد */
@@ -421,6 +432,11 @@ export default function InboxPage() {
       ) : (
         <section aria-labelledby="inbox-list-title">
           <SectionTitle id="inbox-list-title">{filter === "officer" ? "سجّلها مسؤول الأوراد" : onlyNew ? "الأوراد الجديدة" : "كل الأوراد"}</SectionTitle>
+          <div className="mb-3">
+            <ButtonsHelp
+              items={Object.keys(officerWards).length > 0 ? [...WARD_ACTIONS_HELP, OFFICER_CHECK_HELP] : WARD_ACTIONS_HELP}
+            />
+          </div>
           <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
             {shown.map((ward) => (
               <li key={ward.id}>
@@ -479,11 +495,11 @@ export default function InboxPage() {
                     <div className="space-y-2">
                       <div className="flex flex-wrap gap-2">
                         <Button onClick={() => setStatus(ward.id, "approved")} className={ACTION_BTN}>
-                          اعتماد
+                          اعتماد الورد
                         </Button>
                         {ward.status === "new" && (
                           <Button variant="ghost" onClick={() => setStatus(ward.id, "seen")} className={ACTION_BTN}>
-                            اطّلعت
+                            اطّلعت عليه فقط
                           </Button>
                         )}
                         <Button
@@ -493,13 +509,13 @@ export default function InboxPage() {
                           }
                           className={ACTION_BTN}
                         >
-                          طلب إعادة
+                          اطلب إعادته من الطالب
                         </Button>
                       </div>
 
                       {reviewTrackConfig.enabled && (ward.reviewSegments?.length ?? 0) > 0 && !trackDrafts[ward.id] && (
                         <Button variant="ghost" onClick={() => openTrackDraft(ward)} className={ACTION_BTN}>
-                          تصنيف المراجعة ({trackLabels.sabqi}/{trackLabels.manzil})
+                          تحديد نوع المراجعة ({trackLabels.sabqi} أو {trackLabels.manzil})
                         </Button>
                       )}
 
@@ -563,7 +579,7 @@ export default function InboxPage() {
                     <div className="flex flex-wrap gap-2">
                       {awaitsCheck(ward) && (
                         <Button onClick={() => void markChecked(ward.id)} className={ACTION_BTN}>
-                          راجعته
+                          تمت مراجعته
                         </Button>
                       )}
                       <Button
@@ -573,7 +589,7 @@ export default function InboxPage() {
                         }
                         className={ACTION_BTN}
                       >
-                        طلب إعادة
+                        اطلب إعادته من الطالب
                       </Button>
                     </div>
                   )}
@@ -604,7 +620,7 @@ export default function InboxPage() {
                             className={ACTION_BTN}
                             disabled={revisionBusy || !revisionNote.trim()}
                           >
-                            {revisionBusy ? "يُرسل…" : "إرسال طلب الإعادة"}
+                            {revisionBusy ? "يُرسل…" : "إرسال الطلب للطالب"}
                           </Button>
                         </div>
                       </div>

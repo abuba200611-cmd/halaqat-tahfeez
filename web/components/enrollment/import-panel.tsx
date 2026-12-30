@@ -99,7 +99,7 @@ export function ImportPanel({ endpoint, templateUrl, showHalaqah }: { endpoint: 
             {file ? file.name : "لم يُختر ملف"}
           </span>
           <Button onClick={() => send("preview")} disabled={!file || busy}>
-            {busy && !preview ? "جارٍ الفحص…" : "معاينة"}
+            {busy && !preview ? "جارٍ الفحص…" : "عرض الأسماء قبل الإضافة"}
           </Button>
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}

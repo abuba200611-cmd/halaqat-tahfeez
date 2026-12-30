@@ -166,7 +166,7 @@ function ScheduleCard({ mosqueId, onScheduled }: { mosqueId: number; onScheduled
           />
         </label>
         <Button type="submit" disabled={busy}>
-          {busy ? "لحظة…" : "جدولة"}
+          {busy ? "لحظة…" : "تحديد موعد الزيارة"}
         </Button>
       </form>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -213,7 +213,7 @@ function CriteriaCard({
     <div className="flex items-center justify-between gap-2">
       <SectionTitle id="visits-criteria">معايير التقييم</SectionTitle>
       <Button variant="ghost" type="button" className="mb-2.5" onClick={() => setCriteria(DEFAULT_VISIT_CRITERIA)}>
-        الافتراضيات
+        إرجاع الإعدادات الأصلية
       </Button>
     </div>
     <Card className="space-y-3 p-4">

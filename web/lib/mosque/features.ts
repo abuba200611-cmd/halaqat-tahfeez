@@ -63,7 +63,7 @@ const ENTRIES: readonly FeatureEntry[] = [
   },
   {
     key: "brain",
-    nameAr: "الدماغ",
+    nameAr: "خريطة الجامع",
     descriptionAr: "خريطة شبكية حية تُبنى تلقائياً من بيانات الجامع: حلقات ومعلّمون وطلاب وتسجيل.",
     defaultEnabled: true,
     status: "ready",
@@ -101,7 +101,7 @@ const ENTRIES: readonly FeatureEntry[] = [
   {
     key: "badges",
     nameAr: "الأوسمة",
-    descriptionAr: "أوسمة إنجاز وتحفيز تمنحها للطلاب والأسر والأعضاء، وتظهر بخرائط الدماغ.",
+    descriptionAr: "أوسمة إنجاز وتحفيز تمنحها للطلاب والأسر والأعضاء، وتظهر في خريطة الجامع.",
     defaultEnabled: false,
     status: "ready",
     standalone: { status: "soon", adapted: false },

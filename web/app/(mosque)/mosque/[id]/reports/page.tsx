@@ -346,7 +346,7 @@ function TableCard({
       <div className="flex items-center justify-between gap-2">
         <SectionTitle id={titleId}>{title}</SectionTitle>
         <Button variant="ghost" className="mb-2.5 !min-h-11 !px-3 text-xs print:hidden" onClick={() => exportCsv(filename, headers, tableRows())}>
-          تصدير CSV
+          تنزيل ملف Excel
         </Button>
       </div>
       <Card className="p-4">

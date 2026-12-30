@@ -167,12 +167,12 @@ export default function MosqueSheetsPage() {
                         <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
                         {row.status === "submitted" && (
                           <Button disabled={busyKey === row.halaqahId} onClick={() => setSheet(row, "review")}>
-                            اعتماد المراجعة
+                            اعتماد الكشف
                           </Button>
                         )}
                         {row.status !== "draft" && (
                           <Button variant="ghost" disabled={busyKey === row.halaqahId} onClick={() => setSheet(row, "reopen")}>
-                            فتح للتعديل
+                            إرجاعه للمعلّم ليعدّله
                           </Button>
                         )}
                       </div>

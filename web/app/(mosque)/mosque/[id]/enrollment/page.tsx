@@ -75,7 +75,7 @@ export default function EnrollmentPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[15px] font-semibold">الحلقات والسعة</h2>
               <Button variant="ghost" onClick={runPending}>
-                وزّع المعلّقين الآن
+                توزيع المنتظرين على الحلقات الآن
               </Button>
             </div>
             {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
@@ -345,10 +345,10 @@ function WaitRow({
         {error && <div className="text-xs text-destructive">{error}</div>}
       </div>
       <div className="flex items-center gap-1">
-        <Button variant="ghost" onClick={() => onMove(item.id, "up")} disabled={isFirst} aria-label="تقديم">
+        <Button variant="ghost" onClick={() => onMove(item.id, "up")} disabled={isFirst} aria-label="تقديمه في الانتظار">
           ↑
         </Button>
-        <Button variant="ghost" onClick={() => onMove(item.id, "down")} disabled={isLast} aria-label="تأخير">
+        <Button variant="ghost" onClick={() => onMove(item.id, "down")} disabled={isLast} aria-label="تأخيره في الانتظار">
           ↓
         </Button>
       </div>
@@ -363,12 +363,12 @@ function WaitRow({
             ))}
           </select>
           <Button onClick={assign} disabled={busy}>
-            {busy ? "…" : "وزّع"}
+            {busy ? "…" : "إضافته للحلقة"}
           </Button>
         </div>
       )}
       <Button variant="danger" onClick={() => onRemove(item)}>
-        إزالة
+        إزالة من الانتظار
       </Button>
     </div>
   );

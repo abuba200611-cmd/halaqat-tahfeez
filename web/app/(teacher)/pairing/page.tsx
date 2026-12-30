@@ -93,11 +93,11 @@ function ClassicPairing() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-[34px] font-bold leading-[1.4] pb-[0.3em]">من يسمّع مع من</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">ولّد أزواج التسميع حسب تقاطع المقرر وتقارب الإتقان.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">يقترح النظام مع من يسمّع كل طالب، حسب المقرر المشترك وتقارب الإتقان.</p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
           <Button onClick={run} className="min-h-11 px-4">
-            توليد أزواج التسميع
+            رتّب الطلاب للتسميع
           </Button>
           {result && (
             <Button variant="ghost" onClick={() => window.print()} className="min-h-11 px-4">
@@ -143,7 +143,7 @@ function ClassicPairing() {
       </section>
 
       {!result ? (
-        <EmptyState title={`جاهز — ${active.length} طالباً نشطاً. اضغط «توليد أزواج التسميع».`} />
+        <EmptyState title={`جاهز — ${active.length} طالباً نشطاً. اضغط «رتّب الطلاب للتسميع».`} />
       ) : (
         <>
           <section aria-labelledby="pairing-summary-title">
@@ -449,7 +449,7 @@ function TodayPairing() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button className="min-h-12 px-4" onClick={reroll}>
-            أعد الترتيب
+            اقتراح ترتيب آخر
           </Button>
           <Button
             variant="ghost"

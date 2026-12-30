@@ -112,7 +112,7 @@ export default function SchedulePage() {
       setView({ schedule: toSavedSchedule(generated), source: "generated" });
     } catch (err) {
       setView(null);
-      setError(err instanceof Error ? err.message : "تعذّر توليد الجدول");
+      setError(err instanceof Error ? err.message : "تعذّر إنشاء الجدول");
     }
   }
 
@@ -189,7 +189,7 @@ export default function SchedulePage() {
         <div className="no-print flex flex-wrap gap-2">
           {view?.source === "generated" && (
             <Button variant="ghost" onClick={save} disabled={saving} className={ACTION}>
-              {saving ? "يُحفظ…" : "اعتماد وحفظ"}
+              {saving ? "يُحفظ…" : "حفظ الجدول واعتماده"}
             </Button>
           )}
           {schedule && (
@@ -198,7 +198,7 @@ export default function SchedulePage() {
             </Button>
           )}
           <Button onClick={run} className={ACTION}>
-            توليد الجدول
+            إنشاء جدول الشهر
           </Button>
         </div>
       </header>
@@ -287,7 +287,7 @@ export default function SchedulePage() {
                     </div>
                     <div className="flex gap-1">
                       <button onClick={() => openSaved(row.id)} className={`${ROW_ACTION} text-accent-ink`}>
-                        فتح
+                        عرض الجدول
                       </button>
                       <button onClick={() => deleteSaved(row.id)} className={`${ROW_ACTION} text-destructive`}>
                         حذف
@@ -322,7 +322,7 @@ export default function SchedulePage() {
       {!schedule ? (
         !error && (
           <EmptyState
-            title={`جاهز — ${active.length} طالباً نشطاً. اختر الشهر وأيام الحلقة، ثم اضغط «توليد الجدول».`}
+            title={`جاهز — ${active.length} طالباً نشطاً. اختر الشهر وأيام الحلقة، ثم اضغط «إنشاء جدول الشهر».`}
           />
         )
       ) : (

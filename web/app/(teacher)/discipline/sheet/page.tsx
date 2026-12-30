@@ -205,12 +205,12 @@ export default function TeacherSheetPage() {
                 طباعة
               </Button>
               <Button variant="ghost" className="min-h-11 rounded-xl px-4" onClick={downloadCsv}>
-                تصدير CSV
+                تنزيل ملف Excel
               </Button>
               {sheet.status !== "reviewed" && (
                 <>
                   <Button className="min-h-11 rounded-xl px-5" onClick={() => action("submit")} disabled={busy}>
-                    {sheet.status === "draft" ? "تسليم للإدارة" : "إعادة التسليم"}
+                    {sheet.status === "draft" ? "إرسال الكشف لإدارة الجامع" : "إرساله مرة أخرى"}
                   </Button>
                   {sheet.status === "submitted" && (
                     <Button
@@ -219,7 +219,7 @@ export default function TeacherSheetPage() {
                       onClick={() => action("reopen")}
                       disabled={busy}
                     >
-                      فتح للتعديل
+                      إرجاعه للتعديل
                     </Button>
                   )}
                 </>

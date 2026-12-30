@@ -140,7 +140,7 @@ export function PersonalWardsFollow() {
                 {ward.status === "new" && revising !== ward.id && (
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Button variant="primary" disabled={busyId === ward.id} onClick={() => decide(ward.id, "approved")} className="min-h-11 px-4">
-                      {busyId === ward.id ? "…" : "اعتماد"}
+                      {busyId === ward.id ? "…" : "اعتماد الورد"}
                     </Button>
                     <Button
                       variant="ghost"
@@ -152,7 +152,7 @@ export function PersonalWardsFollow() {
                       }}
                       className="min-h-11 px-4"
                     >
-                      طلب إعادة
+                      اطلب إعادته
                     </Button>
                   </div>
                 )}

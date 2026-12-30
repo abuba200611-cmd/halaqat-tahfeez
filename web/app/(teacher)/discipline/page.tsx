@@ -121,7 +121,7 @@ export default function TeacherDisciplinePage() {
         <SectionTitle id="discipline-summary-title">ملخّص الانضباط</SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="حدثاً" value={data.events.length} />
-          <StatCard label="بانتظار الإقرار" value={<span className="text-accent-ink">{unacked}</span>} />
+          <StatCard label="بانتظار اطّلاعك" value={<span className="text-accent-ink">{unacked}</span>} />
           <StatCard label="إيقاف سارٍ" value={<span className="text-destructive">{data.suspensions.length}</span>} />
           <StatCard
             label="حدّا الإنذار (تتالي/فصل)"
@@ -351,7 +351,7 @@ function EventItem({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {event.acknowledgedAt ? (
-          <span className="tabular text-xs font-semibold text-success">مُستلم {formatDate(event.acknowledgedAt)}</span>
+          <span className="tabular text-xs font-semibold text-success">تم الاطلاع {formatDate(event.acknowledgedAt)}</span>
         ) : (
           <Button
             variant="ghost"
@@ -363,7 +363,7 @@ function EventItem({
             }}
             disabled={busy}
           >
-            إقرار بالاستلام
+            اطّلعت على هذا الإجراء
           </Button>
         )}
         {docs.map((doc) => (

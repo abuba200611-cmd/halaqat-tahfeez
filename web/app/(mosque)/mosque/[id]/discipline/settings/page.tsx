@@ -97,7 +97,7 @@ function SettingsForm({
           عتبات سُلّمي الغياب والمخالفات — تُطبَّق على هذا الجامع فقط، والإعداد الغائب يعود للافتراضي.
         </p>
         <Button variant="ghost" onClick={resetDefaults}>
-          الافتراضيات
+          إرجاع الإعدادات الأصلية
         </Button>
       </Card>
 

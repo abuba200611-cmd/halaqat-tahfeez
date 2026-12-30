@@ -10,7 +10,7 @@ import { handleUnlinkExecute, handleUnlinkPreview, type UnlinkScope } from "@/li
 async function scopeOrResponse(): Promise<UnlinkScope | Response> {
   const teacher = await currentTeacher();
   if (!teacher) return unauthorized();
-  const denied = await requireSupervisorAction(teacher, "accounts.student_unlink", "فكّ دخول الطالب متاح لمشرف الحلقة فقط");
+  const denied = await requireSupervisorAction(teacher, "accounts.student_unlink", "إلغاء دخول الطالب متاح لمشرف الحلقة فقط");
   if (denied) return denied;
   return { halaqahId: teacher.halaqahId, mosqueId: null, actor: { kind: "teacher", id: teacher.id } };
 }

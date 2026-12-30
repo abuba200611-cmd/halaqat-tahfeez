@@ -21,7 +21,7 @@ type Preview = {
 export const UNLINK_KIND_LABELS: Record<Kind, string> = {
   password: "اسم مستخدم وكلمة مرور",
   google: "حساب Google",
-  link: "ربط تطبيق تسجيل الطلاب",
+  link: "التطبيق القديم",
 };
 
 const fieldClass =
@@ -107,7 +107,7 @@ export function StudentUnlinkDialog({
     };
   }, [endpoint, studentId, mode, target]);
 
-  // تركيز أولي على «إلغاء»، وEscape يغلق، وإرجاع التركيز عند الإغلاق
+  // تركيز أولي على «رجوع»، وEscape يغلق، وإرجاع التركيز عند الإغلاق
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
@@ -141,12 +141,12 @@ export function StudentUnlinkDialog({
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) {
-        setError(data?.error ?? "تعذّر فكّ الدخول، حاول مرة أخرى");
+        setError(data?.error ?? "تعذّر إلغاء الدخول، حاول مرة أخرى");
         return;
       }
       onDone();
     } catch {
-      setError("تعذّر فكّ الدخول، حاول مرة أخرى");
+      setError("تعذّر إلغاء الدخول، حاول مرة أخرى");
     } finally {
       setBusy(false);
     }
@@ -162,7 +162,7 @@ export function StudentUnlinkDialog({
     >
       <div className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-[20px] border border-border bg-surface p-4 sm:rounded-[20px]">
         <h2 id={titleId} className="font-display text-xl font-bold leading-[1.5]">
-          فكّ دخول <span className="font-naskh">{studentName}</span>
+          إلغاء دخول <span className="font-naskh">{studentName}</span>
         </h2>
 
         {loadError ? (
@@ -190,8 +190,8 @@ export function StudentUnlinkDialog({
                   className="mt-1 h-4 w-4 accent-primary"
                 />
                 <span>
-                  <span className="block text-sm font-semibold">فكّ فقط</span>
-                  <span className="block text-[13px] text-muted-foreground">يرجع السجل بلا دخول.</span>
+                  <span className="block text-sm font-semibold">إلغاء الدخول فقط</span>
+                  <span className="block text-[13px] text-muted-foreground">يخرج الطالب من هذا الاسم، ويبقى الاسم في الحلقة بلا حساب.</span>
                 </span>
               </label>
               <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-3">
@@ -203,9 +203,9 @@ export function StudentUnlinkDialog({
                   className="mt-1 h-4 w-4 accent-primary"
                 />
                 <span>
-                  <span className="block text-sm font-semibold">فكّ ونقل الحساب إلى سجل آخر</span>
+                  <span className="block text-sm font-semibold">نقل الحساب إلى طالب آخر</span>
                   <span className="block text-[13px] text-muted-foreground">
-                    يدخل الطالب بالبيانات نفسها ويجد سجله الصحيح.
+                    إذا دخل باسم غيره بالغلط: يدخل بالبيانات نفسها ويجد اسمه الصحيح.
                   </span>
                 </span>
               </label>
@@ -217,7 +217,7 @@ export function StudentUnlinkDialog({
                   <p className="text-[13px] text-muted-foreground">لا يوجد طالب بلا حساب في هذه الحلقة لنقل الحساب إليه.</p>
                 ) : (
                   <label className="block">
-                    <span className="text-[13px] text-muted-foreground">السجل الذي سينتقل إليه الحساب</span>
+                    <span className="text-[13px] text-muted-foreground">الطالب الذي سينتقل إليه الحساب</span>
                     <select
                       value={target}
                       onChange={(e) => {
@@ -262,8 +262,8 @@ export function StudentUnlinkDialog({
 
             <p className="rounded-xl bg-muted p-3 text-[13px] leading-6 text-foreground">
               {mode === "move"
-                ? `سينتقل حساب الطالب إلى ${targetName ? `«${targetName}»` : "السجل الذي تختاره"} ويخرج من جلسته الحالية. سجلّات «${studentName}» تبقى إلا ما اخترت نقله.`
-                : "سيخرج الطالب من حسابه، ولن يدخل هذا السجل بهذا الحساب. سجلّاته تبقى. تستطيع إعطاءه دخولاً جديداً بعدها."}
+                ? `سينتقل حساب الطالب إلى ${targetName ? `«${targetName}»` : "الطالب الذي تختاره"} ويخرج من جلسته الحالية. سجلّات «${studentName}» تبقى إلا ما اخترت نقله.`
+                : "سيخرج الطالب من حسابه، ولن يدخل بهذا الاسم بحسابه الحالي. سجلّاته تبقى. تستطيع إعطاءه دخولاً جديداً بعدها."}
             </p>
           </>
         )}
@@ -276,10 +276,10 @@ export function StudentUnlinkDialog({
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button data-autofocus type="button" variant="ghost" onClick={onClose} disabled={busy}>
-            إلغاء
+            رجوع
           </Button>
           <Button type="button" variant="danger" onClick={confirm} disabled={!canConfirm}>
-            {busy ? "جارٍ الفكّ…" : mode === "move" ? "فكّ ونقل الحساب" : "فكّ الدخول"}
+            {busy ? "لحظة…" : mode === "move" ? "نقل الحساب" : "إلغاء دخول الطالب"}
           </Button>
         </div>
       </div>
