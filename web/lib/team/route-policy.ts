@@ -140,7 +140,6 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "GET /api/students/export": open,
   "GET /api/students/parents": open,
   "GET /api/students/unlink-login": sup("accounts.student_unlink"),
-  "GET /api/students/link": open,
   "GET /api/teacher/classmates-setting": open,
   "GET /api/teacher/capacity": open,
   "GET /api/teacher/settings": open,
@@ -155,8 +154,6 @@ export const ROUTE_POLICY: Record<string, Rule> = {
   "GET /api/exam-sessions/[sessionId]": { kind: "feature", key: "exams" },
   "GET /api/teacher/fees": { kind: "feature", key: "fees" },
   "GET /api/teacher/visits": { kind: "feature", key: "supervisor_visits" },
-  // يحدّث ورد الطالب من ربط خارجي محفوظ: مهمّة تعليمية ⇒ «إدارة الطلاب» (قرار المراجع، B7)
-  "POST /api/students/link": perm("students.manage"),
   // مسارات الطالب على /api/wards (جلسة طالب)
   // «راجعته» على ورد سجّله مسؤول الأوراد
   "PATCH /api/wards/officer": perm("wards.review"),
