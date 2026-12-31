@@ -6,7 +6,6 @@ import { Badge, Button } from "@/components/ui";
 import { EmptyState, Pill, SectionTitle, Skeleton, SurfaceCard } from "@/components/ds";
 import { ChevronDownIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { ShowMoreButton, useShowMore } from "@/components/show-more";
-import { LinkPanel } from "@/components/link-button";
 import { StudentUnlinkDialog } from "@/components/student-unlink-dialog";
 import { StudentRenameForm } from "@/components/student-rename-form";
 import { STUDENT_ACTIONS, StudentActionsHelp } from "@/components/student-actions-help";
@@ -55,9 +54,6 @@ export default function StudentsPage() {
   const [accounts, setAccounts] = useState<Record<string, LoginSourceValue | null>>({});
   const [credentialFor, setCredentialFor] = useState<Student | null>(null);
   const [renameFor, setRenameFor] = useState<Student | null>(null);
-  const [links, setLinks] = useState<Record<string, string>>({});
-  const [linkSummaries, setLinkSummaries] = useState<Record<string, string>>({});
-  const [linkFor, setLinkFor] = useState<Student | null>(null);
   // 008: فكّ دخول طالب (للمشرف) + تأكيد قصير بعد النجاح
   const [unlinkFor, setUnlinkFor] = useState<Student | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -205,23 +201,12 @@ export default function StudentsPage() {
       .catch(() => {});
   }, []);
 
-  const loadLinks = useCallback(() => {
-    fetch("/api/students/link")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { links?: Record<string, string>; summaries?: Record<string, string> } | null) => {
-        if (data?.links) setLinks(data.links);
-        if (data?.summaries) setLinkSummaries(data.summaries);
-      })
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     loadUsernames();
     loadAccounts();
-    loadLinks();
     loadDeleted();
     loadParents();
-  }, [loadUsernames, loadAccounts, loadLinks, loadDeleted, loadParents]);
+  }, [loadUsernames, loadAccounts, loadDeleted, loadParents]);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -384,22 +369,6 @@ export default function StudentsPage() {
             // الفكّ قد ينقل الحساب إلى سجل آخر: نعيد الجلب بدل التخمين
             loadUsernames();
             loadAccounts();
-            loadLinks();
-          }}
-        />
-      )}
-
-      {linkFor && (
-        <LinkPanel
-          student={linkFor}
-          linkUsername={links[linkFor.id]}
-          summaryLabel={linkSummaries[linkFor.id]}
-          onClose={() => setLinkFor(null)}
-          onLinked={(linkUsername, summaryLabel, updated) => {
-            setLinks((prev) => ({ ...prev, [linkFor.id]: linkUsername }));
-            setLinkSummaries((prev) => ({ ...prev, [linkFor.id]: summaryLabel }));
-            upsert(updated);
-            setLinkFor(null);
           }}
         />
       )}
@@ -483,7 +452,7 @@ export default function StudentsPage() {
 
         <div className="mb-3">
           <StudentActionsHelp
-            actions={isSupervisor ? ["rating", "rename", "password", "unlink", "parent", "oldApp"] : ["rating", "parent", "oldApp"]}
+            actions={isSupervisor ? ["rating", "rename", "password", "unlink", "parent"] : ["rating", "parent"]}
           />
         </div>
 
@@ -503,13 +472,11 @@ export default function StudentsPage() {
                   username={usernames[student.id]}
                   hasAccount={student.id in accounts}
                   loginSource={accounts[student.id] ?? null}
-                  linked={Boolean(links[student.id])}
                   isSupervisor={isSupervisor}
                   onRate={(rating) => upsert({ ...student, rating })}
                   onRename={() => setRenameFor(student)}
                   onCredentials={() => setCredentialFor(student)}
                   onParents={() => setParentsFor(student)}
-                  onLink={() => setLinkFor(student)}
                   onUnlink={() => setUnlinkFor(student)}
                 />
               ))}
@@ -563,13 +530,11 @@ function StudentRow({
   username,
   hasAccount,
   loginSource,
-  linked,
   isSupervisor,
   onRate,
   onRename,
   onCredentials,
   onParents,
-  onLink,
   onUnlink,
 }: {
   student: Student;
@@ -581,13 +546,11 @@ function StudentRow({
   /** له دخول بحسب /api/students/accounts (يُعرض مصدره) */
   hasAccount: boolean;
   loginSource: LoginSourceValue | null;
-  linked: boolean;
   isSupervisor: boolean;
   onRate: (rating: number) => void;
   onRename: () => void;
   onCredentials: () => void;
   onParents: () => void;
-  onLink: () => void;
   onUnlink: () => void;
 }) {
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -685,10 +648,6 @@ function StudentRow({
         )}
         <button onClick={onParents} className={rowActionClass}>
           {STUDENT_ACTIONS.parent.label}
-        </button>
-        {linked && <Badge tone="good">مرتبط بالتطبيق القديم</Badge>}
-        <button onClick={onLink} className={rowActionClass}>
-          {linked ? "جلب بياناته من التطبيق القديم" : STUDENT_ACTIONS.oldApp.label}
         </button>
       </div>
     </li>

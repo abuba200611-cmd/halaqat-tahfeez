@@ -102,11 +102,6 @@ describe("مصفوفة الصلاحيات (SC-003)", () => {
     expect(missing).toEqual([]);
   });
 
-  it("POST /api/students/link (تحديث الورد من رابط محفوظ) تحكمه «إدارة الطلاب» (قرار المراجع، B7)", () => {
-    expect(ROUTE_POLICY["POST /api/students/link"]).toEqual({ kind: "perm", key: "students.manage" });
-    expect(permRoutes.map(([route]) => route)).toContain("POST /api/students/link");
-  });
-
   for (const key of PERM_KEYS) {
     const routes = permRoutes.filter(([, rule]) => rule.key === key).map(([route]) => route);
     if (routes.length === 0) continue; // صلاحية بلا مسار بعد (مثل messaging.parents قبل دفعتها)

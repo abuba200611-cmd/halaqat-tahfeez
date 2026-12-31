@@ -4,7 +4,7 @@ import { getDatabase } from "@netlify/database";
 import { createHash, randomBytes } from "node:crypto";
 import { ensureStudentIdentity, ensureTeacherIdentity } from "./identity";
 import type { ProcessedImage } from "./image-processing";
-import { countUniquePages, juzesOfRange } from "./quran";
+import { countUniquePages } from "./quran";
 import { getPostgresErrorCode } from "./db-missing";
 import { UserError } from "./user-error";
 import { assertFreeSeat } from "./halaqah-capacity";
@@ -2219,31 +2219,6 @@ export async function listStudentLinks(teacherId: number): Promise<Record<string
   return out;
 }
 
-/** خريطة معرّف الطالب ← وصف آخر سحب، لعرضها بجانب اسم المستخدم المربوط */
-export async function listStudentLinkSummaries(teacherId: number): Promise<Record<string, string>> {
-  const rows = await db().sql`
-    SELECT student_id, last_summary FROM student_links
-    WHERE teacher_id = ${teacherId} AND last_summary IS NOT NULL
-  `;
-  const out: Record<string, string> = {};
-  for (const row of rows) out[row.student_id as string] = row.last_summary as string;
-  return out;
-}
-
-export async function getStudentLink(
-  teacherId: number,
-  studentId: string,
-): Promise<{ linkUsername: string; lastPulledAt: string | null; lastSummary: string | null } | null> {
-  const rows = await db().sql`
-    SELECT link_username, last_pulled_at, last_summary
-    FROM student_links WHERE teacher_id = ${teacherId} AND student_id = ${studentId}
-  `;
-  const row = rows[0];
-  return row
-    ? { linkUsername: row.link_username, lastPulledAt: row.last_pulled_at, lastSummary: row.last_summary }
-    : null;
-}
-
 /** يبحث عن الطالب المرتبط باسم مستخدم tasjeel-tullab هذا — لإشعار المعلّم عند ورد جديد */
 export async function findLinkByUsername(
   linkUsername: string,
@@ -2834,68 +2809,6 @@ export async function rotateHalaqahInviteCode(halaqahId: number): Promise<string
     UPDATE halaqahs SET invite_code = ${generated} WHERE id = ${halaqahId}
   `;
   return generated;
-}
-
-/** يدمج نطاقاً جديداً مع القائمة، مذيباً كل ما يتداخل أو يتلاصق معه بدل تكديسه */
-function mergeRangeIntoList(
-  ranges: MemorizedRange[],
-  incoming: { from: number; to: number },
-): MemorizedRange[] {
-  let from = incoming.from;
-  let to = incoming.to;
-  const rest: MemorizedRange[] = [];
-
-  for (const r of ranges) {
-    if (r.from <= to + 1 && r.to >= from - 1) {
-      from = Math.min(from, r.from);
-      to = Math.max(to, r.to);
-    } else {
-      rest.push(r);
-    }
-  }
-
-  rest.push({ from, to, monthsAgo: 0 });
-  return rest.sort((a, b) => a.from - b.from);
-}
-
-/** يرفع إتقان الأجزاء التي تقع ضمن نطاق رُوجع مؤخراً، دون خفض إتقان أعلى موجود */
-function bumpMasteryForRange(
-  mastery: Record<number, number>,
-  range: { from: number; to: number },
-): Record<number, number> {
-  const next = { ...mastery };
-  for (const juz of juzesOfRange(range.from, range.to)) {
-    next[juz] = Math.min(100, Math.max(next[juz] ?? 40, 75));
-  }
-  return next;
-}
-
-/**
- * يدمج ملخّصاً من نظام تسجيل الورد في بيانات الطالب: يوسّع ranges بنطاق
- * الحفظ الجديد، ويرفع إتقان الأجزاء التي راجعها مؤخراً. لا يمسّ شيئاً
- * غير هذين — الاسم والمجموعة والحالة تبقى كما أدخلها المعلّم.
- */
-export async function applyLinkSummary(
-  teacherId: number,
-  studentId: string,
-  summary: {
-    latestHifz: { from: number; to: number } | null;
-    latestReview: { from: number; to: number } | null;
-  },
-): Promise<Student | null> {
-  const student = await getStudentById(teacherId, studentId);
-  if (!student) return null;
-
-  const ranges = summary.latestHifz
-    ? mergeRangeIntoList(student.ranges, summary.latestHifz)
-    : student.ranges;
-  const mastery = summary.latestReview
-    ? bumpMasteryForRange(student.mastery, summary.latestReview)
-    : student.mastery;
-
-  const updated: Student = { ...student, ranges, mastery };
-  await upsertStudent(teacherId, updated);
-  return updated;
 }
 
 // ————— مدير الجامع والمشرف العام (STEP 5 — أساس، بلا مسارات دخول بعد) —————
