@@ -8,6 +8,7 @@ import { ChevronDownIcon, ChevronLeftIcon, PlusIcon, SearchIcon } from "@/compon
 import { ShowMoreButton, useShowMore } from "@/components/show-more";
 import { LinkPanel } from "@/components/link-button";
 import { StudentUnlinkDialog } from "@/components/student-unlink-dialog";
+import { StudentRenameForm } from "@/components/student-rename-form";
 import { STUDENT_ACTIONS, StudentActionsHelp } from "@/components/student-actions-help";
 import { latinInputProps, PasswordHint, UsernameHint, useLatinUsername } from "@/components/latin-hint";
 import { ParentInviteLink } from "@/components/parent-invite-link";
@@ -45,7 +46,7 @@ const closeClass =
   "min-h-11 cursor-pointer rounded-xl px-3 text-[13px] font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function StudentsPage() {
-  const { students, loading, upsert } = useStudents();
+  const { students, loading, upsert, applyName } = useStudents();
   const accountScoped = useTeacherNav().access?.permissionScoped === true;
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -53,6 +54,7 @@ export default function StudentsPage() {
   // 007: من لهم دخول ← مصدره (null = مجهول). غياب المعرّف = لا دخول معروف أو فشل الجلب
   const [accounts, setAccounts] = useState<Record<string, LoginSourceValue | null>>({});
   const [credentialFor, setCredentialFor] = useState<Student | null>(null);
+  const [renameFor, setRenameFor] = useState<Student | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [linkSummaries, setLinkSummaries] = useState<Record<string, string>>({});
   const [linkFor, setLinkFor] = useState<Student | null>(null);
@@ -337,6 +339,20 @@ export default function StudentsPage() {
         />
       )}
 
+      {renameFor && (
+        <StudentRenameForm
+          key={renameFor.id}
+          studentId={renameFor.id}
+          currentName={renameFor.name}
+          onClose={() => setRenameFor(null)}
+          onSaved={(name) => {
+            applyName(renameFor.id, name);
+            setRenameFor(null);
+            setNotice("تم تعديل اسم الطالب");
+          }}
+        />
+      )}
+
       {credentialFor && (
         <StudentCredentialsForm
           student={credentialFor}
@@ -467,7 +483,7 @@ export default function StudentsPage() {
 
         <div className="mb-3">
           <StudentActionsHelp
-            actions={isSupervisor ? ["rating", "password", "unlink", "parent", "oldApp"] : ["rating", "parent", "oldApp"]}
+            actions={isSupervisor ? ["rating", "rename", "password", "unlink", "parent", "oldApp"] : ["rating", "parent", "oldApp"]}
           />
         </div>
 
@@ -490,6 +506,7 @@ export default function StudentsPage() {
                   linked={Boolean(links[student.id])}
                   isSupervisor={isSupervisor}
                   onRate={(rating) => upsert({ ...student, rating })}
+                  onRename={() => setRenameFor(student)}
                   onCredentials={() => setCredentialFor(student)}
                   onParents={() => setParentsFor(student)}
                   onLink={() => setLinkFor(student)}
@@ -549,6 +566,7 @@ function StudentRow({
   linked,
   isSupervisor,
   onRate,
+  onRename,
   onCredentials,
   onParents,
   onLink,
@@ -566,6 +584,7 @@ function StudentRow({
   linked: boolean;
   isSupervisor: boolean;
   onRate: (rating: number) => void;
+  onRename: () => void;
   onCredentials: () => void;
   onParents: () => void;
   onLink: () => void;
@@ -649,6 +668,11 @@ function StudentRow({
           )}
         </span>
         <StarRating value={student.rating} onChange={onRate} />
+        {isSupervisor && (
+          <button onClick={onRename} className={rowActionClass}>
+            {STUDENT_ACTIONS.rename.label}
+          </button>
+        )}
         {isSupervisor && username && (
           <button onClick={onCredentials} className={rowActionClass}>
             {STUDENT_ACTIONS.password.label}

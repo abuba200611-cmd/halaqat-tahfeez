@@ -166,6 +166,11 @@ export function useStudents() {
     void send("POST", { student });
   }, []);
 
+  /** اسم حُفظ في الخادم عبر /api/students/name — تحديث النسخة المحلية فقط */
+  const applyName = useCallback((id: string, name: string) => {
+    setState({ students: state.students.map((s) => (s.id === id ? { ...s, name } : s)) });
+  }, []);
+
   const remove = useCallback((id: string) => {
     setState({ students: state.students.filter((s) => s.id !== id) });
     void send("DELETE", { id });
@@ -186,6 +191,7 @@ export function useStudents() {
     error: snapshot.error,
     setStudents,
     upsert,
+    applyName,
     remove,
     loadDemo,
     clear,
